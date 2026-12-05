@@ -7,6 +7,7 @@ sets up middleware, and manages application lifespan events.
 """
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -53,7 +54,13 @@ app = FastAPI(
 
 # CORS middleware configuration
 # Note: Origins are set to '*' for development. Restrict in production.
-origins = ["*"]
+_allowed = os.environ.get("ALLOWED_ORIGINS", "")
+if _allowed:
+    # Parse comma-separated origins from env var
+    origins = [o.strip() for o in _allowed.split(",") if o.strip()]
+else:
+    # Default to permissive during development; override in production
+    origins = ["*"]
 
 app.add_middleware(
     CORSMiddleware,

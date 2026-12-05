@@ -6,45 +6,16 @@ It verifies CRUD operations, statistics aggregation, and multi-period summaries
 using a clean SQLite database file for isolation.
 """
 
-import os
 import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 from app.server import app
-from app.database import DATABASE_PATH, init_db, delete_all_entries
+from app.database import init_db, delete_all_entries
 
 client = TestClient(app)
 
-# --- Fixtures and Setup ---
-@pytest.fixture(autouse=True, scope="module")
-def setup_db():
-    """
-    Setup and teardown for API tests using a clean database file.
-
-    Ensures the database file is removed before and after the test module,
-    and initializes a fresh schema for consistent test runs.
-    """
-    if os.path.exists(DATABASE_PATH):
-        os.remove(DATABASE_PATH)
-
-    init_db()
-
-    yield
-
-    if os.path.exists(DATABASE_PATH):
-        os.remove(DATABASE_PATH)
-
-@pytest.fixture(autouse=True)
-def clean_entries():
-    """
-    Clear entries between individual tests for isolation.
-
-    Ensures each test runs against an empty fuel_entries table.
-    """
-    conn = sqlite3.connect(DATABASE_PATH)
-    conn.execute("DELETE FROM fuel_entries")
-    conn.commit()
-    conn.close()
+# The temporary, per-test database comes from the autouse `isolated_db`
+# fixture in tests/conftest.py, so the real data/fuel_log.db is never touched.
 
 # --- Test Data ---
 ENTRY_1 = {
@@ -152,10 +123,10 @@ def test_get_detailed_stats_multi_period():
     yearly = sorted(data["yearly_stats"], key=lambda x: x["period_label"])
     assert [y["period_label"] for y in yearly] == ["2023", "2024"]
 
-def test_delete_all_entries_removes_rows():
+def test_delete_all_entries_removes_rows(isolated_db):
     """Verify that delete_all_entries deletes all rows from the table."""
-    init_db(DATABASE_PATH)
-    conn = sqlite3.connect(DATABASE_PATH)
+    init_db()
+    conn = sqlite3.connect(isolated_db)
     conn.execute(
         "INSERT INTO fuel_entries (date, liters, price_per_liter, distance, notes) VALUES (?, ?, ?, ?, ?)",
         ("2024-11-01", 50.0, 1.5, 800.0, "Trip"),
@@ -165,16 +136,16 @@ def test_delete_all_entries_removes_rows():
 
     assert delete_all_entries() is True
 
-    conn = sqlite3.connect(DATABASE_PATH)
+    conn = sqlite3.connect(isolated_db)
     count = conn.execute("SELECT COUNT(*) FROM fuel_entries").fetchone()[0]
     conn.close()
     assert count == 0
 
-def test_delete_all_entries_on_empty_db():
+def test_delete_all_entries_on_empty_db(isolated_db):
     """Verify that delete_all_entries works safely when DB is already empty."""
-    init_db(DATABASE_PATH)
+    init_db()
     assert delete_all_entries() is True
-    conn = sqlite3.connect(DATABASE_PATH)
+    conn = sqlite3.connect(isolated_db)
     count = conn.execute("SELECT COUNT(*) FROM fuel_entries").fetchone()[0]
     conn.close()
     assert count == 0

@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: frontend.dockerfile   # your frontend Dockerfile
     ports:
-      - "80:80"                         # serve frontend at http://localhost
+      - "80:8080"                       # serve frontend at http://localhost (nginx listens on 8080 inside)
     depends_on:
       - backend
 
@@ -13,6 +13,9 @@ services:
       context: .
       dockerfile: backend.dockerfile    # your backend Dockerfile
     ports:
-      - "8000:8000"                     # backend API at http://localhost:8000
+      # The UI reaches the API through nginx (/api). This port is only for
+      # direct access (e.g. http://localhost:8000/docs) and is bound to
+      # 127.0.0.1 so it is not reachable from other machines.
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./data:/app/data                # optional: persist database file outside container

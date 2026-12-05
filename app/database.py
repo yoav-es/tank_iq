@@ -7,6 +7,7 @@ and CRUD operations for fuel entries. It also provides aggregation queries
 for monthly, yearly, and custom statistics.
 """
 
+import os
 import sqlite3
 import logging
 from typing import Optional, Generator, List, Dict, Any
@@ -19,16 +20,28 @@ from .utils import calculate_entry_stats
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATABASE_PATH = BASE_DIR / "data" / "fuel_log.db"
+# Can be overridden with the TANKIQ_DB_PATH environment variable.
+DATABASE_PATH = Path(os.environ.get("TANKIQ_DB_PATH", BASE_DIR / "data" / "fuel_log.db"))
 
 
-def create_db_connection(db_path: Path = DATABASE_PATH) -> sqlite3.Connection:
+def _resolve_db_path(db_path: Optional[Path]) -> Path:
+    """
+    Return the given path, or the module-level DATABASE_PATH looked up at call time.
+
+    Looking it up at call time (instead of as a default argument) lets tests
+    redirect the database by patching DATABASE_PATH.
+    """
+    return Path(db_path) if db_path is not None else DATABASE_PATH
+
+
+def create_db_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
     """
     Create a SQLite database connection.
 
     Notes:
         If the database file does not exist, it will be created automatically.
     """
+    db_path = _resolve_db_path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if not db_path.exists():
         logger.warning("Database file %s not found. It will be created.", db_path)
@@ -39,7 +52,7 @@ def create_db_connection(db_path: Path = DATABASE_PATH) -> sqlite3.Connection:
 
 
 @contextmanager
-def get_db(db_path: Path = DATABASE_PATH) -> Generator[sqlite3.Connection, None, None]:
+def get_db(db_path: Optional[Path] = None) -> Generator[sqlite3.Connection, None, None]:
     """
     Provide a context-managed database connection.
 
@@ -53,7 +66,7 @@ def get_db(db_path: Path = DATABASE_PATH) -> Generator[sqlite3.Connection, None,
         conn.close()
 
 
-def init_db(db_path: Path = DATABASE_PATH) -> None:
+def init_db(db_path: Optional[Path] = None) -> None:
     """
     Initialize the database schema if it does not exist.
     """

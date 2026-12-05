@@ -7,13 +7,15 @@ import { formatCurrency } from '../utils/format';
 /**
  * Provide insight into fuel efficiency compared to average.
  *
- * @param value - Current efficiency value
- * @param avg - Average efficiency value
+ * Efficiency is in km/L, so a HIGHER value means LOWER fuel consumption.
+ *
+ * @param value - Current efficiency value (km/L)
+ * @param avg - Average efficiency value (km/L)
  * @returns Textual insight string
  */
 export function efficiencyInsight(value: number, avg: number): string {
-  if (value > avg * 1.1) return 'fuel consumption was higher than usual';
-  if (value < avg * 0.9) return 'fuel consumption was lower than usual';
+  if (value > avg * 1.1) return 'fuel consumption was lower than usual';
+  if (value < avg * 0.9) return 'fuel consumption was higher than usual';
   return 'fuel consumption was close to average';
 }
 

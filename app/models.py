@@ -36,11 +36,21 @@ class FuelEntryBase(BaseModel):
         except ValueError as exc:
             raise ValueError("Date must be in YYYY-MM-DD format.") from exc
 
-    @field_validator("liters", "price_per_liter", "distance")
+    @field_validator("liters")
+    @classmethod
+    def validate_liters_positive(cls, value: float) -> float:
+        """
+        Ensure liters is a positive number (cannot be zero).
+        """
+        if value <= 0:
+            raise ValueError("Liters must be greater than zero.")
+        return value
+
+    @field_validator("price_per_liter", "distance")
     @classmethod
     def validate_non_negative(cls, value: float) -> float:
         """
-        Ensure liters, price_per_liter, and distance are non-negative.
+        Ensure price_per_liter and distance are non-negative.
         """
         if value < 0:
             raise ValueError("Value must be non-negative.")

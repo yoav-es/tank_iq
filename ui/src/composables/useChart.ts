@@ -112,14 +112,62 @@ export function arraysChanged<T>(a: T[], b: T[]): boolean {
 }
 
 /**
+ * Read a CSS custom property from the root element.
+ * Chart.js draws on a <canvas>, which cannot resolve `var(--x)` strings,
+ * so theme colors must be passed as concrete values.
+ */
+function cssVar(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+/**
+ * Current theme colors for chart text and grid lines.
+ */
+function themeColors(): { text: string; grid: string } {
+  return {
+    text: cssVar('--color-text', '#111827'),
+    grid: cssVar('--color-border', '#d1d5db'),
+  };
+}
+
+/**
+ * Apply the current theme colors to an existing chart's options.
+ */
+function applyThemeColors(chart: ChartJS): void {
+  const { text, grid } = themeColors();
+  const opts = chart.options as any;
+  if (opts.plugins?.title) opts.plugins.title.color = text;
+  for (const axis of ['x', 'y']) {
+    const scale = opts.scales?.[axis];
+    if (!scale) continue;
+    if (scale.title) scale.title.color = text;
+    if (scale.ticks) scale.ticks.color = text;
+    if (scale.grid) scale.grid.color = grid;
+  }
+  chart.update('none');
+}
+
+/**
+ * Re-color all live charts when the theme toggles (the `dark` class on <html>).
+ * Registered once, at module load.
+ */
+if (typeof window !== 'undefined') {
+  new MutationObserver(() => {
+    Object.values(ChartJS.instances).forEach((chart) => applyThemeColors(chart as ChartJS));
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
+
+/**
  * Build chart options with dynamic labels and title.
- * Unified styling for both Dashboard and Stats views using CSS variables.
+ * Unified styling for both Dashboard and Stats views, using the current theme colors.
  */
 export function buildOptions(
   mode: Mode | null,
   yLabel: string,
   title: string
 ): ChartOptions {
+  const { text, grid } = themeColors();
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -129,7 +177,7 @@ export function buildOptions(
       title: {
         display: true,
         text: title,
-        color: 'var(--color-text)',
+        color: text,
         font: { size: 16 }
       }
     },
@@ -138,15 +186,15 @@ export function buildOptions(
         title: {
           display: true,
           text: mode === 'month' ? 'Month' : mode === 'year' ? 'Year' : 'Period',
-          color: 'var(--color-text)'
+          color: text
         },
-        ticks: { color: 'var(--color-text)' },
-        grid: { color: 'var(--color-muted)' }
+        ticks: { color: text },
+        grid: { color: grid }
       },
       y: {
-        title: { display: true, text: yLabel, color: 'var(--color-text)' },
-        ticks: { color: 'var(--color-text)' },
-        grid: { color: 'var(--color-muted)' }
+        title: { display: true, text: yLabel, color: text },
+        ticks: { color: text },
+        grid: { color: grid }
       }
     }
   };

@@ -10,9 +10,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Forward API requests to backend service
+      // Dev only: forward /api/* to the backend, mirroring nginx in Docker.
+      // Override the target with VITE_PROXY_TARGET if the backend runs elsewhere.
       '/api': {
-        target: 'http://backend:8000', // backend service name from docker-compose.yml
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },

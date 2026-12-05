@@ -8,25 +8,16 @@ aggregation, and response validation using pytest and TestClient.
 
 import pytest
 from fastapi.testclient import TestClient
-import app.database as database
 
 # --- Fixture ---
 @pytest.fixture
-def client():
+def client(isolated_db):
     """
-    Provide a FastAPI TestClient with a guaranteed schema and clean table.
-
-    Ensures the database schema exists and clears any leftover rows
-    before yielding the client for test isolation.
+    Provide a FastAPI TestClient backed by the temporary database
+    from the autouse `isolated_db` fixture (tests/conftest.py).
     """
-    database.init_db(database.DATABASE_PATH)
-    with database.get_db(database.DATABASE_PATH) as conn:
-        conn.execute("DELETE FROM fuel_entries")
-        conn.commit()
-
     from app.server import app
-    test_client = TestClient(app)
-    yield test_client
+    return TestClient(app)
 
 # --- Test Data ---
 ENTRY_1 = {"date": "2024-11-01", "liters": 50.0, "price_per_liter": 1.5, "distance": 800.0, "notes": "Long trip"}
@@ -120,11 +111,10 @@ def test_export_csv_returns_valid_csv(client):
     assert "2024-11-01" in csv_text
     assert "2024-11-02" in csv_text
 
-def test_export_csv_empty_returns_no_data_message(client):
-    """Verify that /entries/export/ returns 'No data to export' when no entries exist."""
+def test_export_csv_empty_returns_no_content(client):
+    """Verify that /entries/export/ returns 204 No Content when no entries exist."""
     response = client.get("/entries/export/")
-    assert response.status_code == 200
-    assert response.text.strip() == "No data to export"
+    assert response.status_code == 204
 
 
 def test_export_csv_with_date_filters(client):
@@ -143,3 +133,14 @@ def test_export_csv_with_date_filters(client):
     assert "2024-11-02" in csv_text
     assert "2024-12-05" not in csv_text
     assert "2023-11-15" not in csv_text
+
+
+def test_export_csv_without_trailing_slash(client):
+    """
+    Regression: /entries/export (no slash) must reach the export route,
+    not be parsed as /entries/{entry_id} with entry_id="export" (422).
+    """
+    client.post("/entries/", json=ENTRY_1)
+    response = client.get("/entries/export")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")

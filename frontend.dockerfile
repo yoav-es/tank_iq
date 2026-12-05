@@ -1,8 +1,7 @@
 # --- STAGE 1: BUILD ---
-# Action: Pin to the latest specific patch release for Node 20 LTS.
+# Build stage only (not shipped): Node 24 LTS on Alpine.
 # This ensures you get the latest security fixes for the Node runtime and the Alpine OS packages.
-FROM node:20.19.4-alpine3.19 AS build
-# Note: I'm pinning to alpine3.19 (the current release line) for stability.
+FROM node:24-alpine AS build
 WORKDIR /app
 
 # Ensure OS packages are up-to-date right before installing dependencies
@@ -11,7 +10,7 @@ RUN apk update && apk upgrade --no-cache
 
 COPY ui/package*.json ./
 # Use 'npm ci' to ensure deterministic builds based on package-lock.json
-RUN npm ci --omit=dev
+RUN npm ci
 # Run any internal dependency audits here
 # RUN npm audit --audit-level=high || exit 1
 
@@ -19,21 +18,23 @@ COPY ui ./
 RUN npm run build
 
 # --- STAGE 2: PRODUCTION (Runtime) ---
-# Action: Pin to a specific, stable Nginx version with its Alpine base.
-# Using a specific tag like 1.25.3-alpine is safer than just 'alpine'.
-FROM nginx:1.25.3-alpine3.19
+# The official "unprivileged" Nginx image is built to run as a non-root user:
+# pid file, cache and temp dirs are writable by uid 101, and it listens on 8080
+# (ports below 1024 need root). The plain nginx image fails to start as non-root.
+# Pinned to the 1.30 stable line: patch releases (security fixes) arrive on
+# rebuild, while a new major/minor version needs a deliberate change here.
+FROM nginxinc/nginx-unprivileged:1.30-alpine
 
-# Security Best Practice: Run any final OS package updates on the final image
+# OS package updates need root; switch back to the unprivileged user afterwards
+USER root
 RUN apk update && apk upgrade --no-cache
-
-# Security Best Practice: Run Nginx as a non-root user (Nginx images often come with the 'nginx' user pre-configured)
-USER nginx
+USER 101
 
 # Copy built assets
-COPY --from=build --chown=nginx:nginx /app/dist /usr/share/nginx/html
+COPY --from=build --chown=101:101 /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+EXPOSE 8080
 
 # # Healthcheck for frontend 
 # HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

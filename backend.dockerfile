@@ -19,14 +19,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 6) Copy application source
 COPY app/ ./app/
-COPY main.py .
 
 # 7) (Optional) Set environment for performance and predictable behavior
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
     LOG_LEVEL=info \
-    DEBUG=true
+    DEBUG=false
 
 # 8) Expose service port
 EXPOSE 8000

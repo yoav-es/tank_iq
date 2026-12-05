@@ -1,5 +1,5 @@
 // ui/src/composables/useEntries.ts
-import { computed, Ref, isRef, ref } from 'vue';
+import { computed, Ref, isRef, ref, watch } from 'vue';
 import type { FuelEntryDB } from '../types/FuelEntry';
 import { compareEntries } from '../utils/compare';
 
@@ -31,7 +31,7 @@ export type SortOrder = 'newest' | 'oldest';
  * @param pageSize - Number of entries per page (default: 5)
  * @param currentPage - Reactive current page (default: 1)
  *
- * @returns filteredEntries, sortedEntries, visibleEntries, currentPage, totalPages
+ * @returns filteredEntries, sortedEntries, visibleEntries, currentPage, totalPages, prevPage, nextPage
  */
 export function useEntries(
   entries: FuelEntryDB[] | Ref<FuelEntryDB[]>,   // accepts both array and Ref
@@ -72,19 +72,37 @@ export function useEntries(
   );
 
   /**
-   * Clamp currentPage to valid range
+   * Keep currentPage within range, e.g. after deleting the last entry on the last page
    */
-  const clampedPage = computed(() =>
-    Math.min(Math.max(currentPage.value, 1), totalPages.value)
-  );
+  watch(totalPages, (pages) => {
+    if (currentPage.value > pages) currentPage.value = pages;
+  });
+
+  /**
+   * A new filter or sort reorders everything, so start again from the first page
+   */
+  watch([filterText, sortField, sortOrder], () => {
+    currentPage.value = 1;
+  });
 
   /**
    * Paginate visible entries
    */
   const visibleEntries = computed<FuelEntryDB[]>(() => {
-    const start = (clampedPage.value - 1) * pageSize;
+    const page = Math.min(Math.max(currentPage.value, 1), totalPages.value);
+    const start = (page - 1) * pageSize;
     return sortedEntries.value.slice(start, start + pageSize);
   });
+
+  /** Move one page back (no-op on the first page) */
+  function prevPage(): void {
+    if (currentPage.value > 1) currentPage.value--;
+  }
+
+  /** Move one page forward (no-op on the last page) */
+  function nextPage(): void {
+    if (currentPage.value < totalPages.value) currentPage.value++;
+  }
 
   return {
     filteredEntries,
@@ -92,5 +110,7 @@ export function useEntries(
     visibleEntries,
     currentPage,
     totalPages,
+    prevPage,
+    nextPage,
   };
 }

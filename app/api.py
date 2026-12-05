@@ -10,7 +10,7 @@ It handles request validation, error responses, and logging.
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, status, Query
+from fastapi import APIRouter, HTTPException, status, Query, Response
 from fastapi.responses import StreamingResponse
 
 from app.models import (
@@ -55,7 +55,53 @@ def create_fuel_entry(entry: FuelEntryCreate) -> FuelEntryDB:
     return db_entry
 
 
-@router.get("/entries/{entry_id}", response_model=FuelEntryDB)
+# NOTE: entry routes use "{entry_id:int}" so "/entries/export" (no slash) is not
+# mistaken for an entry ID (422); it falls through and redirects to this route.
+@router.get("/entries/export/", tags=["Export"])
+def export_entries_csv(
+    start_date: Optional[str] = Query(None, description="Start date (YYYY-MM-DD)"),
+    end_date: Optional[str] = Query(None, description="End date (YYYY-MM-DD)"),
+) -> StreamingResponse:
+    """
+    Export fuel entries as a CSV file, optionally filtered by date range.
+
+    Args:
+        start_date (Optional[str]): Start date filter in YYYY-MM-DD format.
+        end_date (Optional[str]): End date filter in YYYY-MM-DD format.
+
+    Returns:
+        StreamingResponse: CSV file containing fuel entries.
+    """
+    logger.info(
+        "Received GET request for CSV export. Filter: start=%s, end=%s",
+        start_date,
+        end_date,
+    )
+
+    raw_entries = database.get_entries_raw(start_date=start_date, end_date=end_date)
+    if not raw_entries:
+        # No content to export
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    csv_content = convert_entries_to_csv(raw_entries)
+
+    def iter_content():
+        yield csv_content
+
+    filename = "fuel_log_export"
+    if start_date or end_date:
+        start = start_date.replace("-", "") if start_date else "start"
+        end = end_date.replace("-", "") if end_date else "end"
+        filename = f"fuel_log_{start}_to_{end}"
+
+    return StreamingResponse(
+        iter_content(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}.csv"},
+    )
+
+
+@router.get("/entries/{entry_id:int}", response_model=FuelEntryDB)
 def read_fuel_entry(entry_id: int) -> FuelEntryDB:
     """
     Retrieve a single fuel entry by ID.
@@ -110,44 +156,10 @@ def list_entries_and_stats() -> EntryList:
     )
 
 
-@router.get("/entries/export/", tags=["Export"])
-def export_entries_csv(
-    start_date: Optional[str] = Query(None, description="Start date (YYYY-MM-DD)"),
-    end_date: Optional[str] = Query(None, description="End date (YYYY-MM-DD)"),
-) -> StreamingResponse:
-    """
-    Export fuel entries as a CSV file, optionally filtered by date range.
-
-    Args:
-        start_date (Optional[str]): Start date filter in YYYY-MM-DD format.
-        end_date (Optional[str]): End date filter in YYYY-MM-DD format.
-
-    Returns:
-        StreamingResponse: CSV file containing fuel entries.
-    """
-    logger.info(
-        "Received GET request for CSV export. Filter: start=%s, end=%s",
-        start_date,
-        end_date,
-    )
-
-    raw_entries = database.get_entries_raw(start_date=start_date, end_date=end_date)
-    csv_content = convert_entries_to_csv(raw_entries)
-
-    def iter_content():
-        yield csv_content
-
-    filename = "fuel_log_export"
-    if start_date or end_date:
-        start = start_date.replace("-", "") if start_date else "start"
-        end = end_date.replace("-", "") if end_date else "end"
-        filename = f"fuel_log_{start}_to_{end}"
-
-    return StreamingResponse(
-        iter_content(),
-        media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={filename}.csv"},
-    )
+# Simple health endpoint for container orchestration and readiness checks
+@router.get("/health", tags=["Maintenance"])
+def health_check() -> dict:
+    return {"status": "ok"}
 
 
 @router.get("/stats/", response_model=DetailedStats, tags=["Statistics"])
@@ -183,7 +195,7 @@ def get_detailed_stats() -> DetailedStats:
     )
 
 
-@router.put("/entries/{entry_id}", response_model=FuelEntryDB)
+@router.put("/entries/{entry_id:int}", response_model=FuelEntryDB)
 def update_fuel_entry(entry_id: int, entry: FuelEntryUpdate) -> FuelEntryDB:
     """
     Update an existing fuel entry by ID.
@@ -206,7 +218,7 @@ def update_fuel_entry(entry_id: int, entry: FuelEntryUpdate) -> FuelEntryDB:
     return db_entry
 
 
-@router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/entries/{entry_id:int}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_fuel_entry(entry_id: int) -> None:
     """
     Delete a fuel entry by ID.

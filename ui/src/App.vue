@@ -41,20 +41,18 @@
     <!-- Footer -->
     <footer class="footer">
       <span class="footer__brand">TankIQ by Yoav‑ES || Version 1.0.0 || </span>
-      <button class="footer__button" @click="toggleDarkMode">
-        {{ isDark ? 'Light Mode' : 'Dark Mode' }}
+      <button class="footer__button" @click="layoutStore.toggleDarkMode()">
+        {{ layoutStore.darkMode ? 'Light Mode' : 'Dark Mode' }}
       </button>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useLayoutStore } from './stores/layoutStore';
 
 const appTitle = 'TankIQ';
 const layoutStore = useLayoutStore();
-const isDark = ref(false);
 
 // Sidebar navigation items
 const navItems = [
@@ -75,11 +73,6 @@ const navItems = [
   }
 ];
 
-function toggleDarkMode(): void {
-  isDark.value = !isDark.value;
-  layoutStore.toggleDarkMode?.(); // call store action if implemented
-  document.documentElement.classList.toggle('dark', isDark.value);
-}
 </script>
 
 <style scoped>

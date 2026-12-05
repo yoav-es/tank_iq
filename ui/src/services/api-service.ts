@@ -8,9 +8,11 @@ import {
 
 /**
  * Base URL for API requests.
- * Should be configured via environment variable for flexibility.
+ * Defaults to the same-origin `/api` prefix, which is forwarded to the backend
+ * by nginx (Docker) or by the Vite dev server proxy (local development).
+ * Override at build time with VITE_API_BASE_URL to call a backend elsewhere.
  */
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 /**
  * Handle API responses consistently.
@@ -116,6 +118,6 @@ export async function purgeEntries(): Promise<void> {
  * Export all fuel entries as CSV.
  */
 export async function exportEntriesCsv(): Promise<string> {
-  const response = await fetch(`${BASE_URL}/entries/export`, { method: 'GET' });
+  const response = await fetch(`${BASE_URL}/entries/export/`, { method: 'GET' });
   return handleTextResponse(response);
 }

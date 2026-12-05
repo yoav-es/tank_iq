@@ -131,6 +131,27 @@
       </tbody>
     </table>
 
+    <!-- Pagination (hidden when everything fits on one page) -->
+    <nav v-if="totalPages > 1" class="log__pagination" aria-label="Entries pages">
+      <button
+        class="button button--primary"
+        :class="{ 'button--disabled': currentPage <= 1 }"
+        :disabled="currentPage <= 1"
+        @click="prevPage"
+      >
+        Previous
+      </button>
+      <span>Page {{ currentPage }} of {{ totalPages }}</span>
+      <button
+        class="button button--primary"
+        :class="{ 'button--disabled': currentPage >= totalPages }"
+        :disabled="currentPage >= totalPages"
+        @click="nextPage"
+      >
+        Next
+      </button>
+    </nav>
+
     <!-- Bulk Import -->
     <div class="log__csv-import">
       <h2 class="log__csv-title">Bulk Import</h2>
@@ -191,7 +212,14 @@ onMounted(async () => {
 });
 
 // -------------------- Computed --------------------
-const { visibleEntries } = useEntries(entries, sortField, sortOrder, filterText);
+const PAGE_SIZE = 10;
+const { visibleEntries, currentPage, totalPages, prevPage, nextPage } = useEntries(
+  entries,
+  sortField,
+  sortOrder,
+  filterText,
+  PAGE_SIZE
+);
 
 // -------------------- Actions --------------------
 async function onAddEntry(): Promise<void> {
@@ -386,6 +414,15 @@ async function onPurgeDatabase(): Promise<void> {
 .log__actions {
   display: flex;
   gap: var(--space-sm);
+}
+
+/* Pagination */
+.log__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 
 /* Bulk Import */
