@@ -27,4 +27,7 @@ setUnauthorizedHandler(() => {
   void router.push({ name: 'Login', query: { redirect: current.fullPath, expired: '1' } });
 });
 
-app.mount('#app');
+// Show the app only once the first page is decided. The router guard first
+// asks the server who is signed in; mounting earlier would briefly draw the
+// signed-in layout (sidebar, footer) before switching to the sign-in page.
+void router.isReady().then(() => app.mount('#app'));

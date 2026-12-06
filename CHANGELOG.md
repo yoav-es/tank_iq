@@ -61,6 +61,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Frontend bundle shrank from over 500 KB to 340 KB after removing Naive UI, which was loaded in full for one icon.
 
 ### Fixed
+- Opening the app while signed out briefly showed the signed-in layout (sidebar, empty page) before the sign-in page.
 - The current page's link in the sidebar lost its highlight while the mouse was over it.
 - Backend Docker build failed because it copied the removed `main.py`.
 - Frontend Docker build failed: the pinned Node image tag did not exist, and `npm ci --omit=dev` skipped Vite, which the build needs.
