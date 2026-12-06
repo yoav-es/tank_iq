@@ -60,14 +60,6 @@ def get_session(request: Request) -> Iterator[Session]:
 SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 
-def get_entry_service(session: SessionDep) -> EntryService:
-    """The entry service, backed by this request's session."""
-    return EntryService(FuelEntryRepository(session))
-
-
-EntryServiceDep = Annotated[EntryService, Depends(get_entry_service)]
-
-
 def get_auth_service(session: SessionDep, settings: SettingsDep) -> AuthService:
     """The authentication service, backed by this request's session."""
     return AuthService(
@@ -129,3 +121,15 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_entry_service(session: SessionDep, user: CurrentUser) -> EntryService:
+    """
+    The entry service for the signed-in user. Every route that uses it is
+    therefore closed to visitors who are not signed in (401), and sees only
+    the user's own entries (the repository is scoped to the user).
+    """
+    return EntryService(FuelEntryRepository(session, user.id))
+
+
+EntryServiceDep = Annotated[EntryService, Depends(get_entry_service)]

@@ -76,8 +76,19 @@ jobs:
             curl -fsS http://localhost/api/health && break
             sleep 1
           done
-          # A write and a read: proves the backend reached PostgreSQL and migrated it
-          if curl -fsS -X POST http://localhost/api/entries/ -H "Content-Type: application/json"                -d '{"date": "2024-11-01", "liters": 40, "price_per_liter": 1.5, "distance": 600}'              && curl -fsS http://localhost/api/stats/ | grep -q '"entry_count":1'; then
+          # Create an account, sign in, write and read an entry: proves the whole
+          # chain (nginx, backend, sessions, PostgreSQL, migrations) works
+          api=http://localhost/api
+          send=(-fsS -b jar -c jar -H "Content-Type: application/json" -H "Origin: http://localhost")
+          if echo "ci password 12345" | docker compose exec -T backend \
+               python -m app.cli create-user --username ci-smoke --email ci-smoke@example.com \
+               --password-stdin \
+             && [ "$(curl -s -o /dev/null -w '%{http_code}' $api/entries/)" = 401 ] \
+             && curl "${send[@]}" -X POST $api/auth/login \
+                  -d '{"login": "ci-smoke", "password": "ci password 12345"}' \
+             && curl "${send[@]}" -X POST $api/entries/ \
+                  -d '{"date": "2024-11-01", "liters": 40, "price_per_liter": 1.5, "distance": 600}' \
+             && curl "${send[@]}" $api/stats/ | grep -q '"entry_count":1'; then
             exit 0
           fi
           docker compose logs

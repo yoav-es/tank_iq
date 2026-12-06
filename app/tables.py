@@ -19,7 +19,7 @@ from datetime import date as date_type
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -28,19 +28,25 @@ class Base(DeclarativeBase):
 
 
 class FuelEntry(Base):
-    """One fill-up."""
+    """One fill-up, owned by one user (deleted with the account)."""
 
     __tablename__ = "fuel_entries"
+    # Every query asks for one user's entries ordered or filtered by date
+    __table_args__ = (Index("ix_fuel_entries_user_id_date", "user_id", "date"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    date: Mapped[date_type] = mapped_column(Date, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE", name="fk_fuel_entries_user_id_users"),
+        nullable=False,
+    )
+    date: Mapped[date_type] = mapped_column(Date, nullable=False)
     liters: Mapped[float] = mapped_column(Float, nullable=False)
     price_per_liter: Mapped[float] = mapped_column(Float, nullable=False)
     distance: Mapped[float] = mapped_column(Float, nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     def __repr__(self) -> str:
-        return f"FuelEntry(id={self.id}, date={self.date}, liters={self.liters})"
+        return f"FuelEntry(id={self.id}, user_id={self.user_id}, date={self.date})"
 
 
 class User(Base):

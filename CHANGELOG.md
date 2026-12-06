@@ -7,6 +7,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Each entry belongs to a user: all entry and statistics routes require sign-in and work only on the signed-in user's entries (another user's entry returns `404`). Entries are deleted with their account. Existing entries are given to the first account (or, when there is none, to an `unclaimed` owner that cannot sign in).
+- Isolation tests proving users cannot read, change, delete, export or count each other's entries.
 - Accounts and sign-in: `POST /auth/login` (username or email, password), `POST /auth/logout`, `GET /auth/me`. Server-side sessions in an HttpOnly, SameSite=Lax cookie; only a SHA-256 hash of the token is stored; sessions last 7 days and extend while in use. Passwords are hashed with Argon2id. Sign-in is limited to 5 attempts per minute.
 - `python -m app.cli create-user` to create accounts (there is no public sign-up).
 - Protection against cross-site requests (CSRF): changes must come from the app's own origin or a trusted one (`TANKIQ_TRUSTED_ORIGINS`).
@@ -31,6 +33,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- **The UI cannot load entries until the sign-in page is added** (next change): entry routes now answer `401` when not signed in.
+- The CI smoke test creates an account with the CLI, checks that entries are closed without signing in, then signs in, writes and reads an entry.
 - CORS is off unless `TANKIQ_ALLOWED_ORIGINS` is set. Before, every origin was allowed with credentials, which Starlette answers by trusting whichever site is asking; with sign-in cookies that would have let other websites read users' data.
 - nginx forwards the full `Host` header including the port, so the backend's same-origin check works when the app is served on a port other than 80.
 - Docker Compose runs the database on PostgreSQL 18, in its own container with a named volume (`pgdata`) and no published port. The password comes from `.env` (template: `.env.example`); Compose refuses to start without it. SQLite remains the default for local development without Docker.

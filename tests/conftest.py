@@ -8,20 +8,34 @@ or deleted by the test suite.
 The test database is a temporary SQLite file, unless TANKIQ_TEST_DATABASE_URL
 names another one (CI sets it to a PostgreSQL server). That database is wiped
 before every test, so its name must contain "test".
+
+Clients: `client` is signed in as the user `dummy1`; `anon_client` is not
+signed in. `make_user` and `sign_in` set up more users (isolation tests).
 """
 
 import os
+from datetime import timedelta
 
 import pytest
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+import app.auth
+from app.auth import AuthService
 from app.config import Settings
+from app.dependencies import SESSION_COOKIE
 from app.rate_limit import limiter
-from app.repositories import FuelEntryRepository
+from app.repositories import FuelEntryRepository, SessionRepository, UserRepository
 from app.server import create_app
-from app.tables import Base
+from app.tables import Base, User
+
+TEST_PASSWORD = "test password 123"
+
+# Argon2 is slow on purpose; the tests create and sign in many users, so they
+# use the cheapest settings. The algorithm (Argon2id) is the same.
+app.auth._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
 
 TEST_DATABASE_URL = os.environ.get("TANKIQ_TEST_DATABASE_URL")
 
@@ -63,11 +77,54 @@ def app(settings):
     application.state.engine.dispose()
 
 
+def _auth_service(db_session) -> AuthService:
+    return AuthService(UserRepository(db_session), SessionRepository(db_session), timedelta(days=7))
+
+
 @pytest.fixture
-def client(app):
-    """HTTP client for the test application (runs its startup and shutdown)."""
+def make_user(app):
+    """Create an account: make_user("name") -> User (password TEST_PASSWORD)."""
+
+    def _make_user(username: str) -> User:
+        with app.state.session_factory.begin() as db_session:
+            return _auth_service(db_session).create_user(
+                username, f"{username}@example.com", TEST_PASSWORD
+            )
+
+    return _make_user
+
+
+@pytest.fixture
+def sign_in(app):
+    """Sign a test client in as a user, as if it had used /auth/login."""
+
+    def _sign_in(test_client: TestClient, user: User) -> TestClient:
+        with app.state.session_factory.begin() as db_session:
+            new_session = _auth_service(db_session).start_session(user)
+        test_client.cookies.set(SESSION_COOKIE, new_session.token)
+        return test_client
+
+    return _sign_in
+
+
+@pytest.fixture
+def user(make_user):
+    """The signed-in user of `client`."""
+    return make_user("dummy1")
+
+
+@pytest.fixture
+def anon_client(app):
+    """HTTP client that is not signed in (runs the app's startup and shutdown)."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def client(app, user, sign_in):
+    """HTTP client signed in as `user`."""
+    with TestClient(app) as test_client:
+        yield sign_in(test_client, user)
 
 
 @pytest.fixture
@@ -78,6 +135,6 @@ def session(app):
 
 
 @pytest.fixture
-def repository(session):
-    """The fuel entry repository on the test database."""
-    return FuelEntryRepository(session)
+def repository(session, user):
+    """The fuel entry repository of `user`, on the test database."""
+    return FuelEntryRepository(session, user.id)

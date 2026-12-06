@@ -85,14 +85,14 @@ def test_create_user_rejects_taken_username_or_email(auth, alice):
 
 
 @pytest.mark.parametrize("login", ["alice", "ALICE", "alice@example.com", " Alice@Example.COM "])
-def test_login_with_username_or_email_ignores_case(client, alice, login):
-    response = _login(client, login=login)
+def test_login_with_username_or_email_ignores_case(anon_client, alice, login):
+    response = _login(anon_client, login=login)
     assert response.status_code == 200
     assert response.json() == {"id": alice.id, "username": "alice", "email": "alice@example.com"}
 
 
-def test_login_sets_httponly_samesite_cookie(client, alice):
-    header = _set_cookie_header(_login(client)).lower()
+def test_login_sets_httponly_samesite_cookie(anon_client, alice):
+    header = _set_cookie_header(_login(anon_client)).lower()
     assert "httponly" in header
     assert "samesite=lax" in header
     assert "secure" not in header  # off by default: http://localhost has no HTTPS
@@ -105,59 +105,59 @@ def test_cookie_is_secure_when_configured(settings, alice):
 
 
 @pytest.mark.parametrize("login,password", [("alice", "wrong password!"), ("nobody", PASSWORD)])
-def test_wrong_password_and_unknown_user_get_the_same_answer(client, alice, login, password):
-    response = _login(client, login=login, password=password)
+def test_wrong_password_and_unknown_user_get_the_same_answer(anon_client, alice, login, password):
+    response = _login(anon_client, login=login, password=password)
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid username or password."}
     assert SESSION_COOKIE not in response.cookies
 
 
-def test_me_requires_a_session(client, alice):
-    assert client.get("/auth/me").status_code == 401
-    _login(client)
-    response = client.get("/auth/me")
+def test_me_requires_a_session(anon_client, alice):
+    assert anon_client.get("/auth/me").status_code == 401
+    _login(anon_client)
+    response = anon_client.get("/auth/me")
     assert response.status_code == 200
     assert response.json()["username"] == "alice"
 
 
-def test_logout_ends_the_session_on_the_server(client, alice):
-    _login(client)
-    token = client.cookies[SESSION_COOKIE]
-    assert client.post("/auth/logout").status_code == 204
-    assert client.get("/auth/me").status_code == 401
+def test_logout_ends_the_session_on_the_server(anon_client, alice):
+    _login(anon_client)
+    token = anon_client.cookies[SESSION_COOKIE]
+    assert anon_client.post("/auth/logout").status_code == 204
+    assert anon_client.get("/auth/me").status_code == 401
 
     # Reusing the old token (e.g. a copied cookie) no longer works either
-    client.cookies.set(SESSION_COOKIE, token)
-    assert client.get("/auth/me").status_code == 401
+    anon_client.cookies.set(SESSION_COOKIE, token)
+    assert anon_client.get("/auth/me").status_code == 401
 
 
-def test_new_login_replaces_the_previous_session(client, alice, session):
-    _login(client)
-    first = client.cookies[SESSION_COOKIE]
-    _login(client)
-    assert client.cookies[SESSION_COOKIE] != first
+def test_new_login_replaces_the_previous_session(anon_client, alice, session):
+    _login(anon_client)
+    first = anon_client.cookies[SESSION_COOKIE]
+    _login(anon_client)
+    assert anon_client.cookies[SESSION_COOKIE] != first
     assert len(session.scalars(select(AuthSession)).all()) == 1
 
 
-def test_only_a_hash_of_the_token_is_stored(client, alice, session):
-    _login(client)
-    token = client.cookies[SESSION_COOKIE]
+def test_only_a_hash_of_the_token_is_stored(anon_client, alice, session):
+    _login(anon_client)
+    token = anon_client.cookies[SESSION_COOKIE]
     stored = session.scalars(select(AuthSession)).one()
     assert stored.token_hash == hash_token(token)
     assert stored.token_hash != token
 
 
-def test_unknown_token_is_rejected_and_cookie_cleared(client, alice):
-    client.cookies.set(SESSION_COOKIE, "made-up-token")
-    response = client.get("/auth/me")
+def test_unknown_token_is_rejected_and_cookie_cleared(anon_client, alice):
+    anon_client.cookies.set(SESSION_COOKIE, "made-up-token")
+    response = anon_client.get("/auth/me")
     assert response.status_code == 401
     assert 'tankiq_session=""' in _set_cookie_header(response)
 
 
-def test_login_is_rate_limited(client, alice):
+def test_login_is_rate_limited(anon_client, alice):
     for _ in range(5):
-        assert _login(client, password="wrong password!").status_code == 401
-    assert _login(client).status_code == 429
+        assert _login(anon_client, password="wrong password!").status_code == 401
+    assert _login(anon_client).status_code == 429
 
 
 # --- Session expiry ---
@@ -169,17 +169,17 @@ def _set_expiry(session, expires_at):
     session.commit()
 
 
-def test_expired_session_is_rejected(client, alice, session):
-    _login(client)
+def test_expired_session_is_rejected(anon_client, alice, session):
+    _login(anon_client)
     _set_expiry(session, utc_now() - timedelta(seconds=1))
-    assert client.get("/auth/me").status_code == 401
+    assert anon_client.get("/auth/me").status_code == 401
 
 
-def test_session_in_use_is_extended(client, alice, session):
-    _login(client)
+def test_session_in_use_is_extended(anon_client, alice, session):
+    _login(anon_client)
     _set_expiry(session, utc_now() + timedelta(days=2))
 
-    response = client.get("/auth/me")
+    response = anon_client.get("/auth/me")
     assert response.status_code == 200
     assert _set_cookie_header(response)  # cookie lifetime extended too
 
@@ -189,9 +189,9 @@ def test_session_in_use_is_extended(client, alice, session):
     assert remaining > timedelta(days=6)
 
 
-def test_session_is_not_rewritten_on_every_request(client, alice):
-    _login(client)
-    response = client.get("/auth/me")
+def test_session_is_not_rewritten_on_every_request(anon_client, alice):
+    _login(anon_client)
+    response = anon_client.get("/auth/me")
     assert SESSION_COOKIE not in "".join(response.headers.get_list("set-cookie"))
 
 
@@ -222,8 +222,8 @@ def test_cross_site_reads_are_not_blocked_but_get_no_cors_headers(client):
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_login_from_another_site_is_blocked(client, alice):
-    response = client.post(
+def test_login_from_another_site_is_blocked(anon_client, alice):
+    response = anon_client.post(
         "/auth/login",
         json={"login": "alice", "password": PASSWORD},
         headers={"Origin": "https://evil.example"},

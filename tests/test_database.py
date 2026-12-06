@@ -10,10 +10,10 @@ tests and a check that the migrations match the table definitions.
 from datetime import date
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import inspect
 
 from app.db import _alembic_config, create_db_engine, run_migrations
 from app.tables import Base, FuelEntry
@@ -251,5 +251,38 @@ def test_pre_migration_database_is_adopted(tmp_path, empty_version_table):
         assert conn.exec_driver_sql("SELECT COUNT(*) FROM fuel_entries").scalar() == 1
         version = conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
     assert version == ScriptDirectory.from_config(_alembic_config(url)).get_current_head()
-    indexes = {i["name"] for i in inspect(engine).get_indexes("fuel_entries")}
-    assert "ix_fuel_entries_date" in indexes
+
+    # With no account to give it to, the old entry gets an owner that cannot sign in
+    with engine.connect() as conn:
+        owner = conn.exec_driver_sql(
+            "SELECT u.username, u.password_hash"
+            " FROM fuel_entries e JOIN users u ON u.id = e.user_id"
+        ).one()
+    assert owner == ("unclaimed", "!")
+
+
+def test_existing_entries_are_given_to_the_first_account(tmp_path):
+    """Upgrading a database with accounts gives the existing entries to the first one."""
+    url = f"sqlite:///{(tmp_path / 'accounts.db').as_posix()}"
+    engine = create_db_engine(url)
+    command.upgrade(_alembic_config(url), "0003")
+    with engine.begin() as conn:
+        for name in ("first", "second"):
+            conn.exec_driver_sql(
+                "INSERT INTO users (username, email, password_hash, created_at)"
+                f" VALUES ('{name}', '{name}@example.com', 'x', '2026-01-01 00:00:00')"
+            )
+        conn.exec_driver_sql(
+            "INSERT INTO fuel_entries (date, liters, price_per_liter, distance)"
+            " VALUES ('2024-11-01', 50, 1.5, 800), ('2024-11-02', 20, 1.5, 300)"
+        )
+
+    run_migrations(engine, url)
+
+    with engine.connect() as conn:
+        owners = conn.exec_driver_sql(
+            "SELECT DISTINCT u.username FROM fuel_entries e JOIN users u ON u.id = e.user_id"
+        ).all()
+        assert owners == [("first",)]
+        assert conn.exec_driver_sql("SELECT COUNT(*) FROM users").scalar() == 2
+    engine.dispose()

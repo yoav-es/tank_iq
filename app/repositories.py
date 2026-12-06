@@ -6,8 +6,11 @@ Pattern: Repository. All database access for fuel entries goes through
 FuelEntryRepository, which offers collection-like methods (add, get, list,
 delete) and hides how rows are queried. The rest of the code never builds a
 query, so changing the database (e.g. SQLite -> PostgreSQL) or adding a filter
-that every query must apply (e.g. the owning user, in a later step) happens in
-this one place.
+that every query must apply happens in this one place.
+
+The fuel entry repository is scoped to one user: it is created with the
+signed-in user's id, sets it on every entry it adds and filters every query
+by it. Code above it cannot reach another user's entries, even by mistake.
 
 The repository does not commit: the per-request session commits once at the
 end (Unit of Work, see app/dependencies.py).
@@ -36,33 +39,42 @@ class PeriodTotals:
 
 
 class FuelEntryRepository:
-    """Data access for the fuel_entries table."""
+    """Data access for one user's rows in the fuel_entries table."""
 
-    def __init__(self, session: Session):
+    def __init__(self, session: Session, user_id: int):
         self.session = session
+        self.user_id = user_id
+
+    def _owned(self):
+        """The condition every query applies: entries of this repository's user."""
+        return FuelEntry.user_id == self.user_id
 
     def add(self, entry: FuelEntry) -> FuelEntry:
-        """Stage a new entry and send it to the database, so its id is assigned."""
+        """Stage a new entry for this user, so its id is assigned."""
+        entry.user_id = self.user_id
         self.session.add(entry)
         self.session.flush()
         return entry
 
     def add_many(self, entries: Iterable[FuelEntry]) -> int:
-        """Stage several new entries; returns how many."""
+        """Stage several new entries for this user; returns how many."""
         entries = list(entries)
+        for entry in entries:
+            entry.user_id = self.user_id
         self.session.add_all(entries)
         self.session.flush()
         return len(entries)
 
     def get(self, entry_id: int) -> Optional[FuelEntry]:
-        """The entry with this id, or None."""
-        return self.session.get(FuelEntry, entry_id)
+        """This user's entry with this id, or None (also when another user owns it)."""
+        query = select(FuelEntry).where(FuelEntry.id == entry_id, self._owned())
+        return self.session.scalars(query).first()
 
     def list(
         self, start_date: Optional[date] = None, end_date: Optional[date] = None
     ) -> Sequence[FuelEntry]:
-        """Entries, newest first, optionally limited to a date range (inclusive)."""
-        query = select(FuelEntry)
+        """This user's entries, newest first, optionally within a date range (inclusive)."""
+        query = select(FuelEntry).where(self._owned())
         if start_date is not None:
             query = query.where(FuelEntry.date >= start_date)
         if end_date is not None:
@@ -76,13 +88,13 @@ class FuelEntryRepository:
         self.session.flush()
 
     def delete_all(self) -> int:
-        """Remove every entry; returns how many were removed."""
-        result = self.session.execute(delete(FuelEntry))
+        """Remove all of this user's entries; returns how many were removed."""
+        result = self.session.execute(delete(FuelEntry).where(self._owned()))
         return result.rowcount
 
     def totals_by_period(self, by_month: bool) -> List[PeriodTotals]:
         """
-        Sums per year, or per year and month, newest first.
+        This user's sums per year, or per year and month, newest first.
 
         extract() is translated by SQLAlchemy into each database's own date
         function (strftime in SQLite, EXTRACT in PostgreSQL).
@@ -100,6 +112,7 @@ class FuelEntryRepository:
                 func.sum(FuelEntry.liters * FuelEntry.price_per_liter),
                 func.count(FuelEntry.id),
             )
+            .where(self._owned())
             .group_by(*group)
             .order_by(*(column.desc() for column in group))
         )

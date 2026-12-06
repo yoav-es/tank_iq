@@ -14,7 +14,7 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 - **Dashboard** – average efficiency chart (monthly or yearly), with headline cards for current average, best period, total distance and total cost.
 - **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
 - **Dark mode**, persisted between visits.
-- **Accounts** – sign in with username or email and password; server-side sessions. Accounts are created from the command line (no public sign-up yet).
+- **Accounts** – sign in with username or email and password; server-side sessions. Each user sees only their own entries. Accounts are created from the command line (no public sign-up yet).
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
 ---
@@ -91,7 +91,7 @@ flowchart TB
 | `dependencies.py` | Builds each request's database session, repositories, services and signed-in user (dependency injection); commits or rolls back the request as one unit of work; the session cookie |
 | `services.py` | Entry use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
 | `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry |
-| `repositories.py` | Every database query: entries (add, get, list by date range, totals per month/year), users, sessions |
+| `repositories.py` | Every database query: entries (add, get, list by date range, totals per month/year), users, sessions. The entry repository is scoped to the signed-in user: it filters every query by owner |
 | `tables.py` | SQLAlchemy table definitions (what is stored) |
 | `models.py` | Pydantic request/response schemas and validation (what the API accepts and returns) |
 | `utils.py` | Per-entry and overall statistics, CSV conversion |
@@ -184,14 +184,16 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 
 Paths below are relative to the backend; through the app they are prefixed with `/api` (e.g. `http://localhost/api/stats/`).
 
+All `/entries` and `/stats` routes require a signed-in user (otherwise `401`) and work only on that user's entries; another user's entry ID returns `404`.
+
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/entries/` | All entries plus overall statistics |
+| `GET` | `/entries/` | All of the user's entries plus overall statistics |
 | `POST` | `/entries/` | Create an entry |
 | `GET` | `/entries/{id}` | Get one entry |
 | `PUT` | `/entries/{id}` | Update an entry |
 | `DELETE` | `/entries/{id}` | Delete an entry |
-| `DELETE` | `/entries/` | Delete all entries |
+| `DELETE` | `/entries/` | Delete all of the user's entries |
 | `GET` | `/entries/export/` | CSV export, optional `start_date` / `end_date` (YYYY-MM-DD) |
 | `POST` | `/entries/bulk` | Import up to 1000 entries; invalid rows are skipped and reported |
 | `GET` | `/stats/` | Overall, monthly and yearly statistics |
@@ -234,7 +236,7 @@ Frontend type-check: `npm run type-check` in `ui/`.
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, and scans the images with Trivy.
 
-The suite covers models, utilities, database operations, migrations and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
+The suite covers models, utilities, database operations, migrations, sign-in, data isolation between users ([tests/test_isolation.py](tests/test_isolation.py)) and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
 
 To run the tests against PostgreSQL locally, start a throwaway server (deleted when stopped):
 
