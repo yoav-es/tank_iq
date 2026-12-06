@@ -9,7 +9,7 @@
     <section v-if="summaryBlock" class="panel report__block">
       <h2 class="report__heading">General Summary</h2>
       <p>
-        {{ summaryBlock.periodText }}. During this time, vehicles covered
+        {{ summaryBlock.periodText }} During this time, vehicles covered
         {{ summaryBlock.totalDistance }} km, reflecting overall usage across the fleet. Average
         efficiency was {{ summaryBlock.averageEfficiency }} km/L, offering a clear measure of
         performance and fuel utilization. Spending reached {{ summaryBlock.totalCost }}, shaped by
@@ -371,6 +371,10 @@ function drawHistogram() {
  * Lifecycle hooks
  */
 onMounted(async () => {
+  // Load the data here too: opened directly (a link, a refresh), no other page
+  // has filled the store, and the page used to stay empty. The watchers below
+  // draw the charts when the data arrives.
+  await Promise.all([store.fetchEntriesAndStats(), store.fetchDetailedStats()]);
   selectLatestPeriod();
   await nextTick();
   if (detailedStats.value) {
