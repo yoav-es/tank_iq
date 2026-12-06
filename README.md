@@ -14,6 +14,7 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 - **Dashboard** – average efficiency chart (monthly or yearly), with headline cards for current average, best period, total distance and total cost.
 - **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
 - **Dark mode**, persisted between visits.
+- **Accounts** – sign in with username or email and password; server-side sessions. Accounts are created from the command line (no public sign-up yet).
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
 ---
@@ -61,9 +62,9 @@ flowchart TB
     subgraph app ["app/ (FastAPI)"]
         server["server.py<br/>create_app: wiring, errors"]
         config["config.py<br/>Settings"]
-        routes["api.py<br/>HTTP routes"]
+        routes["api.py · auth_api.py<br/>HTTP routes"]
         deps["dependencies.py<br/>session per request"]
-        services["services.py<br/>use cases, rules"]
+        services["services.py · auth.py<br/>use cases, rules"]
         repos["repositories.py<br/>queries"]
         tables["tables.py<br/>ORM tables"]
         models["models.py<br/>Pydantic schemas"]
@@ -86,16 +87,18 @@ flowchart TB
 
 | Layer | Responsibility |
 |---|---|
-| `api.py` | HTTP routes: read the request, call one service method, return the response |
-| `dependencies.py` | Builds each request's database session, repository and service (dependency injection); commits or rolls back the request as one unit of work |
-| `services.py` | Use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
-| `repositories.py` | Every database query (add, get, list by date range, totals per month/year) |
+| `api.py`, `auth_api.py` | HTTP routes (entries; sign-in, sign-out, current user): read the request, call one service method, return the response |
+| `dependencies.py` | Builds each request's database session, repositories, services and signed-in user (dependency injection); commits or rolls back the request as one unit of work; the session cookie |
+| `services.py` | Entry use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
+| `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry |
+| `repositories.py` | Every database query: entries (add, get, list by date range, totals per month/year), users, sessions |
 | `tables.py` | SQLAlchemy table definitions (what is stored) |
 | `models.py` | Pydantic request/response schemas and validation (what the API accepts and returns) |
 | `utils.py` | Per-entry and overall statistics, CSV conversion |
 | `config.py` | Settings from `TANKIQ_*` environment variables |
 | `db.py` | Database engine, sessions and migrations on startup |
-| `server.py` | `create_app(settings)`: builds the app, CORS, rate limiting, error handlers |
+| `server.py` | `create_app(settings)`: builds the app, cross-site request check, rate limiting, error handlers |
+| `cli.py` | Command line: create accounts |
 | `migrations/` | Alembic migrations: every schema change, in order |
 
 ---
@@ -115,6 +118,12 @@ docker compose up -d --build
 - API docs: <http://localhost:8000/docs>
 
 Stop with `docker compose down`; follow logs with `docker compose logs -f`.
+
+Create an account (asks for a password of at least 12 characters):
+
+```bash
+docker compose exec backend python -m app.cli create-user --username alice --email alice@example.com
+```
 
 To try it with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
 
@@ -160,7 +169,10 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 | `TANKIQ_DATABASE_URL` | backend | `sqlite:///<project>/data/fuel_log.db` | SQLAlchemy database URL. Docker Compose sets it to its PostgreSQL; local development without Docker uses the SQLite default |
 | `POSTGRES_PASSWORD` | docker compose (`.env`) | none, required | Password of the PostgreSQL database |
 | `TANKIQ_TEST_DATABASE_URL` | tests | temporary SQLite file | Run the tests against another database; it is wiped before every test, so its name must contain `test` |
-| `TANKIQ_ALLOWED_ORIGINS` | backend | `*` | Comma-separated CORS origins; only needed if the UI is served from a different origin than the API |
+| `TANKIQ_ALLOWED_ORIGINS` | backend | none | Comma-separated origins allowed to call the API from another origin (CORS); only needed if the UI is served from a different origin than the API |
+| `TANKIQ_SESSION_DAYS` | backend | `7` | Days a sign-in lasts without use; using the app extends it |
+| `TANKIQ_COOKIE_SECURE` | backend | `off` | Send the session cookie over HTTPS only. **Turn on when deployed with HTTPS** |
+| `TANKIQ_TRUSTED_ORIGINS` | backend | Vite dev server (`http://localhost:5173`) | Origins besides the app's own that may send changes (POST/PUT/DELETE) |
 | `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |
@@ -184,6 +196,9 @@ Paths below are relative to the backend; through the app they are prefixed with 
 | `POST` | `/entries/bulk` | Import up to 1000 entries; invalid rows are skipped and reported |
 | `GET` | `/stats/` | Overall, monthly and yearly statistics |
 | `GET` | `/health` | Health check |
+| `POST` | `/auth/login` | Sign in with `{"login": username or email, "password": ...}`; sets the session cookie |
+| `POST` | `/auth/logout` | Sign out (ends the session on the server) |
+| `GET` | `/auth/me` | The signed-in user, or `401` |
 
 Example entry:
 
@@ -191,9 +206,17 @@ Example entry:
 { "date": "2025-11-28", "liters": 42.5, "price_per_liter": 7.2, "distance": 610, "notes": "Highway trip" }
 ```
 
-Rate limits: nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour). Over the limit, the API returns `429` with a `Retry-After` header.
+Rate limits: nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
 
 Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up, not the odometer), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
+
+### Security of sign-in
+
+- Passwords are stored as **Argon2id** hashes (OWASP's recommended algorithm); at least 12 characters.
+- The session token is 256 random bits in an **HttpOnly**, **SameSite=Lax** cookie (Secure when `TANKIQ_COOKIE_SECURE` is on). The database stores only its SHA-256 hash, so a copy of the database cannot be used to sign in.
+- Signing out deletes the session on the server, so the token stops working at once. Sessions expire after 7 days without use.
+- Unknown user and wrong password get the same answer in the same time, so the API does not reveal which accounts exist.
+- Changes (POST/PUT/DELETE) from other websites are rejected by an Origin check (CSRF protection), and no other website may read API responses (no CORS).
 
 Efficiency is calculated as `distance / liters` (km/L), where `distance` is the distance driven since the previous fill-up.
 

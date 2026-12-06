@@ -33,8 +33,9 @@ class Settings(BaseSettings):
     # or postgresql+psycopg://user:password@host:5432/dbname
     database_url: str = DEFAULT_DATABASE_URL
 
-    # Comma-separated CORS origins. Empty means "allow all", which is only
-    # acceptable because the UI is served from the same origin through nginx.
+    # Comma-separated origins allowed to call the API from another origin
+    # (CORS). Empty, the default, allows none: the UI is served from the same
+    # origin as the API (through nginx), so it needs no CORS.
     allowed_origins: str = ""
 
     # API rate limits (see app/rate_limit.py). Accepts on/off, true/false, 1/0.
@@ -45,11 +46,29 @@ class Settings(BaseSettings):
     # as a separate step instead.
     auto_migrate: bool = True
 
+    # --- Sign-in sessions (see app/auth.py) ---
+
+    # How long a session lasts without use; each day of use extends it.
+    session_days: int = 7
+
+    # Send the session cookie over HTTPS only. Must be on once deployed with
+    # HTTPS; off by default because http://localhost has no HTTPS.
+    cookie_secure: bool = False
+
+    # Origins, besides the app's own, allowed to send changes (POST, PUT,
+    # DELETE) with the session cookie. The default is the Vite dev server,
+    # whose proxy forwards requests from another port.
+    trusted_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
     @property
     def cors_origins(self) -> List[str]:
-        """The allowed origins as a list; ["*"] when none are configured."""
-        origins = [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
-        return origins or ["*"]
+        """The allowed CORS origins as a list (empty: no cross-origin access)."""
+        return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
+
+    @property
+    def trusted_origin_list(self) -> List[str]:
+        """The trusted origins as a list."""
+        return [o.strip().rstrip("/") for o in self.trusted_origins.split(",") if o.strip()]
 
 
 @lru_cache

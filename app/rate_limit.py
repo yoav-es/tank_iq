@@ -22,5 +22,6 @@ WRITE_LIMIT = "30/minute"  # a person adds a few entries per visit
 BULK_LIMIT = "5/minute"  # each call can carry up to MAX_BULK_ENTRIES rows
 EXPORT_LIMIT = "10/minute"  # builds the whole CSV file each time
 PURGE_LIMIT = "3/hour"  # rare and destructive
+LOGIN_LIMIT = "5/minute"  # slows down password guessing
 
 limiter = Limiter(key_func=get_remote_address)

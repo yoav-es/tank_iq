@@ -16,9 +16,10 @@ editing a live database by hand.
 """
 
 from datetime import date as date_type
+from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Date, Float, Integer, Text
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -40,3 +41,44 @@ class FuelEntry(Base):
 
     def __repr__(self) -> str:
         return f"FuelEntry(id={self.id}, date={self.date}, liters={self.liters})"
+
+
+class User(Base):
+    """
+    An account. There is no public sign-up: accounts are created with
+    `python -m app.cli create-user`.
+
+    Username and email are stored in lower case, so signing in ignores case.
+    Only a hash of the password is stored (Argon2id, see app/auth.py).
+    """
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    email: Mapped[str] = mapped_column(String(254), nullable=False, unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    def __repr__(self) -> str:
+        return f"User(id={self.id}, username={self.username!r})"
+
+
+class AuthSession(Base):
+    """
+    A signed-in browser. The browser holds a random token in a cookie; only
+    its SHA-256 hash is stored, so a copy of this table cannot be used to
+    sign in. Deleting the row signs that browser out immediately.
+    """
+
+    __tablename__ = "sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )

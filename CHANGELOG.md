@@ -7,6 +7,11 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Accounts and sign-in: `POST /auth/login` (username or email, password), `POST /auth/logout`, `GET /auth/me`. Server-side sessions in an HttpOnly, SameSite=Lax cookie; only a SHA-256 hash of the token is stored; sessions last 7 days and extend while in use. Passwords are hashed with Argon2id. Sign-in is limited to 5 attempts per minute.
+- `python -m app.cli create-user` to create accounts (there is no public sign-up).
+- Protection against cross-site requests (CSRF): changes must come from the app's own origin or a trusted one (`TANKIQ_TRUSTED_ORIGINS`).
+- Settings `TANKIQ_SESSION_DAYS`, `TANKIQ_COOKIE_SECURE` and `TANKIQ_TRUSTED_ORIGINS`.
+- Git tags `baseline` (the project before this round of work) and `phase-1`, for before/after comparisons.
 - `GET /health` endpoint for container health checks.
 - Settings read from `TANKIQ_*` environment variables in one validated object (`app/config.py`): `TANKIQ_DATABASE_URL` chooses the database, `TANKIQ_ALLOWED_ORIGINS` restricts CORS in production, `TANKIQ_AUTO_MIGRATE` controls migrations on startup.
 - Database migrations with Alembic (`migrations/`), applied on startup. A database created before migrations existed is adopted as is, with its data; the first new migration indexes entries by date.
@@ -26,6 +31,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- CORS is off unless `TANKIQ_ALLOWED_ORIGINS` is set. Before, every origin was allowed with credentials, which Starlette answers by trusting whichever site is asking; with sign-in cookies that would have let other websites read users' data.
+- nginx forwards the full `Host` header including the port, so the backend's same-origin check works when the app is served on a port other than 80.
 - Docker Compose runs the database on PostgreSQL 18, in its own container with a named volume (`pgdata`) and no published port. The password comes from `.env` (template: `.env.example`); Compose refuses to start without it. SQLite remains the default for local development without Docker.
   **Upgrading:** entries in the old `data/fuel_log.db` are not moved automatically; export them as CSV from the previous version and import them in this one.
 - Tests run on SQLite by default, or on the database in `TANKIQ_TEST_DATABASE_URL`; CI runs them on both, and its smoke test now writes and reads an entry through the full stack.

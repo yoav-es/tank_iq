@@ -13,6 +13,7 @@ import logging
 import math
 from contextlib import asynccontextmanager
 from typing import Optional
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -22,8 +23,11 @@ from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
 from app.api import router
+from app.auth import InvalidCredentialsError, NotAuthenticatedError
+from app.auth_api import router as auth_router
 from app.config import Settings, get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
+from app.dependencies import clear_session_cookie
 from app.rate_limit import limiter
 from app.services import EntryNotFoundError
 
@@ -58,15 +62,22 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    _add_cross_site_write_check(app, settings)
+
+    # CORS only when origins are configured. Never use "*" here: with
+    # credentials allowed, Starlette then echoes any caller's origin, letting
+    # every website read responses sent with the user's cookie.
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
     app.include_router(router)
+    app.include_router(auth_router)
 
     # Rate limiting (limits are set per route in api.py; see app/rate_limit.py).
     # The limiter is shared by the route decorators, so it is configured here.
@@ -88,8 +99,60 @@ def _json_safe(value):
     return value
 
 
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _origin_of(url: str) -> str:
+    """scheme://host[:port] of a URL ("" if it has none)."""
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}" if parts.scheme and parts.netloc else ""
+
+
+def _add_cross_site_write_check(app: FastAPI, settings: Settings) -> None:
+    """
+    CSRF protection: reject changes (POST, PUT, PATCH, DELETE) sent by another site.
+
+    A browser attaches the session cookie to requests that another site
+    triggers, e.g. a hidden form posting to /api/entries/. The SameSite=Lax
+    cookie already stops most of these; as a second defence, the request's
+    Origin header (or, without it, the Referer) must be this app's own origin
+    or a trusted one. Browsers always set Origin on such requests and pages
+    cannot fake it. Requests with neither header do not come from a web page
+    (e.g. curl), so they are not cross-site requests and pass.
+    """
+    trusted = set(settings.trusted_origin_list)
+
+    @app.middleware("http")
+    async def reject_cross_site_writes(request: Request, call_next):
+        if request.method in UNSAFE_METHODS:
+            source = request.headers.get("origin")
+            if source is None and request.headers.get("referer"):
+                source = _origin_of(request.headers["referer"])
+            if source is not None:
+                own = f"{request.url.scheme}://{request.headers.get('host', '')}"
+                if source.rstrip("/") not in trusted | {own}:
+                    logger.warning("Blocked cross-site %s from %s.", request.method, source)
+                    return JSONResponse(
+                        status_code=403, content={"detail": "Cross-site request blocked."}
+                    )
+        return await call_next(request)
+
+
 def _add_exception_handlers(app: FastAPI) -> None:
     """Turn known errors into consistent {"detail": ...} JSON responses."""
+
+    @app.exception_handler(InvalidCredentialsError)
+    async def invalid_credentials_handler(request: Request, exc: InvalidCredentialsError):
+        # One message for unknown user and wrong password, so it does not
+        # reveal which accounts exist
+        return JSONResponse(status_code=401, content={"detail": "Invalid username or password."})
+
+    @app.exception_handler(NotAuthenticatedError)
+    async def not_authenticated_handler(request: Request, exc: NotAuthenticatedError):
+        response = JSONResponse(status_code=401, content={"detail": "Not signed in."})
+        # Drop a cookie that no longer matches a session
+        clear_session_cookie(response, request.app.state.settings)
+        return response
 
     @app.exception_handler(EntryNotFoundError)
     async def entry_not_found_handler(request: Request, exc: EntryNotFoundError):

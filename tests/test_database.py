@@ -12,9 +12,10 @@ from datetime import date
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect
 
-from app.db import create_db_engine, run_migrations
+from app.db import _alembic_config, create_db_engine, run_migrations
 from app.tables import Base, FuelEntry
 
 # Fixtures (tests/conftest.py): `client` is an app with its own temporary
@@ -248,6 +249,7 @@ def test_pre_migration_database_is_adopted(tmp_path, empty_version_table):
 
     with engine.connect() as conn:
         assert conn.exec_driver_sql("SELECT COUNT(*) FROM fuel_entries").scalar() == 1
-        assert conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar() == "0002"
+        version = conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
+    assert version == ScriptDirectory.from_config(_alembic_config(url)).get_current_head()
     indexes = {i["name"] for i in inspect(engine).get_indexes("fuel_entries")}
     assert "ix_fuel_entries_date" in indexes

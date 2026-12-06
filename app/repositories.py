@@ -14,13 +14,13 @@ end (Unit of Work, see app/dependencies.py).
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Iterable, List, Optional, Sequence
 
-from sqlalchemy import delete, extract, func, select
+from sqlalchemy import delete, extract, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.tables import FuelEntry
+from app.tables import AuthSession, FuelEntry, User
 
 
 @dataclass(frozen=True)
@@ -121,3 +121,58 @@ class FuelEntryRepository:
                 )
             )
         return totals
+
+
+class UserRepository:
+    """Data access for the users table."""
+
+    def __init__(self, session: Session):
+        self.session = session
+
+    def add(self, user: User) -> User:
+        self.session.add(user)
+        self.session.flush()
+        return user
+
+    def get(self, user_id: int) -> Optional[User]:
+        return self.session.get(User, user_id)
+
+    def find_by_login(self, login: str) -> Optional[User]:
+        """The user whose username or email is `login` (already in lower case)."""
+        query = select(User).where(or_(User.username == login, User.email == login))
+        return self.session.scalars(query).first()
+
+    def exists(self, username: str, email: str) -> bool:
+        """Whether the username or the email is already taken."""
+        query = select(User.id).where(or_(User.username == username, User.email == email))
+        return self.session.scalars(query).first() is not None
+
+
+class SessionRepository:
+    """Data access for the sessions table (signed-in browsers)."""
+
+    def __init__(self, session: Session):
+        self.session = session
+
+    def add(self, auth_session: AuthSession) -> AuthSession:
+        self.session.add(auth_session)
+        self.session.flush()
+        return auth_session
+
+    def find_by_token_hash(self, token_hash: str) -> Optional[AuthSession]:
+        query = select(AuthSession).where(AuthSession.token_hash == token_hash)
+        return self.session.scalars(query).first()
+
+    def delete(self, auth_session: AuthSession) -> None:
+        self.session.delete(auth_session)
+        self.session.flush()
+
+    def delete_for_user(self, user_id: int) -> int:
+        """Sign a user out everywhere; returns how many sessions were removed."""
+        result = self.session.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
+        return result.rowcount
+
+    def delete_expired(self, now: datetime) -> int:
+        """Remove sessions that have expired; returns how many."""
+        result = self.session.execute(delete(AuthSession).where(AuthSession.expires_at <= now))
+        return result.rowcount

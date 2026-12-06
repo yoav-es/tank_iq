@@ -11,7 +11,7 @@ import re
 from datetime import date, timedelta
 from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # --- Input limits ---
 # Generous upper bounds for a private car: they reject typos and abuse
@@ -226,3 +226,25 @@ class BulkImportResult(BaseModel):
 
     imported: int
     skipped: List[BulkImportSkipped]
+
+
+# --- 9. Authentication Models ---
+
+
+class LoginRequest(BaseModel):
+    """Request body for POST /auth/login. `login` is the username or the email."""
+
+    login: str = Field(min_length=1, max_length=254)
+    # Longer than any accepted password, so over-long input fails as a wrong
+    # password instead of revealing the limit
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class UserOut(BaseModel):
+    """The signed-in user, as returned by /auth/login and /auth/me."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    email: str
