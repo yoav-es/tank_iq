@@ -95,6 +95,20 @@ jobs:
           fi
           docker compose logs
           exit 1
+      - name: Demo smoke test
+        run: |
+          # The demo-reset service seeds the demo account once the backend is
+          # healthy; "Try the demo" must then sign in to an account with data
+          api=http://localhost/api
+          for i in $(seq 1 20); do  # 6 s apart: within the 10/minute demo limit
+            if curl -fsS -c demo -H "Origin: http://localhost" -X POST $api/auth/demo \
+               && [ "$(curl -fsS -b demo $api/stats/ | grep -o '"entry_count":[0-9]*' | cut -d: -f2)" -gt 100 ]; then
+              exit 0
+            fi
+            sleep 6
+          done
+          docker compose logs demo-reset backend
+          exit 1
       - name: Stop the stack
         if: always()
         run: docker compose down -v

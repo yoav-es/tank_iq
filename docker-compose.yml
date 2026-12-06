@@ -25,9 +25,34 @@ services:
     environment:
       # Hex passwords (see .env.example) need no escaping inside this URL
       TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
+      # "Try the demo" on the sign-in page (see the demo-reset service below)
+      TANKIQ_DEMO_LOGIN: ${TANKIQ_DEMO_LOGIN:-on}
     depends_on:
       db:
         condition: service_healthy      # start only once PostgreSQL accepts connections
+    healthcheck:
+      # Healthy once the API answers; demo-reset waits for this (migrations done)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  demo-reset:
+    # Creates the demo account on first start, then puts back its original
+    # data once a day, undoing whatever visitors changed (python -m app.seed).
+    # Reuses the backend's image (built by the backend service), so there is
+    # one image to build and scan; it only runs a different command.
+    image: tank_iq-backend
+    pull_policy: never
+    command: ["sh", "-c", "while true; do python -m app.seed; sleep 86400; done"]
+    environment:
+      TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
+      TANKIQ_AUTO_MIGRATE: "off"        # the backend runs the migrations
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
   db:
