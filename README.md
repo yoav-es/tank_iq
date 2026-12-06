@@ -164,7 +164,7 @@ or run `export MSYS_NO_PATHCONV=1` once per Git Bash window. PowerShell, Command
 
 ## Local development
 
-**Backend** (Python 3.10+), from the project root:
+**Backend** (Python 3.12+), from the project root:
 
 ```bash
 python -m venv .venv

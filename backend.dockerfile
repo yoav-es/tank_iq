@@ -1,5 +1,5 @@
 # 1) Base image: small, secure Python runtime
-FROM python:3.11-slim AS runtime
+FROM python:3.12-slim AS runtime
 
 # 2) Set working directory inside the container
 WORKDIR /app

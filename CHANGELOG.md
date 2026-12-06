@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.0.5] - 2026-12-06
+
+### Changed
+- Python 3.12 for the backend image, CI and the minimum supported version (was 3.11, with 3.10 claimed but untested; 3.10 no longer gets security fixes). 3.12 gets security fixes until October 2028. Tested on 3.12 with all warnings shown: nothing in the code is deprecated there.
+
 ## [2.0.4] - 2026-12-06
 
 ### Added
