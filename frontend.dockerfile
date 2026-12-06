@@ -1,7 +1,7 @@
 # --- STAGE 1: BUILD ---
 # Build stage only (not shipped): Node 24 LTS on Alpine.
 # This ensures you get the latest security fixes for the Node runtime and the Alpine OS packages.
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 
 # Ensure OS packages are up-to-date right before installing dependencies
