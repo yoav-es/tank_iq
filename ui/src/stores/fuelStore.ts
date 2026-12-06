@@ -23,7 +23,7 @@ interface FuelState {
 
 /**
  * Pinia store for managing fuel entries and statistics.
- * Provides actions for CRUD operations, stats fetching, purge/export, and bulk import.
+ * Provides actions for CRUD operations, stats fetching, purge, and bulk import.
  */
 export const useFuelStore = defineStore('fuel', {
   state: (): FuelState => ({
@@ -140,19 +140,6 @@ export const useFuelStore = defineStore('fuel', {
         this.overallStats = null;
         this.detailedStats = null;
         this.lastUpdated = Date.now();
-      } catch (err: unknown) {
-        this.error = err instanceof Error ? err.message : 'Unknown error';
-        throw err;
-      }
-    },
-
-    /**
-     * Export entries as CSV string.
-     */
-    async exportEntriesCsv(): Promise<string> {
-      try {
-        const csv = await apiService.exportEntriesCsv();
-        return csv;
       } catch (err: unknown) {
         this.error = err instanceof Error ? err.message : 'Unknown error';
         throw err;

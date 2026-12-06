@@ -17,11 +17,16 @@
                 class="sidebar__link"
                 active-class="sidebar__link--active"
               >
-                <n-icon size="18">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path :d="item.iconPath" />
-                  </svg>
-                </n-icon>
+                <svg
+                  class="sidebar__icon"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path :d="item.iconPath" />
+                </svg>
                 <span>{{ item.label }}</span>
               </router-link>
             </li>

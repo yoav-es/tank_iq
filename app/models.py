@@ -121,13 +121,12 @@ class TimePeriodStats(BaseModel):
 class DetailedStats(BaseModel):
     """
     Comprehensive response model for the GET /stats/ endpoint.
-    Combines overall, monthly, yearly, and optional custom range aggregations.
+    Combines overall, monthly, and yearly aggregations.
     """
 
     overall_stats: OverallStats
     monthly_stats: List[TimePeriodStats]
     yearly_stats: List[TimePeriodStats]
-    custom_range_stats: Optional[List[TimePeriodStats]] = None
 
 
 # --- 7. List Response Model ---

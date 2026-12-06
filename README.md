@@ -2,6 +2,8 @@
 
 TankIQ tracks every fill-up of your car and turns them into insight: fuel efficiency (km/L), cost over time, and how each month or year compares to your average.
 
+I built it to replace the Excel files I used to track my car, after trying a fuel-tracking app that lacked features I needed.
+
 **Stack:** FastAPI · SQLite · Pydantic · Vue 3 · TypeScript · Pinia · Chart.js · Naive UI · Docker · Nginx
 
 ---
@@ -92,7 +94,9 @@ docker compose up -d --build
 - App: <http://localhost>
 - API docs: <http://localhost:8000/docs>
 
-Stop with `docker compose down`. If you have `make`, the [makefile](makefile) wraps the common commands (`make build`, `make up`, `make down`, `make logs`, `make restart`, `make clean`).
+Stop with `docker compose down`; follow logs with `docker compose logs -f`.
+
+To try it with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in `data/fuel_log.db`, which is kept out of git.
 
 ---
 
@@ -156,7 +160,7 @@ Efficiency is calculated as `distance / liters` (km/L), where `distance` is the 
 ## Tests
 
 ```bash
-pip install pytest httpx
+pip install -r requirements-dev.txt
 pytest
 ```
 

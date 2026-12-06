@@ -15,6 +15,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Nginx reverse proxy: the UI calls the API through `/api` on the same origin; the Vite dev server mirrors this.
 - Page controls in the Log table (10 entries per page).
 - This changelog, and architecture diagrams in the README.
+- `requirements-dev.txt` and a `dev` extra in `pyproject.toml` for test dependencies.
 
 ### Changed
 - CSV export returns `204 No Content` when there is nothing to export.
@@ -24,12 +25,14 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Frontend build stage uses Node 24 LTS (Node 20 reached end of life).
 - Backend image runs with `DEBUG=false`.
 - README rewritten and renamed to `README.md`.
+- Sample data moved to `sample_data/fuel_log_sample.csv`.
+- `pyproject.toml` lists only the real runtime dependencies (removed unused `matplotlib` and `seaborn`).
+- Frontend bundle shrank from over 500 KB to 340 KB after removing Naive UI, which was loaded in full for one icon.
 
 ### Fixed
 - Backend Docker build failed because it copied the removed `main.py`.
 - Frontend Docker build failed: the pinned Node image tag did not exist, and `npm ci --omit=dev` skipped Vite, which the build needs.
 - Frontend container could not start as a non-root user with the standard Nginx image.
-- `makefile` used spaces instead of tabs, so `make` failed.
 - `/entries/export` (no trailing slash) was matched as an entry ID and returned 422.
 - Efficiency insights were reversed: a higher km/L was reported as higher fuel consumption.
 - The Log table only ever showed the first 5 entries, with no way to reach the rest.
@@ -38,6 +41,10 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ### Removed
 - `main.py` (the app is started with `uvicorn app.server:app`).
+- `makefile`: it only wrapped `docker compose` commands, which are just as short to type.
+- Database files and compiled Python files from version control; local databases are now ignored.
+- Unused code: custom date-range statistics, a CSV export call the UI never used, no-op `AbortController`s, and a duplicate Chart.js registration.
+- Unused packages: `naive-ui` and `@types/chart.js` (outdated Chart.js 2 types).
 
 ## [1.0.0] - 2025-12-01
 

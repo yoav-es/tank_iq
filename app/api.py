@@ -19,7 +19,6 @@ from app.models import (
     FuelEntryDB,
     EntryList,
     DetailedStats,
-    OverallStats,  # Used indirectly inside EntryList and DetailedStats response models,
 )
 from app import database
 from app.utils import get_overall_stats, convert_entries_to_csv

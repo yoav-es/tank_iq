@@ -32,3 +32,5 @@ htmlcov/
 
 # Misc
 *.swp
+# Local SQLite databases (personal data)
+data/*.db

@@ -163,8 +163,8 @@ def test_invalid_date_and_negative_values_raise_validation_error():
         )
 
 
-def test_detailed_stats_with_and_without_custom_range():
-    """DetailedStats composes overall, monthly, yearly, and optional custom range stats."""
+def test_detailed_stats_structure():
+    """DetailedStats composes overall, monthly, and yearly stats."""
     overall = OverallStats(
         total_distance=1000.0,
         total_liters=80.0,
@@ -198,35 +198,12 @@ def test_detailed_stats_with_and_without_custom_range():
         )
     ]
 
-    # Without custom range
-    ds1 = DetailedStats(
+    ds = DetailedStats(
         overall_stats=overall,
         monthly_stats=monthly,
         yearly_stats=yearly,
     )
-    assert ds1.custom_range_stats is None
-    assert len(ds1.monthly_stats) == 1 and len(ds1.yearly_stats) == 1
-
-    # With custom range
-    custom = [
-        TimePeriodStats(
-            period_label="2024-11-01..2024-11-15",
-            total_liters=20.0,
-            total_cost=40.0,
-            total_distance=250.0,
-            count=1,
-            average_km_per_liter=12.5,
-            average_cost_per_liter=2.0,
-        )
-    ]
-    ds2 = DetailedStats(
-        overall_stats=overall,
-        monthly_stats=monthly,
-        yearly_stats=yearly,
-        custom_range_stats=custom,
-    )
-    assert ds2.custom_range_stats is not None
-    assert len(ds2.custom_range_stats) == 1
+    assert len(ds.monthly_stats) == 1 and len(ds.yearly_stats) == 1
 
 def test_entry_list_structure():
     """EntryList includes list of FuelEntryDB and OverallStats."""

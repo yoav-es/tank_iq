@@ -4,7 +4,7 @@ TankIQ Database Module
 
 This module manages the SQLite database connection, schema initialization,
 and CRUD operations for fuel entries. It also provides aggregation queries
-for monthly, yearly, and custom statistics.
+for monthly and yearly statistics.
 """
 
 import os
@@ -296,53 +296,6 @@ def get_yearly_stats() -> List[TimePeriodStats]:
         """
         rows = conn.execute(query).fetchall()
         return [_row_to_timeperiod(row) for row in rows]
-
-
-def get_custom_range_stats(start_date: str, end_date: str) -> TimePeriodStats:
-    """
-    Aggregate statistics for a custom date range.
-
-    Args:
-        start_date (str): Start date in YYYY-MM-DD format.
-        end_date (str): End date in YYYY-MM-DD format.
-
-    Returns:
-        TimePeriodStats: Aggregated statistics for the specified range.
-    """
-    with get_db() as conn:
-        query = """
-            SELECT SUM(liters) as total_liters,
-                   SUM(distance) as total_distance,
-                   SUM(liters * price_per_liter) as total_cost,
-                   COUNT(id) as count
-            FROM fuel_entries
-            WHERE date BETWEEN ? AND ?
-        """
-        row = conn.execute(query, (start_date, end_date)).fetchone()
-        if not row or row["count"] == 0:
-            return TimePeriodStats(
-                period_label=f"{start_date}_to_{end_date}",
-                total_liters=0.0,
-                total_cost=0.0,
-                total_distance=0.0,
-                count=0,
-                average_km_per_liter=0.0,
-                average_cost_per_liter=0.0,
-            )
-        total_liters = row["total_liters"]
-        total_distance = row["total_distance"]
-        total_cost = row["total_cost"]
-        avg_km_per_liter = total_distance / total_liters if total_liters else 0.0
-        avg_cost_per_liter = total_cost / total_liters if total_liters else 0.0
-        return TimePeriodStats(
-            period_label=f"{start_date}_to_{end_date}",
-            total_liters=round(total_liters, 2),
-            total_cost=round(total_cost, 2),
-            total_distance=round(total_distance, 2),
-            count=row["count"],
-            average_km_per_liter=round(avg_km_per_liter, 2),
-            average_cost_per_liter=round(avg_cost_per_liter, 2),
-        )
 
 
 def delete_all_entries() -> bool:
