@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.0.1] - 2026-12-06
+
+### Fixed
+- Statistics texts are written for one driver ("In 2025 you drove 15,347 km…") instead of a company fleet, say what each period is compared with (an average year, or an average month of that year), name months in full ("November 2025") and group thousands in distances. The insight sentences no longer join two clauses into broken grammar.
+
 ## [2.0.0] - 2026-12-06
 
 Accounts, PostgreSQL, privacy and backups (the work compared in [docs/before-after.md](docs/before-after.md); tagged `phase-2`). **Breaking:** every entry and statistics route now requires signing in, and data moved from the SQLite file to PostgreSQL in Docker (see the upgrade note in the README).

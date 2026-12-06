@@ -9,15 +9,9 @@
     <section v-if="summaryBlock" class="panel report__block">
       <h2 class="report__heading">General Summary</h2>
       <p>
-        {{ summaryBlock.periodText }} During this time, vehicles covered
-        {{ summaryBlock.totalDistance }} km, reflecting overall usage across the fleet. Average
-        efficiency was {{ summaryBlock.averageEfficiency }} km/L, offering a clear measure of
-        performance and fuel utilization. Spending reached {{ summaryBlock.totalCost }}, shaped by
-        both fuel prices and consumption levels. Compared to earlier periods, efficiency was
-        {{ summaryBlock.efficiencyCompare }}, while costs {{ summaryBlock.costCompare }},
-        highlighting shifts in driving habits, maintenance, or external conditions. Together, these
-        figures provide a concise overview of operational trends and point to areas worth monitoring
-        in the future.
+        In {{ summaryBlock.period }} you drove {{ summaryBlock.totalDistance }} km at an average of
+        {{ summaryBlock.averageEfficiency }} km/L, and spent {{ summaryBlock.totalCost }} on fuel.
+        {{ summaryBlock.comparison }}
       </p>
 
       <!-- Controls moved under summary -->
@@ -80,13 +74,10 @@
     <section v-if="viewMode === 'yearly' && insightsYearlySelected" class="panel report__block">
       <h2 class="report__heading">Insights</h2>
       <p class="report__insight">
-        Efficiency this year showed {{ insightsYearlySelected.efficiency }}, suggesting that driving
-        habits and vehicle performance have shifted compared to previous years.
+        In {{ periodName }}, {{ insightsYearlySelected.efficiency }}. Your driving habits, the
+        routes you drive and the car's condition all affect it.
       </p>
-      <p class="report__insight">
-        Distance traveled {{ insightsYearlySelected.distance }}, which highlights how usage patterns
-        are evolving and may influence future fuel needs.
-      </p>
+      <p class="report__insight">In {{ periodName }}, {{ insightsYearlySelected.distance }}.</p>
     </section>
 
     <!-- Monthly charts -->
@@ -113,13 +104,10 @@
     <section v-if="viewMode === 'monthly' && insightsMonthlySelected" class="panel report__block">
       <h2 class="report__heading">Insights</h2>
       <p class="report__insight">
-        Monthly efficiency trends indicate {{ insightsMonthlySelected.efficiency }}, pointing to
-        seasonal factors or maintenance cycles that affect performance.
+        In {{ periodName }}, {{ insightsMonthlySelected.efficiency }}. The season (air conditioning,
+        winter) and car maintenance affect it from month to month.
       </p>
-      <p class="report__insight">
-        Distance covered {{ insightsMonthlySelected.distance }}, offering a clearer picture of how
-        travel intensity varies month to month.
-      </p>
+      <p class="report__insight">In {{ periodName }}, {{ insightsMonthlySelected.distance }}.</p>
     </section>
 
     <!-- Histogram -->
@@ -155,6 +143,7 @@ import {
   efficiencyInsight,
   distanceInsight,
   usePeriodLabels,
+  formatPeriod,
 } from '../composables/useStats';
 
 /**
@@ -165,6 +154,7 @@ const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?
 
 const viewMode = ref<'yearly' | 'monthly'>('yearly'); // ✅ matches useChart.ts
 const selectedPeriod = ref<string | null>(null);
+const periodName = computed(() => formatPeriod(selectedPeriod.value ?? ''));
 const currencyCode = ref('ILS');
 
 /**

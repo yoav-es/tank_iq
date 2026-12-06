@@ -33,6 +33,31 @@ export function distanceInsight(distance: number, avg: number): string {
 }
 
 /**
+ * A period label for reading: "2025" stays as is, "2025-11" becomes
+ * "November 2025".
+ */
+export function formatPeriod(label: string): string {
+  const [year, month] = label.split('-').map(Number);
+  if (!month) return label;
+  return new Date(year, month - 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+}
+
+/** A distance for reading, e.g. 15,347. */
+const formatDistance = (km: number): string => Math.round(km).toLocaleString('en-GB');
+
+/**
+ * One sentence comparing a period with the average period it is measured
+ * against, e.g. "Your efficiency was higher than in an average year, and you
+ * spent less."
+ */
+function compareWithAverage(moreEfficient: boolean, spentMore: boolean, average: string): string {
+  return (
+    `Your efficiency was ${moreEfficient ? 'higher' : 'lower'} than in ${average}, ` +
+    `and you spent ${spentMore ? 'more' : 'less'}.`
+  );
+}
+
+/**
  * Build summary block for yearly or monthly view.
  *
  * @param viewMode - Reactive mode ('yearly' or 'monthly')
@@ -64,12 +89,15 @@ export function useSummaryBlock(
         ds.yearly_stats.reduce((s, y) => s + y.total_cost, 0) / ds.yearly_stats.length;
 
       return {
-        periodText: `This report summarizes fuel efficiency and costs for ${row.period_label}.`,
-        totalDistance: row.total_distance.toFixed(0),
+        period: formatPeriod(row.period_label),
+        totalDistance: formatDistance(row.total_distance),
         averageEfficiency: row.average_km_per_liter.toFixed(2),
         totalCost: formatCurrency(row.total_cost, currencyCode.value),
-        efficiencyCompare: row.average_km_per_liter >= avgAllYears ? 'higher' : 'lower',
-        costCompare: row.total_cost >= avgAllCost ? 'rose' : 'fell',
+        comparison: compareWithAverage(
+          row.average_km_per_liter >= avgAllYears,
+          row.total_cost >= avgAllCost,
+          'an average year',
+        ),
       };
     }
 
@@ -86,12 +114,15 @@ export function useSummaryBlock(
         : row.total_cost;
 
       return {
-        periodText: `This report summarizes fuel efficiency and costs for ${row.period_label}.`,
-        totalDistance: row.total_distance?.toFixed?.(0) ?? '0',
+        period: formatPeriod(row.period_label),
+        totalDistance: formatDistance(row.total_distance ?? 0),
         averageEfficiency: row.average_km_per_liter.toFixed(2),
         totalCost: formatCurrency(row.total_cost, currencyCode.value),
-        efficiencyCompare: row.average_km_per_liter >= avgYearEff ? 'higher' : 'lower',
-        costCompare: row.total_cost >= avgYearCost ? 'rose' : 'fell',
+        comparison: compareWithAverage(
+          row.average_km_per_liter >= avgYearEff,
+          row.total_cost >= avgYearCost,
+          `an average month of ${yearKey}`,
+        ),
       };
     }
 
