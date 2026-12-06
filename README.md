@@ -8,6 +8,8 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 
 ---
 
+A [before-and-after comparison](docs/before-after.md) shows how the project grew from a single-user prototype into what it is now.
+
 ## Features
 
 - **Log** – add, edit and delete fill-ups; search notes, sort by any column, page through results; bulk import and export as CSV.
