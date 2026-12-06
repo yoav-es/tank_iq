@@ -27,7 +27,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ### Changed
 - CSV export returns `204 No Content` when there is nothing to export.
 - Litres must now be greater than zero (previously zero was accepted).
-- Frontend image serves through `nginx-unprivileged` 1.30 on port 8080 (mapped to 80 on the host).
+- Frontend image serves through `nginx-unprivileged` 1.31 on port 8080 (mapped to 80 on the host); 1.30 lagged behind 4 critical nginx fixes.
+- Backend image installs OS security updates and drops pip after installing dependencies; its Trivy scan is now clean.
 - Backend port 8000 is bound to `127.0.0.1` only; the UI no longer calls it directly.
 - Frontend build stage uses Node 24 LTS (Node 20 reached end of life).
 - Backend image runs with `DEBUG=false`.

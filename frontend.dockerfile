@@ -21,9 +21,10 @@ RUN npm run build
 # The official "unprivileged" Nginx image is built to run as a non-root user:
 # pid file, cache and temp dirs are writable by uid 101, and it listens on 8080
 # (ports below 1024 need root). The plain nginx image fails to start as non-root.
-# Pinned to the 1.30 stable line: patch releases (security fixes) arrive on
-# rebuild, while a new major/minor version needs a deliberate change here.
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+# Pinned to the 1.31 mainline (nginx's recommended line): patch releases
+# (security fixes) arrive on rebuild, a new minor version is a deliberate change.
+# 1.30 (stable) was dropped when its image lagged behind 4 critical CVE fixes.
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 # OS package updates need root; switch back to the unprivileged user afterwards
 USER root

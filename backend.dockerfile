@@ -4,18 +4,23 @@ FROM python:3.11-slim AS runtime
 # 2) Set working directory inside the container
 WORKDIR /app
 
-# 3) Install system dependencies (optional: for building wheels or SSL/locales)
-# Uncomment if you need build tools or ca-certificates
-# RUN apt-get update && apt-get install -y --no-install-recommends \
-#     build-essential \
-#     curl \
-#     && rm -rf /var/lib/apt/lists/*
+# 3) Apply OS security updates published since the base image was built
+#    (the base tag is rebuilt only occasionally; CI's Trivy scan fails on
+#    fixable HIGH/CRITICAL issues such as an outdated OpenSSL)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 # 4) Copy only dependency manifest first to leverage Docker layer caching
 COPY requirements.txt .
 
-# 5) Install Python dependencies (no cache to keep image small)
-RUN pip install --no-cache-dir -r requirements.txt
+# 5) Install dependencies without a download cache, then harden the image:
+#    - setuptools is upgraded because the base image's copy has known vulnerabilities
+#    - pip is removed: it is only needed at build time, and it bundles its own
+#      old copy of setuptools code that scanners flag
+RUN pip install --no-cache-dir --upgrade setuptools \
+    && pip install --no-cache-dir -r requirements.txt \
+    && python -m pip uninstall -y pip
 
 # 6) Copy application source
 COPY app/ ./app/
