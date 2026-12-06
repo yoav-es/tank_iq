@@ -35,6 +35,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- Frontend dependencies: Vite 8 (production builds about 4 times faster), vue-router 5, Pinia 4, Chart.js 4.6. The build no longer needs esbuild.
 - The CI smoke test creates an account with the CLI, checks that entries are closed without signing in, then signs in, writes and reads an entry.
 - CORS is off unless `TANKIQ_ALLOWED_ORIGINS` is set. Before, every origin was allowed with credentials, which Starlette answers by trusting whichever site is asking; with sign-in cookies that would have let other websites read users' data.
 - nginx forwards the full `Host` header including the port, so the backend's same-origin check works when the app is served on a port other than 80.
