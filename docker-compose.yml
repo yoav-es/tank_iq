@@ -37,6 +37,8 @@ services:
       TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
       # "Try the demo" on the sign-in page (see the demo-reset service below)
       TANKIQ_DEMO_LOGIN: ${TANKIQ_DEMO_LOGIN:-on}
+      # API rate limits; only the browser tests turn them off (see ui/playwright.config.ts)
+      TANKIQ_RATE_LIMIT: ${TANKIQ_RATE_LIMIT:-on}
     depends_on:
       db:
         condition: service_healthy      # start only once PostgreSQL accepts connections

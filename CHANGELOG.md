@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.0.4] - 2026-12-06
+
+### Added
+- Browser tests with Playwright (`ui/e2e/`, `npm run test:e2e`): 20 tests drive the real app through sign-in and sign-out, the Account page (data download, email and password change, deleting entries and the account), the demo, the Log, Statistics, dark mode, the footer version and the privacy notice. Two guard today's fixed bugs (Statistics opened directly, sidebar icon size); putting either bug back makes them fail. CI runs them against the full Docker stack and keeps the report and traces when they fail.
+- `TANKIQ_RATE_LIMIT` can be set when starting Docker Compose (the browser tests turn the limits off).
+
 ## [2.0.3] - 2026-12-06
 
 ### Fixed

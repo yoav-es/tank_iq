@@ -291,7 +291,7 @@ ruff check app tests && ruff format --check app tests   # lint and format
 
 Frontend, in `ui/`: `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, and scans the images with Trivy.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
 
 The suite covers models, utilities, database operations, migrations, sign-in, data isolation between users ([tests/test_isolation.py](tests/test_isolation.py)) and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
 
@@ -303,6 +303,21 @@ docker run -d --rm --name tankiq-pgtest -e POSTGRES_USER=tankiq -e POSTGRES_PASS
 TANKIQ_TEST_DATABASE_URL=postgresql+psycopg://tankiq:test@127.0.0.1:55432/tankiq_test pytest
 docker stop tankiq-pgtest
 ```
+
+### Browser tests
+
+[Playwright](https://playwright.dev/) tests in [ui/e2e/](ui/e2e/) drive the real app in a browser, as a user would: signing in and out, the Account page, the demo, the Log, Statistics, dark mode and the privacy notice. They run against the Docker stack, and each test file creates its own `e2e-…` accounts and deletes them afterwards, so existing accounts are not touched. Tests marked "Regression" guard bugs that were fixed.
+
+The tests sign in many times a minute, so the API rate limits must be off while they run:
+
+```bash
+TANKIQ_RATE_LIMIT=off docker compose up -d --build   # repo root; PowerShell: $env:TANKIQ_RATE_LIMIT="off"; docker compose up -d --build
+cd ui
+npx playwright install chromium    # first time only (or PW_CHANNEL=msedge to use the installed Edge)
+npm run test:e2e
+```
+
+Afterwards, `docker compose up -d backend` (without the variable; in PowerShell, `Remove-Item Env:TANKIQ_RATE_LIMIT` first) turns the limits back on. If the limits are still on, the tests stop at the start and say so.
 
 ---
 

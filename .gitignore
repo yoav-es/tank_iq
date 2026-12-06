@@ -44,3 +44,7 @@ node_modules/
 
 # Database backups (personal data; see scripts/backup.sh)
 backups/
+
+# Browser test output (ui/e2e)
+ui/test-results/
+ui/playwright-report/

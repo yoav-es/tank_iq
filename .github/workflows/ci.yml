@@ -71,7 +71,7 @@ jobs:
       - run: npm audit --audit-level=high
 
   docker:
-    name: Docker (build, smoke test, image scan)
+    name: Docker (build, smoke tests, browser tests, image scan)
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -123,6 +123,30 @@ jobs:
           # scratch database and compare: proves the backups can be restored
           docker compose exec -T backup sh /scripts/backup.sh --once
           docker compose exec -T backup sh /scripts/restore-check.sh
+      - name: Turn off rate limits for the browser tests
+        # The browser tests sign in many times a minute; the backend tests
+        # cover the limits themselves. --wait: until the backend is healthy.
+        run: TANKIQ_RATE_LIMIT=off docker compose up -d --wait backend
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24" # same as frontend.dockerfile
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Browser tests (Playwright, against the running stack)
+        working-directory: ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Keep the browser test report when they fail
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            ui/playwright-report/
+            ui/test-results/
+          retention-days: 7
       - name: Stop the stack
         if: always()
         run: docker compose down -v
