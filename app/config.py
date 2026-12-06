@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     # default, so a private installation never has a shared account.
     demo_login: bool = False
 
+    # Accounts not used for this many days are deleted with their data
+    # (python -m app.maintenance, run daily in Docker Compose). GDPR sets no
+    # number; it asks for a stated, justified period. 730 days = 2 years.
+    inactive_account_days: int = 730
+
     @property
     def cors_origins(self) -> List[str]:
         """The allowed CORS origins as a list (empty: no cross-origin access)."""

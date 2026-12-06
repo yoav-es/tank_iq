@@ -22,7 +22,14 @@ from app.dependencies import (
     SettingsDep,
     clear_session_cookie,
 )
-from app.models import AccountExport, AccountInfo, PasswordChange, PasswordConfirmation
+from app.models import (
+    AccountExport,
+    AccountInfo,
+    EmailChange,
+    PasswordChange,
+    PasswordConfirmation,
+    UserOut,
+)
 from app.rate_limit import EXPORT_LIMIT, LOGIN_LIMIT, limiter
 
 router = APIRouter(prefix="/account", tags=["Account"])
@@ -65,6 +72,16 @@ def change_password(
         change.new_password,
         current_token=request.cookies.get(SESSION_COOKIE, ""),
     )
+
+
+@router.post("/email", response_model=UserOut)
+@limiter.limit(LOGIN_LIMIT)
+def change_email(
+    request: Request, change: EmailChange, user: CurrentUser, auth: AuthServiceDep
+) -> UserOut:
+    """Change the email address (right to rectification); the password is required."""
+    auth.change_email(user, change.password, change.new_email)
+    return UserOut.model_validate(user)
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)

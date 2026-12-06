@@ -137,23 +137,23 @@ class AuthService:
     def create_user(self, username: str, email: str, password: str) -> User:
         """Create an account; raises AccountError when a value is not acceptable."""
         username = username.strip().lower()
-        email = email.strip().lower()
         if not USERNAME_PATTERN.match(username):
             raise AccountError(
                 "Username must be 3-32 characters: letters, digits, dot, dash or underscore."
             )
-        if len(email) > MAX_EMAIL_LENGTH or not EMAIL_PATTERN.match(email):
-            raise AccountError("Email address is not valid.")
+        email = _normalize_email(email)
         _check_password_rules(password)
         if self.users.exists(username, email):
             raise AccountError("Username or email is already in use.")
 
+        now = self.clock()
         user = self.users.add(
             User(
                 username=username,
                 email=email,
                 password_hash=_hasher.hash(password),
-                created_at=self.clock(),
+                created_at=now,
+                last_seen_at=now,
             )
         )
         logger.info("Created user %s.", user.id)
@@ -203,6 +203,29 @@ class AuthService:
         ended = self.sessions.delete_for_user_except(user.id, hash_token(current_token))
         logger.info("User %s changed password; %d other sessions ended.", user.id, ended)
 
+    def change_email(self, user: User, password: str, new_email: str) -> None:
+        """Change the email address (the password is required)."""
+        if user.is_demo:
+            raise DemoAccountError()
+        self.confirm_password(user, password)
+        email = _normalize_email(new_email)
+        # Usernames cannot contain "@", so this finds only an account with this email
+        owner = self.users.find_by_login(email)
+        if owner is not None and owner.id != user.id:
+            raise AccountError("This email address is already in use.")
+        user.email = email
+        logger.info("User %s changed email.", user.id)
+
+    def delete_inactive_accounts(self, inactive_for: timedelta) -> int:
+        """
+        Delete accounts nobody has used for `inactive_for` (storage limitation:
+        data is not kept longer than needed). Returns how many were deleted.
+        """
+        deleted = self.users.delete_inactive(self.clock() - inactive_for)
+        if deleted:
+            logger.info("Deleted %d inactive accounts.", deleted)
+        return deleted
+
     def delete_account(self, user: User, password: str) -> None:
         """Delete the account with all its entries and sessions."""
         if user.is_demo:
@@ -221,6 +244,7 @@ class AuthService:
         """
         now = self.clock()
         self.sessions.delete_expired(now)
+        user.last_seen_at = now
         token = secrets.token_urlsafe(32)
         expires_at = now + self.session_lifetime
         self.sessions.add(
@@ -262,6 +286,7 @@ class AuthService:
         if now + self.session_lifetime - expires_at >= SESSION_REFRESH_INTERVAL:
             expires_at = now + self.session_lifetime
             auth_session.expires_at = expires_at
+            user.last_seen_at = now
             extended = True
         return ActiveSession(user=user, expires_at=expires_at, extended=extended)
 
@@ -273,6 +298,14 @@ class AuthService:
         if auth_session is not None:
             self.sessions.delete(auth_session)
             logger.info("User %s signed out.", auth_session.user_id)
+
+
+def _normalize_email(email: str) -> str:
+    """The email in lower case; raises AccountError when it is not valid."""
+    email = email.strip().lower()
+    if len(email) > MAX_EMAIL_LENGTH or not EMAIL_PATTERN.match(email):
+        raise AccountError("Email address is not valid.")
+    return email
 
 
 def _check_password_rules(password: str) -> None:

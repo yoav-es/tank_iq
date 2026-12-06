@@ -164,6 +164,16 @@ class UserRepository:
         self.session.delete(user)
         self.session.flush()
 
+    def delete_inactive(self, last_seen_before: datetime) -> int:
+        """
+        Delete accounts not used since the given time (never the demo account);
+        their entries and sessions go with them. Returns how many.
+        """
+        result = self.session.execute(
+            delete(User).where(User.last_seen_at < last_seen_before, User.is_demo.is_(False))
+        )
+        return result.rowcount
+
     def exists(self, username: str, email: str) -> bool:
         """Whether the username or the email is already taken."""
         query = select(User.id).where(or_(User.username == username, User.email == email))

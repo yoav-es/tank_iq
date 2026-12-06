@@ -3,13 +3,16 @@ Tests for the user's own account: data export, password change, account
 deletion, the password check on delete-all, the demo sign-in and the seed script.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.config import Settings
+from app import maintenance
+from app.auth import AuthService
+from app.config import Settings, get_settings
+from app.repositories import SessionRepository, UserRepository
 from app.seed import DEMO_USERNAME, create_dev_accounts, demo_entries, reset_demo
 from app.tables import AuthSession, FuelEntry, User
 from tests.conftest import TEST_PASSWORD
@@ -241,3 +244,104 @@ def test_dev_accounts_are_created_once(app, session, capsys):
 
     assert _count(session, User) == 2
     assert "already exists" in capsys.readouterr().out
+
+
+# --- Change email ---
+
+
+def _change_email(client, new_email="new.address@example.com", password=TEST_PASSWORD):
+    return client.post("/account/email", json={"password": password, "new_email": new_email})
+
+
+def test_change_email(client, anon_client):
+    response = _change_email(client, " New.Address@Example.com ")
+
+    assert response.status_code == 200
+    assert response.json()["email"] == "new.address@example.com"
+    login = anon_client.post(
+        "/auth/login", json={"login": "new.address@example.com", "password": TEST_PASSWORD}
+    )
+    assert login.status_code == 200
+
+
+def test_change_email_needs_the_password(client, session, user):
+    assert _change_email(client, password="wrong password!").status_code == 403
+    assert session.get(User, user.id).email == "dummy1@example.com"
+
+
+def test_change_email_rejects_a_taken_or_invalid_address(client, make_user):
+    make_user("dummy2")
+    taken = _change_email(client, "dummy2@example.com")
+    invalid = _change_email(client, "not-an-email")
+
+    assert taken.status_code == 422
+    assert taken.json()["detail"] == "This email address is already in use."
+    assert invalid.status_code == 422
+
+
+def test_change_email_to_the_same_address_is_allowed(client):
+    assert _change_email(client, "dummy1@example.com").status_code == 200
+
+
+def test_demo_account_cannot_change_email(anon_client, demo_user):
+    anon_client.post("/auth/demo")
+    assert _change_email(anon_client, password="anything at all").status_code == 403
+
+
+# --- Inactive accounts (storage limitation) ---
+
+
+def _set_last_seen(app, user_id, when):
+    with app.state.session_factory.begin() as db_session:
+        db_session.get(User, user_id).last_seen_at = when
+
+
+def _delete_inactive(app, days=730) -> int:
+    with app.state.session_factory.begin() as db_session:
+        return _auth_service(db_session).delete_inactive_accounts(timedelta(days=days))
+
+
+def _auth_service(db_session):
+    return AuthService(UserRepository(db_session), SessionRepository(db_session), timedelta(days=7))
+
+
+def test_signing_in_records_last_use(app, anon_client, make_user, session):
+    user = make_user("dummy2")
+    long_ago = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    _set_last_seen(app, user.id, long_ago)
+
+    anon_client.post("/auth/login", json={"login": "dummy2", "password": TEST_PASSWORD})
+
+    last_seen = session.get(User, user.id).last_seen_at.replace(tzinfo=timezone.utc)
+    assert last_seen > datetime.now(timezone.utc) - timedelta(minutes=1)
+
+
+def test_inactive_accounts_are_deleted_with_their_entries(app, client, user, make_user, session):
+    client.post("/entries/", json=ENTRY)
+    recent = make_user("dummy2")
+    _set_last_seen(app, user.id, datetime.now(timezone.utc) - timedelta(days=731))
+    _set_last_seen(app, recent.id, datetime.now(timezone.utc) - timedelta(days=729))
+
+    assert _delete_inactive(app) == 1
+
+    assert session.get(User, user.id) is None
+    assert _count(session, FuelEntry, user_id=user.id) == 0
+    assert session.get(User, recent.id) is not None
+
+
+def test_the_demo_account_is_never_deleted_as_inactive(app, demo_user, session):
+    _set_last_seen(app, demo_user.id, datetime(2000, 1, 1, tzinfo=timezone.utc))
+    assert _delete_inactive(app) == 0
+    assert session.get(User, demo_user.id) is not None
+
+
+def test_maintenance_script(app, settings, user, monkeypatch, capsys):
+    _set_last_seen(app, user.id, datetime(2000, 1, 1, tzinfo=timezone.utc))
+    monkeypatch.setenv("TANKIQ_DATABASE_URL", settings.database_url)
+    monkeypatch.setenv("TANKIQ_AUTO_MIGRATE", "off")
+    get_settings.cache_clear()
+    try:
+        assert maintenance.main([]) == 0
+    finally:
+        get_settings.cache_clear()
+    assert "Deleted 1 accounts unused for 730 days" in capsys.readouterr().out

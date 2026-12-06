@@ -76,8 +76,11 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), nullable=False, unique=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Last sign-in or use (updated at most once a day). Accounts unused for
+    # TANKIQ_INACTIVE_ACCOUNT_DAYS are deleted (python -m app.maintenance).
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # The shared demo account (see app/seed.py): reached through the "Try the
-    # demo" button, its data is reset nightly, and it cannot change its
+    # demo" button, its data is reset daily, and it cannot change its
     # password or be deleted, so no visitor can lock others out.
     is_demo: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()

@@ -7,7 +7,7 @@ TankIQ seed data: the demo account, and optional accounts for development.
 
 The demo account ("demo") is shared by every visitor who presses "Try the
 demo" (when TANKIQ_DEMO_LOGIN is on). Visitors may add, edit and delete its
-entries, so this script is run every night (the demo-reset service in
+entries, so this script is run once a day (the daily-jobs service in
 docker-compose.yml) to put back the original data. It can be run any number of
 times: it never creates a second demo account and never touches other users.
 

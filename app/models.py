@@ -264,6 +264,13 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=1, max_length=1024)
 
 
+class EmailChange(BaseModel):
+    """Request body for POST /account/email."""
+
+    password: str = Field(min_length=1, max_length=1024)
+    new_email: str = Field(min_length=1, max_length=1024)
+
+
 class DemoAvailability(BaseModel):
     """Whether the "Try the demo" sign-in is offered."""
 
