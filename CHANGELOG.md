@@ -61,6 +61,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Frontend bundle shrank from over 500 KB to 340 KB after removing Naive UI, which was loaded in full for one icon.
 
 ### Fixed
+- The first request after a database restart failed with a 500 error: the backend reused a connection the database had closed. Connections are now checked before use and replaced if dead.
 - After the backend container was restarted, the app showed "server not available" until nginx was restarted too: nginx kept the backend's old network address. It now looks the address up again (Docker DNS, every 10 seconds).
 - Opening the app while signed out briefly showed the signed-in layout (sidebar, empty page) before the sign-in page. The app now appears once the session check is done; meanwhile it shows "Loading TankIQ…", and the check gives up after 5 seconds, so a server that hangs leads to the sign-in page instead of a blank screen.
 - The current page's link in the sidebar lost its highlight while the mouse was over it.

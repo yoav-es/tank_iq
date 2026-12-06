@@ -286,3 +286,24 @@ def test_existing_entries_are_given_to_the_first_account(tmp_path):
         assert owners == [("first",)]
         assert conn.exec_driver_sql("SELECT COUNT(*) FROM users").scalar() == 2
     engine.dispose()
+
+
+def test_requests_survive_lost_database_connections(client, app):
+    """
+    After the database drops its connections (e.g. it restarted), the next
+    request still succeeds: dead pooled connections are replaced (pool_pre_ping).
+    """
+    if app.state.engine.dialect.name != "postgresql":
+        pytest.skip("needs a database server that can drop connections (PostgreSQL)")
+    assert client.get("/stats/").status_code == 200  # the pool now holds a connection
+
+    killer = create_db_engine(str(app.state.engine.url.render_as_string(hide_password=False)))
+    with killer.connect() as conn:
+        dropped = conn.exec_driver_sql(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+            " WHERE datname = current_database() AND pid <> pg_backend_pid()"
+        ).all()
+    killer.dispose()
+    assert dropped, "expected the app's pooled connection to be dropped"
+
+    assert client.get("/stats/").status_code == 200

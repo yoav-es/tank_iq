@@ -43,7 +43,10 @@ def create_db_engine(database_url: str) -> Engine:
         if url.database and url.database != ":memory:":
             Path(url.database).parent.mkdir(parents=True, exist_ok=True)
 
-    engine = create_engine(database_url, connect_args=connect_args)
+    # pool_pre_ping: test each pooled connection before use and replace it if
+    # it is dead. Without it, the first request after a database restart gets
+    # a connection the server has already closed, and fails with a 500.
+    engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
 
     if url.get_backend_name() == "sqlite":
 
