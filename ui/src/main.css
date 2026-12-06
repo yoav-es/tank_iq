@@ -5,9 +5,9 @@
    ========================================================================== */
 
 :root {
-  --color-primary: #3B82F6;
+  --color-primary: #3b82f6;
   --color-primary-hover: #2563eb;
-  --color-secondary: #10B981;
+  --color-secondary: #10b981;
   --color-secondary-hover: #059669;
 
   --color-background: #f9fafb;
@@ -19,7 +19,7 @@
 
   --color-text: #111827;
   --color-text-strong: #000000;
-  --color-accent: #3B82F6;
+  --color-accent: #3b82f6;
   --color-border: #d1d5db;
 
   --color-success: #16a34a;
@@ -37,7 +37,9 @@
   --space-lg: 1.5rem;
   --space-xl: 2rem;
 
-  --font-base: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-base:
+    system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial,
+    'Apple Color Emoji', 'Segoe UI Emoji';
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.875rem;
@@ -66,12 +68,12 @@
 html.dark {
   --color-background: #111827;
   --color-content: #374151;
-  --color-surface: #1F2937;
+  --color-surface: #1f2937;
   --color-card: #2d3748;
-  --color-sidebar-bg: #1F2937;
+  --color-sidebar-bg: #1f2937;
   --color-footer-bg: #646d7b;
 
-  --color-text: #F9FAFB;
+  --color-text: #f9fafb;
   --color-text-strong: #ffffff;
   --color-border: #2d3748;
 
@@ -88,9 +90,13 @@ html.dark {
 
 *,
 *::before,
-*::after { box-sizing: border-box; }
+*::after {
+  box-sizing: border-box;
+}
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
@@ -99,7 +105,12 @@ body {
   background-color: var(--color-background);
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   color: var(--color-text-strong);
   margin: 0 0 var(--space-sm);
 }
@@ -108,26 +119,68 @@ h1, h2, h3, h4, h5, h6 {
    Utilities
    ========================================================================== */
 
-.u-flex { display: flex; }
-.u-flex-col { display: flex; flex-direction: column; }
-.u-gap-xs { gap: var(--space-xs); }
-.u-gap-sm { gap: var(--space-sm); }
-.u-gap-md { gap: var(--space-md); }
-.u-gap-lg { gap: var(--space-lg); }
-.u-w-full { width: 100%; }
-.u-align-start { align-self: flex-start; }
-.u-nowrap { white-space: nowrap; }
-.u-border { border: 1px solid var(--color-border); }
-.u-border-b { border-bottom: 1px solid var(--color-border); }
-.u-border-strong { border-bottom: 2px solid var(--color-border); }
-.u-radius-sm { border-radius: var(--radius-sm); }
-.u-p-sm { padding: var(--space-sm); }
-.u-p-md { padding: var(--space-md); }
-.u-mb-sm { margin-bottom: var(--space-sm); }
-.u-mb-md { margin-bottom: var(--space-md); }
-.u-shadow-sm { box-shadow: var(--shadow-sm); }
-.text-strong { font-weight: 600; color: var(--color-text-strong); }
-.u-font-sm { font-size: var(--font-size-sm); }
+.u-flex {
+  display: flex;
+}
+.u-flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.u-gap-xs {
+  gap: var(--space-xs);
+}
+.u-gap-sm {
+  gap: var(--space-sm);
+}
+.u-gap-md {
+  gap: var(--space-md);
+}
+.u-gap-lg {
+  gap: var(--space-lg);
+}
+.u-w-full {
+  width: 100%;
+}
+.u-align-start {
+  align-self: flex-start;
+}
+.u-nowrap {
+  white-space: nowrap;
+}
+.u-border {
+  border: 1px solid var(--color-border);
+}
+.u-border-b {
+  border-bottom: 1px solid var(--color-border);
+}
+.u-border-strong {
+  border-bottom: 2px solid var(--color-border);
+}
+.u-radius-sm {
+  border-radius: var(--radius-sm);
+}
+.u-p-sm {
+  padding: var(--space-sm);
+}
+.u-p-md {
+  padding: var(--space-md);
+}
+.u-mb-sm {
+  margin-bottom: var(--space-sm);
+}
+.u-mb-md {
+  margin-bottom: var(--space-md);
+}
+.u-shadow-sm {
+  box-shadow: var(--shadow-sm);
+}
+.text-strong {
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+.u-font-sm {
+  font-size: var(--font-size-sm);
+}
 
 /* ==========================================================================
    Separator
@@ -154,8 +207,15 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: var(--radius-sm);
   padding: var(--space-xs) var(--space-sm);
 }
-.select option { background-color: var(--color-surface); color: var(--color-text); }
-.input--file { width: auto; flex: 0 0 auto; padding: var(--space-xs); }
+.select option {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+.input--file {
+  width: auto;
+  flex: 0 0 auto;
+  padding: var(--space-xs);
+}
 
 /* ==========================================================================
    Buttons
@@ -179,14 +239,30 @@ h1, h2, h3, h4, h5, h6 {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-.button--primary   { background-color: var(--color-primary); }
-.button--secondary { background-color: var(--color-secondary); }
-.button--success   { background-color: var(--color-success); }
-.button--danger    { background-color: var(--color-danger); }
-.button--primary:hover   { background-color: var(--color-primary-hover); }
-.button--secondary:hover { background-color: var(--color-secondary-hover); }
-.button--success:hover   { background-color: var(--color-success-hover); }
-.button--danger:hover    { background-color: var(--color-danger-hover); }
+.button--primary {
+  background-color: var(--color-primary);
+}
+.button--secondary {
+  background-color: var(--color-secondary);
+}
+.button--success {
+  background-color: var(--color-success);
+}
+.button--danger {
+  background-color: var(--color-danger);
+}
+.button--primary:hover {
+  background-color: var(--color-primary-hover);
+}
+.button--secondary:hover {
+  background-color: var(--color-secondary-hover);
+}
+.button--success:hover {
+  background-color: var(--color-success-hover);
+}
+.button--danger:hover {
+  background-color: var(--color-danger-hover);
+}
 .button--disabled {
   background-color: var(--color-border);
   cursor: not-allowed;
@@ -214,9 +290,16 @@ h1, h2, h3, h4, h5, h6 {
   padding: var(--space-sm);
   border-bottom: 1px solid var(--color-border);
 }
-.table tbody tr:nth-child(odd) { background-color: var(--color-row-light); }
-.table tbody tr:nth-child(even) { background-color: var(--color-row-dark); }
-.table tbody tr:hover { background-color: var(--color-row-hover); transition: background-color var(--transition-fast); }
+.table tbody tr:nth-child(odd) {
+  background-color: var(--color-row-light);
+}
+.table tbody tr:nth-child(even) {
+  background-color: var(--color-row-dark);
+}
+.table tbody tr:hover {
+  background-color: var(--color-row-hover);
+  transition: background-color var(--transition-fast);
+}
 
 /* ==========================================================================
    Panel (Card / Feedback)
@@ -237,10 +320,22 @@ h1, h2, h3, h4, h5, h6 {
   z-index: var(--z-toast);
   font-weight: 500;
 }
-.feedback--success { background-color: var(--color-success); color: #fff; }
-.feedback--error { background-color: var(--color-danger); color: #fff; }
-.fade-enter-active, .fade-leave-active { transition: opacity var(--transition-slow); }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
+.feedback--success {
+  background-color: var(--color-success);
+  color: #fff;
+}
+.feedback--error {
+  background-color: var(--color-danger);
+  color: #fff;
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity var(--transition-slow);
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 
 /* ==========================================================================
    Headline utility

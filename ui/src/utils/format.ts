@@ -23,11 +23,7 @@ export function formatNumber(value?: number | null, decimals = 2): string {
  * Format a number as currency.
  * Default: ILS (Israeli Shekel), locale defaults to he-IL.
  */
-export function formatCurrency(
-  value?: number | null,
-  currency = 'ILS',
-  locale = 'he-IL'
-): string {
+export function formatCurrency(value?: number | null, currency = 'ILS', locale = 'he-IL'): string {
   if (value === null || value === undefined || isNaN(value)) return '';
   return new Intl.NumberFormat(locale, {
     style: 'currency',

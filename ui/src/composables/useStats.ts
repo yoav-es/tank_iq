@@ -46,7 +46,7 @@ export function useSummaryBlock(
   viewMode: Ref<'yearly' | 'monthly'>,
   selectedYearRow: Ref<DetailedStats['yearly_stats'][0] | null>,
   selectedMonthRow: Ref<DetailedStats['monthly_stats'][0] | null>,
-  currencyCode: Ref<string>
+  currencyCode: Ref<string>,
 ) {
   const store = useFuelStore();
   const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?? null);
@@ -69,7 +69,7 @@ export function useSummaryBlock(
         averageEfficiency: row.average_km_per_liter.toFixed(2),
         totalCost: formatCurrency(row.total_cost, currencyCode.value),
         efficiencyCompare: row.average_km_per_liter >= avgAllYears ? 'higher' : 'lower',
-        costCompare: row.total_cost >= avgAllCost ? 'rose' : 'fell'
+        costCompare: row.total_cost >= avgAllCost ? 'rose' : 'fell',
       };
     }
 
@@ -77,15 +77,13 @@ export function useSummaryBlock(
     if (viewMode.value === 'monthly' && selectedMonthRow.value) {
       const row = selectedMonthRow.value;
       const yearKey = row.period_label.slice(0, 4);
-      const monthsSameYear = ds.monthly_stats.filter(m => m.period_label.startsWith(yearKey));
-      const avgYearEff =
-        monthsSameYear.length
-          ? monthsSameYear.reduce((s, m) => s + m.average_km_per_liter, 0) / monthsSameYear.length
-          : row.average_km_per_liter;
-      const avgYearCost =
-        monthsSameYear.length
-          ? monthsSameYear.reduce((s, m) => s + m.total_cost, 0) / monthsSameYear.length
-          : row.total_cost;
+      const monthsSameYear = ds.monthly_stats.filter((m) => m.period_label.startsWith(yearKey));
+      const avgYearEff = monthsSameYear.length
+        ? monthsSameYear.reduce((s, m) => s + m.average_km_per_liter, 0) / monthsSameYear.length
+        : row.average_km_per_liter;
+      const avgYearCost = monthsSameYear.length
+        ? monthsSameYear.reduce((s, m) => s + m.total_cost, 0) / monthsSameYear.length
+        : row.total_cost;
 
       return {
         periodText: `This report summarizes fuel efficiency and costs for ${row.period_label}.`,
@@ -93,7 +91,7 @@ export function useSummaryBlock(
         averageEfficiency: row.average_km_per_liter.toFixed(2),
         totalCost: formatCurrency(row.total_cost, currencyCode.value),
         efficiencyCompare: row.average_km_per_liter >= avgYearEff ? 'higher' : 'lower',
-        costCompare: row.total_cost >= avgYearCost ? 'rose' : 'fell'
+        costCompare: row.total_cost >= avgYearCost ? 'rose' : 'fell',
       };
     }
 
@@ -110,27 +108,13 @@ export function useSummaryBlock(
  * @returns yearlyLabels and monthlyLabels as computed arrays
  */
 export function usePeriodLabels(detailedStats: Ref<DetailedStats | null>) {
-  const yearlyLabels = computed(() =>
-    detailedStats.value?.yearly_stats.map(y => y.period_label).reverse() ?? []
+  const yearlyLabels = computed(
+    () => detailedStats.value?.yearly_stats.map((y) => y.period_label).reverse() ?? [],
   );
-  const monthlyLabels = computed(() =>
-    detailedStats.value?.monthly_stats.map(m => m.period_label).reverse() ?? []
+  const monthlyLabels = computed(
+    () => detailedStats.value?.monthly_stats.map((m) => m.period_label).reverse() ?? [],
   );
   return { yearlyLabels, monthlyLabels };
-}
-
-/**
- * Compute header text showing first and last year in stats.
- *
- * @param detailedStats - Reactive DetailedStats object
- * @returns Header string with period range
- */
-export function computeHeaderPeriodLabel(detailedStats: Ref<DetailedStats | null>): string {
-  const ds = detailedStats.value;
-  if (!ds) return 'Period: —';
-  const firstYear = ds.yearly_stats[0]?.period_label ?? '—';
-  const lastYear = ds.yearly_stats[ds.yearly_stats.length - 1]?.period_label ?? '—';
-  return `Period: ${firstYear} – ${lastYear}`;
 }
 
 /**
@@ -141,5 +125,5 @@ export function computeHeaderPeriodLabel(detailedStats: Ref<DetailedStats | null
  * @returns Filtered and reversed entries for that month
  */
 export function getEntriesForMonth(entries: FuelEntryDB[], monthKey: string): FuelEntryDB[] {
-  return entries.filter(e => e.date?.startsWith(monthKey)).reverse();
+  return entries.filter((e) => e.date?.startsWith(monthKey)).reverse();
 }

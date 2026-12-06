@@ -14,7 +14,7 @@ export function compareEntries(
   a: FuelEntryDB,
   b: FuelEntryDB,
   field: keyof FuelEntryDB,
-  order: 'newest' | 'oldest'
+  order: 'newest' | 'oldest',
 ): number {
   if (field === 'date') {
     const da = a.date ? new Date(a.date).getTime() : 0;
@@ -23,8 +23,8 @@ export function compareEntries(
   }
 
   // Only meaningful for numeric fields
-  const av = typeof a[field] === 'number' ? (a[field] as number) : 0;
-  const bv = typeof b[field] === 'number' ? (b[field] as number) : 0;
+  const av = typeof a[field] === 'number' ? a[field] : 0;
+  const bv = typeof b[field] === 'number' ? b[field] : 0;
 
   return order === 'newest' ? bv - av : av - bv;
 }

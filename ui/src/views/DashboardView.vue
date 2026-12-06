@@ -10,8 +10,8 @@
       <button
         class="button"
         :class="{ 'button--primary': viewMode === 'month' }"
-        @click="viewMode = 'month'"
         :aria-pressed="viewMode === 'month'"
+        @click="viewMode = 'month'"
       >
         Monthly
       </button>
@@ -19,8 +19,8 @@
       <button
         class="button"
         :class="{ 'button--primary': viewMode === 'year' }"
-        @click="viewMode = 'year'"
         :aria-pressed="viewMode === 'year'"
+        @click="viewMode = 'year'"
       >
         Yearly
       </button>
@@ -49,9 +49,10 @@
         <p>
           {{
             viewMode === 'month'
-              ? fuelStore.detailedStats?.overall_stats.best_month_efficiency?.toFixed(2) ?? '—'
-              : fuelStore.detailedStats?.overall_stats.best_year_efficiency?.toFixed(2) ?? '—'
-          }} km/L
+              ? (fuelStore.detailedStats?.overall_stats.best_month_efficiency?.toFixed(2) ?? '—')
+              : (fuelStore.detailedStats?.overall_stats.best_year_efficiency?.toFixed(2) ?? '—')
+          }}
+          km/L
         </p>
       </div>
 
@@ -78,7 +79,6 @@
   </section>
 </template>
 
-
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import type { Chart } from 'chart.js';
@@ -91,7 +91,7 @@ import {
   getData,
   initOrUpdateChart,
   buildDataset,
-  buildOptions
+  buildOptions,
 } from '../composables/useChart';
 
 /**
@@ -137,7 +137,7 @@ onMounted(async () => {
         labels,
         data,
         dataset,
-        options
+        options,
       ) as Chart<'line'>;
     }
   } catch (err) {
@@ -173,7 +173,7 @@ watch(viewMode, async () => {
         labels,
         data,
         dataset,
-        options
+        options,
       ) as Chart<'line'>;
     } else {
       chartInstance.value?.destroy();
@@ -243,16 +243,18 @@ watch(viewMode, async () => {
   text-align: center;
   background: var(--color-card);
   font-weight: 700;
-  max-width: 28rem;       /* wider */
-  max-height: 5rem;       /* taller */
+  max-width: 28rem; /* wider */
+  max-height: 5rem; /* taller */
   margin-bottom: var(--space-xs);
   padding: var(--space-xs); /* more breathing room */
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .dashboard__stat-card h3 {
   margin: 0 0 var(--space-xs);
-  font-size: var(--font-size-lg);   /* larger heading */
+  font-size: var(--font-size-lg); /* larger heading */
   color: var(--color-text-strong);
 }
 
@@ -260,7 +262,7 @@ watch(viewMode, async () => {
   margin: 0;
   line-height: 1.4;
   font-weight: 700;
-  font-size: var(--font-size-lg);   /* larger value text */
+  font-size: var(--font-size-lg); /* larger value text */
   color: var(--color-text);
 }
 
@@ -277,4 +279,3 @@ watch(viewMode, async () => {
   }
 }
 </style>
-

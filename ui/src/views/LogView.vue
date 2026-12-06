@@ -20,15 +20,39 @@
         </div>
         <div class="log__field">
           <label class="log__label">Distance (km)</label>
-          <input v-model.number="newEntry.distance" type="number" step="0.01" min="0" max="5000" inputmode="decimal" class="input" />
+          <input
+            v-model.number="newEntry.distance"
+            type="number"
+            step="0.01"
+            min="0"
+            max="5000"
+            inputmode="decimal"
+            class="input"
+          />
         </div>
         <div class="log__field">
           <label class="log__label">Liters</label>
-          <input v-model.number="newEntry.liters" type="number" step="0.01" min="0.01" max="200" inputmode="decimal" class="input" />
+          <input
+            v-model.number="newEntry.liters"
+            type="number"
+            step="0.01"
+            min="0.01"
+            max="200"
+            inputmode="decimal"
+            class="input"
+          />
         </div>
         <div class="log__field">
           <label class="log__label">Price per Liter</label>
-          <input v-model.number="newEntry.price_per_liter" type="number" step="0.01" min="0" max="1000" inputmode="decimal" class="input" />
+          <input
+            v-model.number="newEntry.price_per_liter"
+            type="number"
+            step="0.01"
+            min="0"
+            max="1000"
+            inputmode="decimal"
+            class="input"
+          />
         </div>
         <div class="log__field">
           <label class="log__label">Notes</label>
@@ -97,35 +121,33 @@
           <td v-else><input v-model.number="editData.liters" type="number" class="input" /></td>
 
           <td v-if="editingId !== entry.id">{{ entry.price_per_liter }}</td>
-          <td v-else><input v-model.number="editData.price_per_liter" type="number" step="0.01" class="input" /></td>
+          <td v-else>
+            <input
+              v-model.number="editData.price_per_liter"
+              type="number"
+              step="0.01"
+              class="input"
+            />
+          </td>
 
           <td>{{ entry.total_cost.toFixed(2) }}</td>
           <td>{{ entry.km_per_liter.toFixed(2) }}</td>
 
           <td v-if="editingId !== entry.id">{{ entry.notes }}</td>
-          <td v-else><input v-model="editData.notes" type="text" maxlength="500" class="input" /></td>
+          <td v-else>
+            <input v-model="editData.notes" type="text" maxlength="500" class="input" />
+          </td>
 
           <td class="log__actions">
             <button
               v-if="editingId !== entry.id"
-              @click="startEdit(entry)"
               class="button button--secondary"
+              @click="startEdit(entry)"
             >
               Edit
             </button>
-            <button
-              v-else
-              @click="saveEdit(entry.id)"
-              class="button button--primary"
-            >
-              Save
-            </button>
-            <button
-              @click="onDeleteEntry(entry.id)"
-              class="button button--danger"
-            >
-              Delete
-            </button>
+            <button v-else class="button button--primary" @click="saveEdit(entry.id)">Save</button>
+            <button class="button button--danger" @click="onDeleteEntry(entry.id)">Delete</button>
           </td>
         </tr>
       </tbody>
@@ -162,17 +184,15 @@
       </p>
 
       <div class="log__import-row">
-        <input type="file" accept=".csv" @change="onCsvUpload" class="input input--file" />
+        <input type="file" accept=".csv" class="input input--file" @change="onCsvUpload" />
         <div class="log__bulk-actions">
-          <button @click="onExportCsv" class="button button--secondary">Export CSV</button>
-          <button @click="onPurgeDatabase" class="button button--danger">Purge All Entries</button>
+          <button class="button button--secondary" @click="onExportCsv">Export CSV</button>
+          <button class="button button--danger" @click="onPurgeDatabase">Purge All Entries</button>
         </div>
       </div>
     </div>
   </section>
 </template>
-
-
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
@@ -194,7 +214,9 @@ const { feedbackMessage, feedbackType, showFeedback } = useFeedback();
 
 // -------------------- State --------------------
 const sortOrder = ref<'newest' | 'oldest'>('newest');
-const sortField = ref<'date' | 'distance' | 'liters' | 'price_per_liter' | 'total_cost' | 'km_per_liter'>('date');
+const sortField = ref<
+  'date' | 'distance' | 'liters' | 'price_per_liter' | 'total_cost' | 'km_per_liter'
+>('date');
 const filterText = ref('');
 
 const newEntry = ref<FuelEntryInput>(emptyEntry());
@@ -218,7 +240,7 @@ const { visibleEntries, currentPage, totalPages, prevPage, nextPage } = useEntri
   sortField,
   sortOrder,
   filterText,
-  PAGE_SIZE
+  PAGE_SIZE,
 );
 
 // -------------------- Actions --------------------
@@ -240,7 +262,7 @@ function startEdit(entry: FuelEntryDB): void {
     distance: entry.distance ?? 0,
     liters: entry.liters ?? 0,
     price_per_liter: entry.price_per_liter ?? 0,
-    notes: entry.notes ?? ''
+    notes: entry.notes ?? '',
   };
 }
 
@@ -268,7 +290,7 @@ async function onDeleteEntry(id: number): Promise<void> {
 }
 
 // -------------------- CSV Import --------------------
-async function onCsvUpload(event: Event): Promise<void> {
+function onCsvUpload(event: Event): void {
   const input = event.target as HTMLInputElement;
   if (!input.files?.length) return;
 
@@ -280,8 +302,10 @@ async function onCsvUpload(event: Event): Promise<void> {
 
     const headerFields = rows[0].trim().toLowerCase().split(',');
     const expectedFields = ['date', 'distance', 'liters', 'price_per_liter', 'notes'];
-    if (headerFields.length !== expectedFields.length ||
-        !headerFields.every((f, i) => f === expectedFields[i])) {
+    if (
+      headerFields.length !== expectedFields.length ||
+      !headerFields.every((f, i) => f === expectedFields[i])
+    ) {
       showFeedback(`Invalid CSV format. Expected header: ${expectedFields.join(',')}`, 'error');
       return;
     }
@@ -292,7 +316,7 @@ async function onCsvUpload(event: Event): Promise<void> {
       if (skipped.length) {
         showFeedback(
           `Imported ${imported} entries; skipped ${skipped.length} invalid rows (first: ${skipped[0].error})`,
-          'error'
+          'error',
         );
       } else {
         showFeedback(`Imported ${imported} entries successfully.`, 'success');
@@ -310,7 +334,7 @@ async function onCsvUpload(event: Event): Promise<void> {
 
 // -------------------- Export CSV --------------------
 function onExportCsv(): void {
-  const rows = entries.value.map(e => ({
+  const rows = entries.value.map((e) => ({
     id: e.id,
     date: e.date,
     distance: e.distance,
@@ -318,7 +342,7 @@ function onExportCsv(): void {
     price_per_liter: e.price_per_liter,
     notes: e.notes,
     total_cost: e.total_cost ?? (e.liters && e.price_per_liter ? e.liters * e.price_per_liter : 0),
-    km_per_liter: e.km_per_liter ?? (e.distance && e.liters ? e.distance / e.liters : 0)
+    km_per_liter: e.km_per_liter ?? (e.distance && e.liters ? e.distance / e.liters : 0),
   }));
 
   const csvContent = toCsv(rows);
@@ -385,10 +409,10 @@ async function onPurgeDatabase(): Promise<void> {
 /* Controls wrapper */
 .log__controls {
   display: flex;
-  justify-content: left;   /* ✅ center both groups */
+  justify-content: left; /* ✅ center both groups */
   align-items: left;
-  flex-wrap: nowrap;          /* keep them on one line */
-  gap: var(--space-lg);       /* spacing between sort and filter groups */
+  flex-wrap: nowrap; /* keep them on one line */
+  gap: var(--space-lg); /* spacing between sort and filter groups */
   margin-bottom: var(--space-sm);
 }
 

@@ -7,16 +7,8 @@
         <h2 class="sidebar__title">{{ appTitle }}</h2>
         <nav>
           <ul class="sidebar__list">
-            <li
-              v-for="item in navItems"
-              :key="item.to"
-              class="sidebar__item"
-            >
-              <router-link
-                :to="item.to"
-                class="sidebar__link"
-                active-class="sidebar__link--active"
-              >
+            <li v-for="item in navItems" :key="item.to" class="sidebar__item">
+              <router-link :to="item.to" class="sidebar__link" active-class="sidebar__link--active">
                 <svg
                   class="sidebar__icon"
                   viewBox="0 0 24 24"
@@ -35,10 +27,7 @@
       </aside>
 
       <!-- Main Content -->
-      <main
-        class="content"
-        :class="{ 'content--no-scroll': $route.name === 'Dashboard' }"
-      >
+      <main class="content" :class="{ 'content--no-scroll': $route.name === 'Dashboard' }">
         <router-view />
       </main>
     </div>
@@ -64,20 +53,19 @@ const navItems = [
   {
     to: '/dashboard',
     label: 'Dashboard',
-    iconPath: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8v-10h-8v10zm0-18v6h8V3h-8z'
+    iconPath: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8v-10h-8v10zm0-18v6h8V3h-8z',
   },
   {
     to: '/stats',
     label: 'Statistics',
-    iconPath: 'M3 17h2v-7H3v7zm4 0h2V7H7v10zm4 0h2v-4h-2v4zm4 0h2V4h-2v13zm4 0h2v-9h-2v9z'
+    iconPath: 'M3 17h2v-7H3v7zm4 0h2V7H7v10zm4 0h2v-4h-2v4zm4 0h2V4h-2v13zm4 0h2v-9h-2v9z',
   },
   {
     to: '/log',
     label: 'Log',
-    iconPath: 'M3 5v14h18V5H3zm16 12H5V7h14v10z'
-  }
+    iconPath: 'M3 5v14h18V5H3zm16 12H5V7h14v10z',
+  },
 ];
-
 </script>
 
 <style scoped>
@@ -129,7 +117,9 @@ const navItems = [
   border-radius: var(--radius-sm);
   text-decoration: none;
   color: var(--color-text);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .sidebar__link:hover {
@@ -187,7 +177,9 @@ const navItems = [
   font-size: var(--font-size-sm);
   font-weight: 500;
   padding: var(--space-xs) var(--space-md);
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .footer__button:hover {

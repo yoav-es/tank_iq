@@ -14,10 +14,10 @@ export type Mode = 'month' | 'year';
  * Statistics entry structure (expanded for StatsView needs).
  */
 export interface Stat {
-  period_label: string;           // e.g. "2025-11" or "2025"
-  average_km_per_liter?: number;  // efficiency
-  total_cost?: number;            // aggregated cost per period
-  total_distance?: number;        // aggregated distance per period
+  period_label: string; // e.g. "2025-11" or "2025"
+  average_km_per_liter?: number; // efficiency
+  total_cost?: number; // aggregated cost per period
+  total_distance?: number; // aggregated distance per period
 }
 
 /**
@@ -58,7 +58,7 @@ export function getLabels(mode: Mode, stats: Stat[]): string[] {
   return stats.map((s) =>
     mode === 'month'
       ? `${String(s.period_label).split('-')[1]}/${String(s.period_label).split('-')[0]}`
-      : String(s.period_label)
+      : String(s.period_label),
   );
 }
 
@@ -90,7 +90,7 @@ export function getDistanceData(stats: Stat[]): number[] {
 export function buildDataset(
   type: 'bar' | 'line',
   data: number[],
-  color: string
+  color: string,
 ): ChartData<'bar' | 'line'>['datasets'][0] {
   return type === 'bar'
     ? { data, backgroundColor: color }
@@ -99,7 +99,7 @@ export function buildDataset(
         borderColor: color,
         backgroundColor: 'rgba(16, 185, 129, 0.2)', // shaded area under line
         tension: 0.3,
-        fill: true
+        fill: true,
       };
 }
 
@@ -136,7 +136,13 @@ function themeColors(): { text: string; grid: string } {
  */
 function applyThemeColors(chart: ChartJS): void {
   const { text, grid } = themeColors();
-  const opts = chart.options as any;
+  // Only the parts of the options that carry theme colours
+  type Colored = { color?: unknown };
+  type Scale = { title?: Colored; ticks?: Colored; grid?: Colored };
+  const opts = chart.options as {
+    plugins?: { title?: Colored };
+    scales?: Record<string, Scale | undefined>;
+  };
   if (opts.plugins?.title) opts.plugins.title.color = text;
   for (const axis of ['x', 'y']) {
     const scale = opts.scales?.[axis];
@@ -154,7 +160,7 @@ function applyThemeColors(chart: ChartJS): void {
  */
 if (typeof window !== 'undefined') {
   new MutationObserver(() => {
-    Object.values(ChartJS.instances).forEach((chart) => applyThemeColors(chart as ChartJS));
+    Object.values(ChartJS.instances).forEach((chart) => applyThemeColors(chart));
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }
 
@@ -162,11 +168,7 @@ if (typeof window !== 'undefined') {
  * Build chart options with dynamic labels and title.
  * Unified styling for both Dashboard and Stats views, using the current theme colors.
  */
-export function buildOptions(
-  mode: Mode | null,
-  yLabel: string,
-  title: string
-): ChartOptions {
+export function buildOptions(mode: Mode | null, yLabel: string, title: string): ChartOptions {
   const { text, grid } = themeColors();
   return {
     responsive: true,
@@ -178,25 +180,25 @@ export function buildOptions(
         display: true,
         text: title,
         color: text,
-        font: { size: 16 }
-      }
+        font: { size: 16 },
+      },
     },
     scales: {
       x: {
         title: {
           display: true,
           text: mode === 'month' ? 'Month' : mode === 'year' ? 'Year' : 'Period',
-          color: text
+          color: text,
         },
         ticks: { color: text },
-        grid: { color: grid }
+        grid: { color: grid },
       },
       y: {
         title: { display: true, text: yLabel, color: text },
         ticks: { color: text },
-        grid: { color: grid }
-      }
-    }
+        grid: { color: grid },
+      },
+    },
   };
 }
 
@@ -215,21 +217,19 @@ export function initOrUpdateChart(
   labels: string[],
   data: number[],
   dataset: ChartData<'bar' | 'line'>['datasets'][0],
-  options: ChartOptions
+  options: ChartOptions,
 ): ChartJS | null {
   if (!canvas) return chart;
 
   // If chart exists but is bound to a different canvas, destroy before re-creating
-  if (chart && (chart as any).canvas && (chart as any).canvas !== canvas) {
+  if (chart && chart.canvas !== canvas) {
     chart.destroy();
     chart = null;
   }
 
   // Create chart if missing
   if (!chart) {
-    return markRaw(
-      new ChartJS(canvas, { type, data: { labels, datasets: [dataset] }, options })
-    );
+    return markRaw(new ChartJS(canvas, { type, data: { labels, datasets: [dataset] }, options }));
   }
 
   // Update chart if labels or data changed
@@ -252,18 +252,19 @@ export function initOrUpdateChart(
  * - Bins are 2 km/L wide for readability.
  * - Returns empty arrays if no valid data.
  */
-export function computeEfficiencyHistogramBins(
-  entries: { distance?: number; liters?: number }[]
-): { labels: string[]; counts: number[] } {
+export function computeEfficiencyHistogramBins(entries: { distance?: number; liters?: number }[]): {
+  labels: string[];
+  counts: number[];
+} {
   if (!entries?.length) return { labels: [], counts: [] };
 
   const efficiencies = entries
-    .filter(e => e.distance && e.liters)
-    .map(e => e.distance! / e.liters!);
+    .filter((e) => e.distance && e.liters)
+    .map((e) => e.distance! / e.liters!);
 
   if (!efficiencies.length) return { labels: [], counts: [] };
 
-  let minEff = Math.floor(Math.min(...efficiencies) / 2) * 2;
+  const minEff = Math.floor(Math.min(...efficiencies) / 2) * 2;
   let maxEff = Math.ceil(Math.max(...efficiencies) / 2) * 2;
 
   if (minEff === maxEff) {
@@ -275,11 +276,11 @@ export function computeEfficiencyHistogramBins(
 
   for (let b = minEff; b < maxEff; b += 2) {
     labels.push(`${b}–${b + 2} km/L`);
-    counts.push(efficiencies.filter(v => v >= b && v < b + 2).length);
+    counts.push(efficiencies.filter((v) => v >= b && v < b + 2).length);
   }
 
   // If all bins are zero, avoid rendering an empty chart
-  if (counts.every(c => c === 0)) {
+  if (counts.every((c) => c === 0)) {
     return { labels: [], counts: [] };
   }
 
@@ -294,7 +295,7 @@ export function computeEfficiencyHistogramBins(
 export function buildGlobalEfficiencyHistogram(
   chart: ChartJS | null,
   canvas: HTMLCanvasElement | null,
-  entries: { distance?: number; liters?: number }[]
+  entries: { distance?: number; liters?: number }[],
 ): ChartJS | null {
   if (!canvas) return chart;
 
@@ -309,7 +310,7 @@ export function buildGlobalEfficiencyHistogram(
     return new ChartJS(canvas, {
       type: 'bar',
       data: { labels, datasets: [{ data: counts, backgroundColor: '#607D8B' }] },
-      options: buildOptions(null, 'Count', 'Fuel Efficiency Distribution')
+      options: buildOptions(null, 'Count', 'Fuel Efficiency Distribution'),
     });
   } else {
     const needUpdate =
@@ -329,7 +330,7 @@ export function buildGlobalEfficiencyHistogram(
  * - Destroys chart instances without throwing if null.
  */
 export function resetCharts(charts: (ChartJS | null)[]) {
-  charts.forEach(c => {
+  charts.forEach((c) => {
     if (c) c.destroy();
   });
 }

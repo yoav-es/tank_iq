@@ -58,8 +58,7 @@ export function parseCsvRows(rows: string[]): FuelEntryInput[] {
   const header = rows[0].split(',').map((h) => h.trim().toLowerCase());
   const expected = ['date', 'distance', 'liters', 'price_per_liter', 'notes'];
   const headerValid =
-    header.length >= expected.length &&
-    expected.every((col, idx) => header[idx] === col);
+    header.length >= expected.length && expected.every((col, idx) => header[idx] === col);
 
   const dataRows = headerValid ? rows.slice(1) : rows;
 
@@ -77,13 +76,7 @@ export function parseCsvRows(rows: string[]): FuelEntryInput[] {
       };
       return entry;
     })
-    .filter(
-      (e) =>
-        !!e.date &&
-        !isNaN(e.distance) &&
-        !isNaN(e.liters) &&
-        !isNaN(e.price_per_liter)
-    );
+    .filter((e) => !!e.date && !isNaN(e.distance) && !isNaN(e.liters) && !isNaN(e.price_per_liter));
 }
 
 /**
@@ -114,7 +107,7 @@ export function toCsv(entries: FuelEntryDB[]): string {
       escapeCsvField(e.liters),
       escapeCsvField(e.price_per_liter),
       escapeCsvField(e.notes ?? ''),
-    ].join(',')
+    ].join(','),
   );
   return header + rows.join('\n');
 }

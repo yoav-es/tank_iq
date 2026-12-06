@@ -22,9 +22,9 @@ const STORAGE_KEY = 'layoutState';
  */
 export const useLayoutStore = defineStore('layout', {
   state: (): LayoutState => ({
-    sidebarOpen: false,   // sidebar starts closed
+    sidebarOpen: false, // sidebar starts closed
     selectedMenu: 'entries',
-    darkMode: false,      // start in light mode
+    darkMode: false, // start in light mode
   }),
 
   actions: {

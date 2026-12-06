@@ -1,59 +1,58 @@
 <!-- ui/src/views/stats-view.vue -->
 <template>
-    <section class="stats">
-      <h1 class="headline">📊 Stats</h1>
-    </section>
+  <section class="stats">
+    <h1 class="headline">📊 Stats</h1>
+  </section>
 
-    <div class="report-container">
-      <!-- Summary (renamed, controls moved here) -->
+  <div class="report-container">
+    <!-- Summary (renamed, controls moved here) -->
     <section v-if="summaryBlock" class="panel report__block">
       <h2 class="report__heading">General Summary</h2>
       <p>
-        {{ summaryBlock.periodText }}. During this time, vehicles covered {{ summaryBlock.totalDistance }} km, 
-        reflecting overall usage across the fleet. Average efficiency was {{ summaryBlock.averageEfficiency }} km/L, 
-        offering a clear measure of performance and fuel utilization. Spending reached {{ summaryBlock.totalCost }}, 
-        shaped by both fuel prices and consumption levels. Compared to earlier periods, efficiency was 
-        {{ summaryBlock.efficiencyCompare }}, while costs {{ summaryBlock.costCompare }}, highlighting shifts in 
-        driving habits, maintenance, or external conditions. Together, these figures provide a concise overview of 
-        operational trends and point to areas worth monitoring in the future.
+        {{ summaryBlock.periodText }}. During this time, vehicles covered
+        {{ summaryBlock.totalDistance }} km, reflecting overall usage across the fleet. Average
+        efficiency was {{ summaryBlock.averageEfficiency }} km/L, offering a clear measure of
+        performance and fuel utilization. Spending reached {{ summaryBlock.totalCost }}, shaped by
+        both fuel prices and consumption levels. Compared to earlier periods, efficiency was
+        {{ summaryBlock.efficiencyCompare }}, while costs {{ summaryBlock.costCompare }},
+        highlighting shifts in driving habits, maintenance, or external conditions. Together, these
+        figures provide a concise overview of operational trends and point to areas worth monitoring
+        in the future.
       </p>
 
-    <!-- Controls moved under summary -->
-    <div class="btn-group u-flex u-gap-md u-align-center">
-      <!-- Toggle buttons -->
-      <button
-        class="btn"
-        :class="{ 'btn-primary': viewMode === 'yearly' }"
-        @click="viewMode = 'yearly'"
-      >
-        Yearly
-      </button>
-      <button
-        class="btn"
-        :class="{ 'btn-primary': viewMode === 'monthly' }"
-        @click="viewMode = 'monthly'"
-      >
-        Monthly
-      </button>
+      <!-- Controls moved under summary -->
+      <div class="btn-group u-flex u-gap-md u-align-center">
+        <!-- Toggle buttons -->
+        <button
+          class="btn"
+          :class="{ 'btn-primary': viewMode === 'yearly' }"
+          @click="viewMode = 'yearly'"
+        >
+          Yearly
+        </button>
+        <button
+          class="btn"
+          :class="{ 'btn-primary': viewMode === 'monthly' }"
+          @click="viewMode = 'monthly'"
+        >
+          Monthly
+        </button>
 
-      <!-- Period selector inline -->
-      <div class="period-control u-flex u-gap-sm u-align-center">
-        <span class="period-label">Period:</span>
-        <select v-model="selectedPeriod" class="select period-select">
-          <option
-            v-for="opt in (viewMode === 'yearly' ? yearlyLabels : monthlyLabels)"
-            :key="opt"
-            :value="opt"
-          >
-            {{ opt }}
-          </option>
-        </select>
+        <!-- Period selector inline -->
+        <div class="period-control u-flex u-gap-sm u-align-center">
+          <span class="period-label">Period:</span>
+          <select v-model="selectedPeriod" class="select period-select">
+            <option
+              v-for="opt in viewMode === 'yearly' ? yearlyLabels : monthlyLabels"
+              :key="opt"
+              :value="opt"
+            >
+              {{ opt }}
+            </option>
+          </select>
+        </div>
       </div>
-    </div>
-
-  </section>
-
-
+    </section>
 
     <hr v-if="summaryBlock" class="field__separator" />
 
@@ -81,12 +80,12 @@
     <section v-if="viewMode === 'yearly' && insightsYearlySelected" class="panel report__block">
       <h2 class="report__heading">Insights</h2>
       <p class="report__insight">
-        Efficiency this year showed {{ insightsYearlySelected.efficiency }},
-        suggesting that driving habits and vehicle performance have shifted compared to previous years.
+        Efficiency this year showed {{ insightsYearlySelected.efficiency }}, suggesting that driving
+        habits and vehicle performance have shifted compared to previous years.
       </p>
       <p class="report__insight">
-        Distance traveled {{ insightsYearlySelected.distance }},
-        which highlights how usage patterns are evolving and may influence future fuel needs.
+        Distance traveled {{ insightsYearlySelected.distance }}, which highlights how usage patterns
+        are evolving and may influence future fuel needs.
       </p>
     </section>
 
@@ -114,12 +113,12 @@
     <section v-if="viewMode === 'monthly' && insightsMonthlySelected" class="panel report__block">
       <h2 class="report__heading">Insights</h2>
       <p class="report__insight">
-        Monthly efficiency trends indicate {{ insightsMonthlySelected.efficiency }},
-        pointing to seasonal factors or maintenance cycles that affect performance.
+        Monthly efficiency trends indicate {{ insightsMonthlySelected.efficiency }}, pointing to
+        seasonal factors or maintenance cycles that affect performance.
       </p>
       <p class="report__insight">
-        Distance covered {{ insightsMonthlySelected.distance }},
-        offering a clearer picture of how travel intensity varies month to month.
+        Distance covered {{ insightsMonthlySelected.distance }}, offering a clearer picture of how
+        travel intensity varies month to month.
       </p>
     </section>
 
@@ -132,8 +131,6 @@
     </section>
   </div>
 </template>
-
-
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
@@ -150,7 +147,7 @@ import {
   initOrUpdateChart,
   resetCharts,
   buildGlobalEfficiencyHistogram,
-  buildOptions
+  buildOptions,
 } from '../composables/useChart';
 
 import {
@@ -158,7 +155,6 @@ import {
   efficiencyInsight,
   distanceInsight,
   usePeriodLabels,
-  computeHeaderPeriodLabel
 } from '../composables/useStats';
 
 /**
@@ -167,7 +163,7 @@ import {
 const store = useFuelStore();
 const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?? null);
 
-const viewMode = ref<'yearly' | 'monthly'>('yearly');   // ✅ matches useChart.ts
+const viewMode = ref<'yearly' | 'monthly'>('yearly'); // ✅ matches useChart.ts
 const selectedPeriod = ref<string | null>(null);
 const currencyCode = ref('ILS');
 
@@ -175,16 +171,17 @@ const currencyCode = ref('ILS');
  * Labels + header
  */
 const { yearlyLabels, monthlyLabels } = usePeriodLabels(detailedStats);
-const headerPeriodLabel = computed(() => computeHeaderPeriodLabel(detailedStats));
 
 /**
  * Selected rows
  */
-const selectedYearRow = computed(() =>
-  detailedStats.value?.yearly_stats.find(y => y.period_label === selectedPeriod.value) ?? null
+const selectedYearRow = computed(
+  () =>
+    detailedStats.value?.yearly_stats.find((y) => y.period_label === selectedPeriod.value) ?? null,
 );
-const selectedMonthRow = computed(() =>
-  detailedStats.value?.monthly_stats.find(m => m.period_label === selectedPeriod.value) ?? null
+const selectedMonthRow = computed(
+  () =>
+    detailedStats.value?.monthly_stats.find((m) => m.period_label === selectedPeriod.value) ?? null,
 );
 
 /**
@@ -200,12 +197,14 @@ const insightsYearlySelected = computed(() => {
   const ds = detailedStats.value;
   if (!row || !ds?.yearly_stats?.length) return null;
 
-  const avgEff = ds.yearly_stats.reduce((s, y) => s + (y.average_km_per_liter ?? 0), 0) / ds.yearly_stats.length;
-  const avgDist = ds.yearly_stats.reduce((s, y) => s + (y.total_distance ?? 0), 0) / ds.yearly_stats.length;
+  const avgEff =
+    ds.yearly_stats.reduce((s, y) => s + (y.average_km_per_liter ?? 0), 0) / ds.yearly_stats.length;
+  const avgDist =
+    ds.yearly_stats.reduce((s, y) => s + (y.total_distance ?? 0), 0) / ds.yearly_stats.length;
 
   return {
     efficiency: efficiencyInsight(row.average_km_per_liter ?? 0, avgEff),
-    distance: distanceInsight(row.total_distance ?? 0, avgDist)
+    distance: distanceInsight(row.total_distance ?? 0, avgDist),
   };
 });
 
@@ -217,15 +216,17 @@ const insightsMonthlySelected = computed(() => {
   const yearKey = row.period_label?.slice(0, 4);
   if (!yearKey) return null;
 
-  const monthsSameYear = ds.monthly_stats.filter(m => m.period_label?.startsWith(yearKey));
+  const monthsSameYear = ds.monthly_stats.filter((m) => m.period_label?.startsWith(yearKey));
   if (!monthsSameYear.length) return null;
 
-  const avgEff = monthsSameYear.reduce((s, m) => s + (m.average_km_per_liter ?? 0), 0) / monthsSameYear.length;
-  const avgDist = monthsSameYear.reduce((s, m) => s + (m.total_distance ?? 0), 0) / monthsSameYear.length;
+  const avgEff =
+    monthsSameYear.reduce((s, m) => s + (m.average_km_per_liter ?? 0), 0) / monthsSameYear.length;
+  const avgDist =
+    monthsSameYear.reduce((s, m) => s + (m.total_distance ?? 0), 0) / monthsSameYear.length;
 
   return {
     efficiency: efficiencyInsight(row.average_km_per_liter ?? 0, avgEff),
-    distance: distanceInsight(row.total_distance ?? 0, avgDist)
+    distance: distanceInsight(row.total_distance ?? 0, avgDist),
   };
 });
 
@@ -269,8 +270,8 @@ function drawYearly(ds: DetailedStats) {
   if (!selectedPeriod.value) return;
 
   // ✅ Filter monthly aggregates for the selected year
-  let monthsOfYear = (ds.monthly_stats ?? []).filter(m =>
-    m.period_label?.startsWith(selectedPeriod.value!)
+  const monthsOfYear = (ds.monthly_stats ?? []).filter((m) =>
+    m.period_label?.startsWith(selectedPeriod.value!),
   );
 
   // ✅ Ensure chronological order (Jan → Dec)
@@ -285,7 +286,7 @@ function drawYearly(ds: DetailedStats) {
     labels,
     effData,
     buildDataset('line', effData, '#10B981'),
-    buildOptions('month', 'Efficiency (km/L)', `Efficiency in ${selectedPeriod.value}`)
+    buildOptions('month', 'Efficiency (km/L)', `Efficiency in ${selectedPeriod.value}`),
   );
 
   const costData = getCostData(monthsOfYear);
@@ -296,7 +297,7 @@ function drawYearly(ds: DetailedStats) {
     labels,
     costData,
     buildDataset('bar', costData, '#3B82F6'),
-    buildOptions('month', 'Total Cost', `Fuel Cost in ${selectedPeriod.value}`)
+    buildOptions('month', 'Total Cost', `Fuel Cost in ${selectedPeriod.value}`),
   );
 
   const distData = getDistanceData(monthsOfYear);
@@ -307,31 +308,25 @@ function drawYearly(ds: DetailedStats) {
     labels,
     distData,
     buildDataset('bar', distData, '#F59E0B'),
-    buildOptions('month', 'Distance (km)', `Distance in ${selectedPeriod.value}`)
+    buildOptions('month', 'Distance (km)', `Distance in ${selectedPeriod.value}`),
   );
 }
 
-function drawMonthly(ds: DetailedStats) {
+function drawMonthly() {
   if (!selectedPeriod.value) return;
 
   // ✅ Filter raw entries for the selected month (YYYY-MM)
-  let entriesOfMonth = store.entries.filter(e =>
-    e.date?.startsWith(selectedPeriod.value!)
-  );
+  const entriesOfMonth = store.entries.filter((e) => e.date?.startsWith(selectedPeriod.value!));
 
   // ✅ Ensure chronological order (old → new)
   entriesOfMonth.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
   // ✅ Build labels and data from raw entries
-  const labels = entriesOfMonth
-    .map(e => e.date)
-    .filter((d): d is string => !!d); // remove nulls
+  const labels = entriesOfMonth.map((e) => e.date).filter((d): d is string => !!d); // remove nulls
 
-  const effData = entriesOfMonth.map(e =>
-    e.liters ? e.distance / e.liters : 0
-  );
-  const costData = entriesOfMonth.map(e => e.total_cost ?? 0);
-  const distData = entriesOfMonth.map(e => e.distance ?? 0);
+  const effData = entriesOfMonth.map((e) => (e.liters ? e.distance / e.liters : 0));
+  const costData = entriesOfMonth.map((e) => e.total_cost ?? 0);
+  const distData = entriesOfMonth.map((e) => e.distance ?? 0);
 
   monthlyEfficiencyChart = initOrUpdateChart(
     monthlyEfficiencyChart,
@@ -340,7 +335,7 @@ function drawMonthly(ds: DetailedStats) {
     labels,
     effData,
     buildDataset('bar', effData, '#10B981'),
-    buildOptions('month', 'Efficiency (km/L)', `Entries in ${selectedPeriod.value}`)
+    buildOptions('month', 'Efficiency (km/L)', `Entries in ${selectedPeriod.value}`),
   );
 
   monthlyCostChart = initOrUpdateChart(
@@ -350,7 +345,7 @@ function drawMonthly(ds: DetailedStats) {
     labels,
     costData,
     buildDataset('bar', costData, '#3B82F6'),
-    buildOptions('month', 'Cost', `Entries in ${selectedPeriod.value}`)
+    buildOptions('month', 'Cost', `Entries in ${selectedPeriod.value}`),
   );
 
   monthlyDistanceChart = initOrUpdateChart(
@@ -360,7 +355,7 @@ function drawMonthly(ds: DetailedStats) {
     labels,
     distData,
     buildDataset('bar', distData, '#F59E0B'),
-    buildOptions('month', 'Distance (km)', `Entries in ${selectedPeriod.value}`)
+    buildOptions('month', 'Distance (km)', `Entries in ${selectedPeriod.value}`),
   );
 }
 
@@ -368,7 +363,7 @@ function drawHistogram() {
   histogramChart = buildGlobalEfficiencyHistogram(
     histogramChart,
     efficiencyHistogramCanvas.value,
-    store.entries
+    store.entries,
   );
 }
 
@@ -379,22 +374,30 @@ onMounted(async () => {
   selectLatestPeriod();
   await nextTick();
   if (detailedStats.value) {
-    viewMode.value === 'yearly'
-      ? drawYearly(detailedStats.value)
-      : drawMonthly(detailedStats.value);
+    if (viewMode.value === 'yearly') drawYearly(detailedStats.value);
+    else drawMonthly();
   }
   drawHistogram();
 });
 
-watch([detailedStats, viewMode, selectedPeriod], async ([ds]) => {
-  if (!ds) return;
-  await nextTick();
-  viewMode.value === 'yearly' ? drawYearly(ds) : drawMonthly(ds);
-}, { immediate: true });
+watch(
+  [detailedStats, viewMode, selectedPeriod],
+  async ([ds]) => {
+    if (!ds) return;
+    await nextTick();
+    if (viewMode.value === 'yearly') drawYearly(ds);
+    else drawMonthly();
+  },
+  { immediate: true },
+);
 
-watch([viewMode, yearlyLabels, monthlyLabels], () => {
-  selectLatestPeriod();
-}, { immediate: true });
+watch(
+  [viewMode, yearlyLabels, monthlyLabels],
+  () => {
+    selectLatestPeriod();
+  },
+  { immediate: true },
+);
 
 watch(
   () => store.entries,
@@ -402,7 +405,7 @@ watch(
     await nextTick();
     drawHistogram();
   },
-  { deep: true, immediate: true }
+  { deep: true, immediate: true },
 );
 
 onUnmounted(() => {
@@ -413,7 +416,7 @@ onUnmounted(() => {
     monthlyEfficiencyChart,
     monthlyCostChart,
     monthlyDistanceChart,
-    histogramChart
+    histogramChart,
   ]);
   yearlyEfficiencyChart = null;
   yearlyCostChart = null;
@@ -437,8 +440,6 @@ onUnmounted(() => {
   font-family: var(--font-base);
   color: var(--color-text);
 }
-
-
 
 /* ==========================================================================
    Section blocks
@@ -560,11 +561,11 @@ onUnmounted(() => {
 
 /* Inactive toggle buttons */
 .btn {
-  min-width: 90px;                  /* consistent width */
-  height: 36px;                     /* consistent height */
-  padding: 0.5rem 1rem;             /* balanced padding */
-  border-radius: var(--radius-sm);  /* rounded corners like dashboard */
-  background: var(--color-surface);   /* same as dashboard inactive */
+  min-width: 90px; /* consistent width */
+  height: 36px; /* consistent height */
+  padding: 0.5rem 1rem; /* balanced padding */
+  border-radius: var(--radius-sm); /* rounded corners like dashboard */
+  background: var(--color-surface); /* same as dashboard inactive */
   color: var(--color-text);
   border: 1px solid var(--color-border);
   cursor: pointer;
@@ -574,7 +575,7 @@ onUnmounted(() => {
 
 /* Active toggle button */
 .btn-primary {
-  background: var(--color-primary);   /* same as dashboard active */
+  background: var(--color-primary); /* same as dashboard active */
   color: var(--color-on-primary);
   border-color: var(--color-primary);
 }
@@ -583,7 +584,7 @@ onUnmounted(() => {
 /* Period label + select aligned with buttons */
 .period-control {
   display: flex;
-  align-items: center;   /* keeps label and select vertically centered */
+  align-items: center; /* keeps label and select vertically centered */
   gap: var(--space-sm);
 }
 
@@ -591,26 +592,25 @@ onUnmounted(() => {
   color: var(--color-text);
   font-weight: 500;
   font-size: var(--font-size-md);
-  line-height: 1.2;      /* normal line height */
+  line-height: 1.2; /* normal line height */
   margin-right: var(--space-sm);
 }
 
 .period-select {
-  min-width: 90px;                  /* consistent width */
-  height: 36px;                     /* same as buttons */
+  min-width: 90px; /* consistent width */
+  height: 36px; /* same as buttons */
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
   font-size: var(--font-size-md);
   padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-md);  /* match button shape */
+  border-radius: var(--radius-md); /* match button shape */
   display: flex;
-  align-items: center;              /* centers text inside select */
+  align-items: center; /* centers text inside select */
 }
 .period-select:focus {
   border-color: var(--color-primary);
 }
-
 
 /* ==========================================================================
    Print styles

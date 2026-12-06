@@ -7,12 +7,7 @@ import { compareEntries } from '../utils/compare';
  * Sort fields supported by the comparator
  */
 export type SortField =
-  | 'date'
-  | 'distance'
-  | 'liters'
-  | 'price_per_liter'
-  | 'total_cost'
-  | 'km_per_liter';
+  'date' | 'distance' | 'liters' | 'price_per_liter' | 'total_cost' | 'km_per_liter';
 
 /**
  * Sort order supported by the comparator
@@ -34,12 +29,12 @@ export type SortOrder = 'newest' | 'oldest';
  * @returns filteredEntries, sortedEntries, visibleEntries, currentPage, totalPages, prevPage, nextPage
  */
 export function useEntries(
-  entries: FuelEntryDB[] | Ref<FuelEntryDB[]>,   // accepts both array and Ref
+  entries: FuelEntryDB[] | Ref<FuelEntryDB[]>, // accepts both array and Ref
   sortField: Ref<SortField>,
   sortOrder: Ref<SortOrder>,
   filterText: Ref<string>,
   pageSize = 5,
-  currentPage: Ref<number> = ref(1)              // optional pagination
+  currentPage: Ref<number> = ref(1), // optional pagination
 ) {
   // Normalize to a Ref so downstream code is consistent
   const source: Ref<FuelEntryDB[]> = isRef(entries) ? entries : ref(entries);
@@ -49,10 +44,8 @@ export function useEntries(
    */
   const filteredEntries = computed<FuelEntryDB[]>(() =>
     filterText.value
-      ? source.value.filter((e) =>
-          e.notes?.toLowerCase().includes(filterText.value.toLowerCase())
-        )
-      : source.value
+      ? source.value.filter((e) => e.notes?.toLowerCase().includes(filterText.value.toLowerCase()))
+      : source.value,
   );
 
   /**
@@ -67,9 +60,7 @@ export function useEntries(
   /**
    * Total pages for pagination
    */
-  const totalPages = computed(() =>
-    Math.max(1, Math.ceil(sortedEntries.value.length / pageSize))
-  );
+  const totalPages = computed(() => Math.max(1, Math.ceil(sortedEntries.value.length / pageSize)));
 
   /**
    * Keep currentPage within range, e.g. after deleting the last entry on the last page

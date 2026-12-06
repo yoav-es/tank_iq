@@ -232,7 +232,7 @@ pytest
 ruff check app tests && ruff format --check app tests   # lint and format
 ```
 
-Frontend type-check: `npm run type-check` in `ui/`.
+Frontend, in `ui/`: `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, and scans the images with Trivy.
 
@@ -251,6 +251,6 @@ docker stop tankiq-pgtest
 
 ## Code style
 
-Python follows PEP 8, enforced by Ruff (lint and format) in CI. TypeScript is type-checked in strict mode by `vue-tsc`; there is no frontend linter yet.
+Python follows PEP 8, enforced by Ruff (lint and format). The frontend is linted by ESLint (Vue and type-aware TypeScript rules), formatted by Prettier and type-checked in strict mode by `vue-tsc`. CI runs all of them.
 
 See [CHANGELOG.md](CHANGELOG.md) for the project history. Licensed under the MIT License ([license.txt](license.txt)).

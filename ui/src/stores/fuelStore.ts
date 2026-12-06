@@ -41,8 +41,7 @@ export const useFuelStore = defineStore('fuel', {
     /**
      * Indicates whether entries and overall stats are loaded.
      */
-    isDataLoaded: (state): boolean =>
-      state.entries.length > 0 && state.overallStats !== null,
+    isDataLoaded: (state): boolean => state.entries.length > 0 && state.overallStats !== null,
   },
 
   actions: {

@@ -7,6 +7,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Frontend linting with ESLint (Vue rules and type-aware TypeScript rules) and formatting with Prettier; both run in CI. Fixed what they found: unused code, unchecked `any` casts and expressions used as statements.
 - Each entry belongs to a user: all entry and statistics routes require sign-in and work only on the signed-in user's entries (another user's entry returns `404`). Entries are deleted with their account. Existing entries are given to the first account (or, when there is none, to an `unclaimed` owner that cannot sign in).
 - Isolation tests proving users cannot read, change, delete, export or count each other's entries.
 - Accounts and sign-in: `POST /auth/login` (username or email, password), `POST /auth/logout`, `GET /auth/me`. Server-side sessions in an HttpOnly, SameSite=Lax cookie; only a SHA-256 hash of the token is stored; sessions last 7 days and extend while in use. Passwords are hashed with Argon2id. Sign-in is limited to 5 attempts per minute.

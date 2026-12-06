@@ -99,7 +99,9 @@ export const deleteEntry = async (id: number): Promise<void> => {
   const response = await fetch(`${BASE_URL}/entries/${id}`, { method: 'DELETE' });
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({ detail: 'Unknown API error' }));
-    throw new Error(errorMessage(errorBody.detail, `Failed to delete entry ${id}. Status: ${response.status}`));
+    throw new Error(
+      errorMessage(errorBody.detail, `Failed to delete entry ${id}. Status: ${response.status}`),
+    );
   }
 };
 
