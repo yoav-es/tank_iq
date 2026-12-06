@@ -38,3 +38,6 @@ node_modules
 
 # Node dependencies (installed with npm ci)
 node_modules/
+
+# Secrets for docker compose (template: .env.example)
+.env

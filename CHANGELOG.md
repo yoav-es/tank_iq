@@ -26,6 +26,9 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- Docker Compose runs the database on PostgreSQL 18, in its own container with a named volume (`pgdata`) and no published port. The password comes from `.env` (template: `.env.example`); Compose refuses to start without it. SQLite remains the default for local development without Docker.
+- Tests run on SQLite by default, or on the database in `TANKIQ_TEST_DATABASE_URL`; CI runs them on both, and its smoke test now writes and reads an entry through the full stack.
+- Dependabot also watches the PostgreSQL image (patch and minor updates only; major upgrades need a dump and restore).
 - Backend restructured into layers: SQLAlchemy tables (`tables.py`), a repository for all queries (`repositories.py`), a service layer for the use cases (`services.py`), dependency injection wiring them per request (`dependencies.py`) and an application factory (`create_app` in `server.py`). Raw `sqlite3` code is gone, so the database can be swapped by changing `TANKIQ_DATABASE_URL`.
 - Each request runs in one database transaction, committed before the response is sent and rolled back on error.
 - The export endpoint validates `start_date`/`end_date` as dates (invalid dates return `422`).

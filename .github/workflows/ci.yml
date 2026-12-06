@@ -14,6 +14,18 @@ jobs:
   backend:
     name: Backend (lint, format, tests)
     runs-on: ubuntu-latest
+    # Throwaway PostgreSQL (same version as docker-compose.yml) for the second test run
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: tankiq
+          POSTGRES_PASSWORD: tankiq
+          POSTGRES_DB: tankiq_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tankiq -d tankiq_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -24,7 +36,12 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests
       - run: ruff format --check app tests
-      - run: pytest
+      - name: Tests on SQLite
+        run: pytest
+      - name: Tests on PostgreSQL
+        run: pytest
+        env:
+          TANKIQ_TEST_DATABASE_URL: postgresql+psycopg://tankiq:tankiq@localhost:5432/tankiq_test
 
   frontend:
     name: Frontend (type-check, build, audit)
@@ -49,19 +66,25 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create .env with a random database password
+        run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env
       - name: Build and start the stack
         run: docker compose up -d --build
       - name: Smoke test through nginx
         run: |
           for i in $(seq 1 30); do
-            curl -fsS http://localhost/api/health && exit 0
+            curl -fsS http://localhost/api/health && break
             sleep 1
           done
+          # A write and a read: proves the backend reached PostgreSQL and migrated it
+          if curl -fsS -X POST http://localhost/api/entries/ -H "Content-Type: application/json"                -d '{"date": "2024-11-01", "liters": 40, "price_per_liter": 1.5, "distance": 600}'              && curl -fsS http://localhost/api/stats/ | grep -q '"entry_count":1'; then
+            exit 0
+          fi
           docker compose logs
           exit 1
       - name: Stop the stack
         if: always()
-        run: docker compose down
+        run: docker compose down -v
       - name: Scan backend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

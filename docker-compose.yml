@@ -11,6 +11,7 @@ services:
       - "80:8080"                       # serve frontend at http://localhost (nginx listens on 8080 inside)
     depends_on:
       - backend
+    restart: unless-stopped
 
   backend:
     build:
@@ -21,5 +22,35 @@ services:
       # direct access (e.g. http://localhost:8000/docs) and is bound to
       # 127.0.0.1 so it is not reachable from other machines.
       - "127.0.0.1:8000:8000"
+    environment:
+      # Hex passwords (see .env.example) need no escaping inside this URL
+      TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
+    depends_on:
+      db:
+        condition: service_healthy      # start only once PostgreSQL accepts connections
+    restart: unless-stopped
+
+  db:
+    # PostgreSQL 18: mature major version, supported until November 2030.
+    # Patch releases (security fixes) arrive when the image is pulled again.
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: tankiq
+      POSTGRES_USER: tankiq
+      # Required: Compose stops with this message when .env does not set it
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
     volumes:
-      - ./data:/app/data                # optional: persist database file outside container
+      # Named volume managed by Docker: data survives rebuilds and `down`,
+      # and is deleted only by `docker compose down -v`.
+      # PostgreSQL 18+ images keep their data under /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tankiq -d tankiq"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # No ports: only the backend reaches the database, over Docker's internal network.
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -4,7 +4,7 @@ TankIQ tracks every fill-up of your car and turns them into insight: fuel effici
 
 I built it to replace the Excel files I used to track my car, after trying a fuel-tracking app that lacked features I needed.
 
-**Stack:** FastAPI · SQLite · Pydantic · Vue 3 · TypeScript · Pinia · Chart.js · Naive UI · Docker · Nginx
+**Stack:** FastAPI · SQLAlchemy · PostgreSQL · Pydantic · Vue 3 · TypeScript · Pinia · Chart.js · Docker · Nginx
 
 ---
 
@@ -30,16 +30,19 @@ flowchart LR
 
     subgraph backend ["backend container"]
         api["FastAPI + Uvicorn"]
-        db[("SQLite<br/>data/fuel_log.db")]
-        api --> db
+    end
+
+    subgraph database ["db container"]
+        db[("PostgreSQL 18")]
     end
 
     user -- "http://localhost (port 80)" --> nginx
     nginx -- "/api/* → internal network" --> api
-    db -. "volume mount" .- host[("./data on host")]
+    api -- "internal network" --> db
+    db -. "named volume" .- volume[("pgdata")]
 ```
 
-The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (port 8000 is bound to `127.0.0.1` for local access to the API docs only). The SQLite file lives in `./data` on the host, so data survives container rebuilds.
+The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (port 8000 is bound to `127.0.0.1` for local access to the API docs only). PostgreSQL has no published port at all: only the backend reaches it. Its data lives in the Docker volume `pgdata`, so it survives rebuilds and `docker compose down` (only `docker compose down -v` deletes it).
 
 ### Code structure
 
@@ -77,8 +80,8 @@ flowchart TB
     end
 
     service -- "HTTP / JSON" --> routes
-    repos --> sqlite[("SQLite<br/>(via SQLAlchemy)")]
-    migrations["migrations/<br/>Alembic"] --> sqlite
+    repos --> sqldb[("PostgreSQL or SQLite<br/>(via SQLAlchemy)")]
+    migrations["migrations/<br/>Alembic"] --> sqldb
 ```
 
 | Layer | Responsibility |
@@ -102,15 +105,18 @@ flowchart TB
 Requires Docker with Compose.
 
 ```bash
+cp .env.example .env             # then set POSTGRES_PASSWORD, e.g. to the output of: openssl rand -hex 32
 docker compose up -d --build
 ```
+
+`.env` holds the database password and is kept out of git; Compose refuses to start without it.
 
 - App: <http://localhost>
 - API docs: <http://localhost:8000/docs>
 
 Stop with `docker compose down`; follow logs with `docker compose logs -f`.
 
-To try it with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in `data/fuel_log.db`, which is kept out of git.
+To try it with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
 
 ---
 
@@ -122,7 +128,7 @@ To try it with data, open the Log page and import [sample_data/fuel_log_sample.c
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.server:app --reload  # http://localhost:8000
+uvicorn app.server:app --reload  # http://localhost:8000, using SQLite in data/
 ```
 
 **Frontend** (Node 20.19+), in `ui/`:
@@ -149,7 +155,9 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
-| `TANKIQ_DATABASE_URL` | backend | `sqlite:///<project>/data/fuel_log.db` | SQLAlchemy database URL |
+| `TANKIQ_DATABASE_URL` | backend | `sqlite:///<project>/data/fuel_log.db` | SQLAlchemy database URL. Docker Compose sets it to its PostgreSQL; local development without Docker uses the SQLite default |
+| `POSTGRES_PASSWORD` | docker compose (`.env`) | none, required | Password of the PostgreSQL database |
+| `TANKIQ_TEST_DATABASE_URL` | tests | temporary SQLite file | Run the tests against another database; it is wiped before every test, so its name must contain `test` |
 | `TANKIQ_ALLOWED_ORIGINS` | backend | `*` | Comma-separated CORS origins; only needed if the UI is served from a different origin than the API |
 | `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
@@ -199,9 +207,17 @@ ruff check app tests && ruff format --check app tests   # lint and format
 
 Frontend type-check: `npm run type-check` in `ui/`.
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push, then builds the Docker images, smoke-tests the stack through nginx and scans the images with Trivy.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, and scans the images with Trivy.
 
-The suite covers models, utilities, database operations and every API endpoint. Each test runs against its own temporary SQLite file (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched.
+The suite covers models, utilities, database operations and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
+
+To run the tests against PostgreSQL locally, start a throwaway server (deleted when stopped):
+
+```bash
+docker run -d --rm --name tankiq-pgtest -e POSTGRES_USER=tankiq -e POSTGRES_PASSWORD=test \n  -e POSTGRES_DB=tankiq_test -p 127.0.0.1:55432:5432 postgres:18-alpine
+TANKIQ_TEST_DATABASE_URL=postgresql+psycopg://tankiq:test@127.0.0.1:55432/tankiq_test pytest
+docker stop tankiq-pgtest
+```
 
 ---
 

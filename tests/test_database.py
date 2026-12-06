@@ -10,7 +10,9 @@ tests and a check that the migrations match the table definitions.
 from datetime import date
 
 import pytest
-from sqlalchemy import create_engine, inspect
+from alembic.autogenerate import compare_metadata
+from alembic.runtime.migration import MigrationContext
+from sqlalchemy import inspect
 
 from app.db import create_db_engine, run_migrations
 from app.tables import Base, FuelEntry
@@ -204,37 +206,20 @@ def test_missing_entry_returns_404(client):
 # --- Migrations ---
 
 
-def _schema(engine):
-    """Tables, columns, nullability and indexes, in a comparable form."""
-    inspector = inspect(engine)
-    return {
-        table: {
-            "columns": {
-                c["name"]: (type(c["type"]).__name__, c["nullable"])
-                for c in inspector.get_columns(table)
-            },
-            "indexes": sorted(
-                (i["name"], tuple(i["column_names"])) for i in inspector.get_indexes(table)
-            ),
-        }
-        for table in inspector.get_table_names()
-        if table != "alembic_version"
-    }
-
-
-def test_migrations_match_table_definitions(tmp_path):
+def test_migrations_match_table_definitions(database_url):
     """
-    Running every migration produces the same schema as app/tables.py.
+    Running every migration produces the schema declared in app/tables.py
+    (on the test database: SQLite locally, PostgreSQL in CI).
     Fails when a table is changed without adding a migration.
     """
-    migrated_url = f"sqlite:///{(tmp_path / 'migrated.db').as_posix()}"
-    migrated = create_db_engine(migrated_url)
-    run_migrations(migrated, migrated_url)
+    engine = create_db_engine(database_url)
+    run_migrations(engine, database_url)
 
-    declared = create_engine(f"sqlite:///{(tmp_path / 'declared.db').as_posix()}")
-    Base.metadata.create_all(declared)
+    with engine.connect() as connection:
+        differences = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+    engine.dispose()
 
-    assert _schema(migrated) == _schema(declared)
+    assert differences == []
 
 
 @pytest.mark.parametrize("empty_version_table", [False, True])

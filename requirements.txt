@@ -5,3 +5,4 @@ slowapi>=0.1.9
 sqlalchemy>=2.0.40
 alembic>=1.16
 pydantic-settings>=2.10
+psycopg[binary]>=3.2
