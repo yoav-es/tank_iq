@@ -34,3 +34,7 @@ htmlcov/
 *.swp
 # Local SQLite databases (personal data)
 data/*.db
+node_modules
+
+# Node dependencies (installed with npm ci)
+node_modules/

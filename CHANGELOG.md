@@ -42,7 +42,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ### Removed
 - `main.py` (the app is started with `uvicorn app.server:app`).
 - `makefile`: it only wrapped `docker compose` commands, which are just as short to type.
-- Database files and compiled Python files from version control; local databases are now ignored.
+- Database files, compiled Python files and `ui/node_modules` (906 files) from version control; all are now ignored.
 - Unused code: custom date-range statistics, a CSV export call the UI never used, no-op `AbortController`s, and a duplicate Chart.js registration.
 - Unused packages: `naive-ui` and `@types/chart.js` (outdated Chart.js 2 types).
 
