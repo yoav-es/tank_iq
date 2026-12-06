@@ -21,16 +21,13 @@ dev = ["pytest>=8.4", "httpx>=0.28"]
 pythonpath = ["."]
 testpaths = ["tests"]
 
-[tool.black]
-line-length = 88
-target-version = ["py310"]
+[tool.ruff]
+line-length = 100
+target-version = "py311"
 
-[tool.isort]
-profile = "black"
-
-[tool.flake8]
-max-line-length = 88
-extend-ignore = ["E203", "W503"]
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes (unused names, undefined names), I: import order, B: likely bugs
+select = ["E", "W", "F", "I", "B"]
 
 [tool.setuptools]
 # Only the backend package is installable; tests, ui and data are not

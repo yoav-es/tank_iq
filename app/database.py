@@ -7,12 +7,12 @@ and CRUD operations for fuel entries. It also provides aggregation queries
 for monthly and yearly statistics.
 """
 
+import logging
 import os
 import sqlite3
-import logging
-from typing import Optional, Generator, List, Dict, Any
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Dict, Generator, List, Optional
 
 from .models import FuelEntryCreate, FuelEntryDB, FuelEntryUpdate, TimePeriodStats
 from .utils import calculate_entry_stats
@@ -178,7 +178,14 @@ def update_entry(entry_id: int, entry: FuelEntryUpdate) -> Optional[FuelEntryDB]
             SET date = ?, liters = ?, price_per_liter = ?, distance = ?, notes = ?
             WHERE id = ?
             """,
-            (entry.date, entry.liters, entry.price_per_liter, entry.distance, entry.notes, entry_id),
+            (
+                entry.date,
+                entry.liters,
+                entry.price_per_liter,
+                entry.distance,
+                entry.notes,
+                entry_id,
+            ),
         )
         conn.commit()
         if cursor.rowcount == 0:
@@ -204,7 +211,9 @@ def delete_entry(entry_id: int) -> bool:
         return cursor.rowcount > 0
 
 
-def get_entries_raw(start_date: Optional[str] = None, end_date: Optional[str] = None) -> List[Dict[str, Any]]:
+def get_entries_raw(
+    start_date: Optional[str] = None, end_date: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """
     Retrieve entries as raw dicts, optionally filtered by date range.
 

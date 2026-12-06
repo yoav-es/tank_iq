@@ -9,6 +9,7 @@ aggregation, and response validation using pytest and TestClient.
 import pytest
 from fastapi.testclient import TestClient
 
+
 # --- Fixture ---
 @pytest.fixture
 def client(isolated_db):
@@ -17,16 +18,43 @@ def client(isolated_db):
     from the autouse `isolated_db` fixture (tests/conftest.py).
     """
     from app.server import app
+
     return TestClient(app)
 
+
 # --- Test Data ---
-ENTRY_1 = {"date": "2024-11-01", "liters": 50.0, "price_per_liter": 1.5, "distance": 800.0, "notes": "Long trip"}
-ENTRY_2 = {"date": "2024-11-02", "liters": 25.0, "price_per_liter": 1.6, "distance": 300.0, "notes": "Short trip"}
-ENTRY_3 = {"date": "2023-11-15", "liters": 10.0, "price_per_liter": 1.0, "distance": 100.0, "notes": "Annual entry"}
-ENTRY_4 = {"date": "2024-12-05", "liters": 40.0, "price_per_liter": 2.0, "distance": 600.0, "notes": "Next month"}
+ENTRY_1 = {
+    "date": "2024-11-01",
+    "liters": 50.0,
+    "price_per_liter": 1.5,
+    "distance": 800.0,
+    "notes": "Long trip",
+}
+ENTRY_2 = {
+    "date": "2024-11-02",
+    "liters": 25.0,
+    "price_per_liter": 1.6,
+    "distance": 300.0,
+    "notes": "Short trip",
+}
+ENTRY_3 = {
+    "date": "2023-11-15",
+    "liters": 10.0,
+    "price_per_liter": 1.0,
+    "distance": 100.0,
+    "notes": "Annual entry",
+}
+ENTRY_4 = {
+    "date": "2024-12-05",
+    "liters": 40.0,
+    "price_per_liter": 2.0,
+    "distance": 600.0,
+    "notes": "Next month",
+}
 ALL_ENTRIES = [ENTRY_1, ENTRY_2, ENTRY_3, ENTRY_4]
 
 # --- Tests ---
+
 
 def test_list_entries_empty(client):
     """Verify that /entries returns an empty list and zero stats when no data exists."""
@@ -35,6 +63,7 @@ def test_list_entries_empty(client):
     data = response.json()
     assert data["entries"] == []
     assert data["overall_stats"]["entry_count"] == 0
+
 
 @pytest.mark.parametrize("entry", ALL_ENTRIES)
 def test_create_entry_parametrized(client, entry):
@@ -48,10 +77,14 @@ def test_create_entry_parametrized(client, entry):
     assert data["total_cost"] == pytest.approx(entry["liters"] * entry["price_per_liter"])
     assert data["km_per_liter"] == pytest.approx(entry["distance"] / entry["liters"])
 
-@pytest.mark.parametrize("entries,expected_count", [
-    ([ENTRY_1, ENTRY_2], 2),
-    ([ENTRY_1, ENTRY_2, ENTRY_3, ENTRY_4], 4),
-])
+
+@pytest.mark.parametrize(
+    "entries,expected_count",
+    [
+        ([ENTRY_1, ENTRY_2], 2),
+        ([ENTRY_1, ENTRY_2, ENTRY_3, ENTRY_4], 4),
+    ],
+)
 def test_stats_counts(client, entries, expected_count):
     """Verify that /stats reports correct entry counts after inserts."""
     for e in entries:
@@ -60,6 +93,7 @@ def test_stats_counts(client, entries, expected_count):
     overall = response.json()["overall_stats"]
     assert overall["entry_count"] == expected_count
 
+
 def test_get_detailed_stats_empty(client):
     """Verify that /stats returns empty stats when no entries exist."""
     response = client.get("/stats/")
@@ -67,6 +101,7 @@ def test_get_detailed_stats_empty(client):
     assert data["overall_stats"]["entry_count"] == 0
     assert isinstance(data["monthly_stats"], list)
     assert isinstance(data["yearly_stats"], list)
+
 
 def test_update_entry(client):
     """Verify that updating an entry modifies fields and recalculates derived stats."""
@@ -82,6 +117,7 @@ def test_update_entry(client):
     assert data["total_cost"] == pytest.approx(60.0 * ENTRY_1["price_per_liter"])
     assert data["km_per_liter"] == pytest.approx(ENTRY_1["distance"] / 60.0, rel=1e-3)
 
+
 def test_delete_entry(client):
     """Verify that deleting an entry removes it from /entries results."""
     response = client.post("/entries/", json=ENTRY_2)
@@ -93,6 +129,7 @@ def test_delete_entry(client):
     response = client.get("/entries/")
     data = response.json()
     assert all(e["id"] != entry_id for e in data["entries"])
+
 
 def test_export_csv_returns_valid_csv(client):
     """Verify that /entries/export/ returns CSV with correct headers and values."""
@@ -110,6 +147,7 @@ def test_export_csv_returns_valid_csv(client):
     # Check that at least one entry row is present
     assert "2024-11-01" in csv_text
     assert "2024-11-02" in csv_text
+
 
 def test_export_csv_empty_returns_no_content(client):
     """Verify that /entries/export/ returns 204 No Content when no entries exist."""

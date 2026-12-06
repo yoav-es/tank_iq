@@ -1,3 +1,7 @@
+# Fixed project name so image names (tank_iq-backend, tank_iq-frontend) do not
+# depend on the folder the repo is cloned into; CI scans these images by name.
+name: tank_iq
+
 services:
   frontend:
     build:

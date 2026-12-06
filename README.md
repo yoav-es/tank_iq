@@ -162,7 +162,12 @@ Efficiency is calculated as `distance / liters` (km/L), where `distance` is the 
 ```bash
 pip install -r requirements-dev.txt
 pytest
+ruff check app tests && ruff format --check app tests   # lint and format
 ```
+
+Frontend type-check: `npm run type-check` in `ui/`.
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push, then builds the Docker images, smoke-tests the stack through nginx and scans the images with Trivy.
 
 The suite covers models, utilities, database operations and every API endpoint. Each test runs against its own temporary SQLite file (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched.
 

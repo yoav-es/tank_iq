@@ -8,8 +8,9 @@ schemas across API endpoints and enforces data integrity.
 """
 
 from datetime import date
-from typing import Optional, List
-from pydantic import BaseModel, field_validator, ConfigDict
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 # --- 1. Base Model (Shared Fields) ---
@@ -56,11 +57,13 @@ class FuelEntryBase(BaseModel):
             raise ValueError("Value must be non-negative.")
         return value
 
+
 # --- 2. Input/Create/Update Models ---
 class FuelEntryCreate(FuelEntryBase):
     """
     Schema for creating a new fuel entry via POST request.
     """
+
     ...
 
 
@@ -68,6 +71,7 @@ class FuelEntryUpdate(FuelEntryBase):
     """
     Schema for updating an existing fuel entry via PUT request.
     """
+
     ...
 
 

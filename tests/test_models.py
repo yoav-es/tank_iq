@@ -7,13 +7,14 @@ Verifies validation rules, field preservation, and required attributes.
 
 import pytest
 from pydantic import ValidationError
+
 from app.models import (
-    EntryList,
     DetailedStats,
+    EntryList,
     FuelEntryBase,
     FuelEntryCreate,
-    FuelEntryUpdate,
     FuelEntryDB,
+    FuelEntryUpdate,
     OverallStats,
     TimePeriodStats,
 )
@@ -29,10 +30,14 @@ VALID_DATA = {
 
 # --- Tests for FuelEntryBase (Validation) ---
 
-@pytest.mark.parametrize("field, value, expected_error", [
-    ("date", "25/10/2024", "Date must be in YYYY-MM-DD format."),
-    ("liters", "not a float", None),
-])
+
+@pytest.mark.parametrize(
+    "field, value, expected_error",
+    [
+        ("date", "25/10/2024", "Date must be in YYYY-MM-DD format."),
+        ("liters", "not a float", None),
+    ],
+)
 def test_fuelentry_base_validation_fail(field, value, expected_error):
     """Invalid fields raise ValidationError with correct messages."""
     invalid_data = VALID_DATA.copy()
@@ -44,6 +49,7 @@ def test_fuelentry_base_validation_fail(field, value, expected_error):
     if expected_error:
         assert expected_error in str(exc_info.value)
 
+
 def test_fuelentry_base_creation_success():
     """Valid FuelEntryBase creation works and preserves fields."""
     entry = FuelEntryBase(**VALID_DATA)
@@ -51,7 +57,9 @@ def test_fuelentry_base_creation_success():
     assert entry.date == "2024-10-25"
     assert entry.notes == "Highway driving"
 
+
 # --- Tests for FuelEntryCreate / FuelEntryUpdate ---
+
 
 def test_fuel_entry_create_inherits_from_base():
     """FuelEntryCreate has same fields as FuelEntryBase."""
@@ -59,41 +67,48 @@ def test_fuel_entry_create_inherits_from_base():
     assert entry.date == VALID_DATA["date"]
     assert entry.distance == VALID_DATA["distance"]
 
+
 def test_fuel_entry_update_requires_all_fields():
     """FuelEntryUpdate inherits FuelEntryBase and requires all fields."""
     entry = FuelEntryUpdate(**VALID_DATA)
     assert entry.liters == VALID_DATA["liters"]
     assert entry.notes == VALID_DATA["notes"]
 
+
 # --- Tests for FuelEntryDB (Calculated Fields & Config) ---
 
-@pytest.mark.parametrize("db_data, expected_cost, expected_kmpl", [
-    (
-        {**VALID_DATA, "id": 1, "total_cost": 78.275, "km_per_liter": 8.910891},
-        78.275,
-        8.910891,
-    ),
-    (
-        {
-            "id": 5,
-            "date": "2023-01-01",
-            "liters": 25.0,
-            "price_per_liter": 1.0,
-            "distance": 250.0,
-            "notes": None,
-            "total_cost": 25.0,
-            "km_per_liter": 10.0,
-        },
-        25.0,
-        10.0,
-    ),
-])
+
+@pytest.mark.parametrize(
+    "db_data, expected_cost, expected_kmpl",
+    [
+        (
+            {**VALID_DATA, "id": 1, "total_cost": 78.275, "km_per_liter": 8.910891},
+            78.275,
+            8.910891,
+        ),
+        (
+            {
+                "id": 5,
+                "date": "2023-01-01",
+                "liters": 25.0,
+                "price_per_liter": 1.0,
+                "distance": 250.0,
+                "notes": None,
+                "total_cost": 25.0,
+                "km_per_liter": 10.0,
+            },
+            25.0,
+            10.0,
+        ),
+    ],
+)
 def test_fuelentry_db_creation_and_config(db_data, expected_cost, expected_kmpl):
     """FuelEntryDB creation validates calculated fields and from_attributes config."""
     entry = FuelEntryDB.model_validate(db_data)
     assert entry.id == db_data["id"]
     assert pytest.approx(entry.total_cost) == expected_cost
     assert pytest.approx(entry.km_per_liter) == expected_kmpl
+
 
 def test_fuel_entry_db_includes_id_and_fields():
     """FuelEntryDB includes id, total_cost, and km_per_liter."""
@@ -111,7 +126,9 @@ def test_fuel_entry_db_includes_id_and_fields():
     assert entry.total_cost == 50.0
     assert entry.km_per_liter == 10.0
 
+
 # --- Tests for OverallStats / TimePeriodStats ---
+
 
 def test_overall_stats_model_fields():
     """OverallStats requires best_month_efficiency and best_year_efficiency."""
@@ -129,6 +146,7 @@ def test_overall_stats_model_fields():
     assert stats.best_month_efficiency == 16.5
     assert stats.best_year_efficiency == 15.8
 
+
 def test_time_period_stats_model_fields():
     """TimePeriodStats requires all aggregation fields."""
     stats = TimePeriodStats(
@@ -143,7 +161,9 @@ def test_time_period_stats_model_fields():
     assert stats.period_label == "2024-11"
     assert stats.count == 2
 
+
 # --- Extra Validation Test ---
+
 
 def test_invalid_date_and_negative_values_raise_validation_error():
     """Invalid date format and negative values raise ValidationError."""
@@ -204,6 +224,7 @@ def test_detailed_stats_structure():
         yearly_stats=yearly,
     )
     assert len(ds.monthly_stats) == 1 and len(ds.yearly_stats) == 1
+
 
 def test_entry_list_structure():
     """EntryList includes list of FuelEntryDB and OverallStats."""

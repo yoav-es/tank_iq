@@ -10,19 +10,19 @@ It handles request validation, error responses, and logging.
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, status, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from fastapi.responses import StreamingResponse
 
-from app.models import (
-    FuelEntryCreate,
-    FuelEntryUpdate,
-    FuelEntryDB,
-    EntryList,
-    DetailedStats,
-)
 from app import database
-from app.utils import get_overall_stats, convert_entries_to_csv
 from app.database import get_monthly_stats, get_yearly_stats
+from app.models import (
+    DetailedStats,
+    EntryList,
+    FuelEntryCreate,
+    FuelEntryDB,
+    FuelEntryUpdate,
+)
+from app.utils import convert_entries_to_csv, get_overall_stats
 
 logger = logging.getLogger(__name__)
 
@@ -252,8 +252,7 @@ def purge_all_entries() -> None:
     success = database.delete_all_entries()
     if not success:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to purge entries."
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to purge entries."
         )
 
     logger.info("Successfully purged all entries and vacuumed database.")

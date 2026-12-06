@@ -8,10 +8,10 @@ aggregate overall statistics, determine best efficiencies, and
 convert entries into CSV format for reporting.
 """
 
-import logging
 import csv
+import logging
 from io import StringIO
-from typing import List, Dict, Any, Sequence, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from .models import OverallStats, TimePeriodStats
 
@@ -95,7 +95,9 @@ def get_overall_stats(
 
     # Sanity check for unrealistic data
     if stats["average_cost_per_liter"] > 20:
-        logger.warning("Average cost per liter looks unrealistic: %.2f", stats["average_cost_per_liter"])
+        logger.warning(
+            "Average cost per liter looks unrealistic: %.2f", stats["average_cost_per_liter"]
+        )
 
     logger.info("Overall statistics calculated successfully: %s", stats)
     return OverallStats(**stats)

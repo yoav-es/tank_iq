@@ -16,6 +16,9 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Page controls in the Log table (10 entries per page).
 - This changelog, and architecture diagrams in the README.
 - `requirements-dev.txt` and a `dev` extra in `pyproject.toml` for test dependencies.
+- GitHub Actions CI: Ruff lint and format checks, pytest, frontend type-check and build, `npm audit`, a Docker smoke test through nginx, and Trivy image scans.
+- Dependabot weekly updates for Python, npm, Docker base images and GitHub Actions.
+- Frontend type-checking with `vue-tsc`; `npm run build` now fails on type errors.
 
 ### Changed
 - CSV export returns `204 No Content` when there is nothing to export.
@@ -24,6 +27,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Backend port 8000 is bound to `127.0.0.1` only; the UI no longer calls it directly.
 - Frontend build stage uses Node 24 LTS (Node 20 reached end of life).
 - Backend image runs with `DEBUG=false`.
+- Python code formatted with Ruff (replaces the unused Black, isort and Flake8 settings).
+- Vite updated to 7.3 to fix 7 high-severity advisories in dev-server tooling.
 - README rewritten and renamed to `README.md`.
 - Sample data moved to `sample_data/fuel_log_sample.csv`.
 - `pyproject.toml` lists only the real runtime dependencies (removed unused `matplotlib` and `seaborn`).
