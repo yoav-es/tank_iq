@@ -257,8 +257,6 @@ const navItems = [
 }
 
 .footer__button {
-  /* reuse global button styles */
-  @apply button button--secondary;
   font-size: var(--font-size-sm);
   font-weight: 500;
   padding: var(--space-xs) var(--space-md);
