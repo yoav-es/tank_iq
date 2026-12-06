@@ -13,8 +13,9 @@ No route creates its own collaborators, so each piece can be replaced in one
 place: tests swap the database through create_app(settings).
 """
 
+from collections.abc import Iterator
 from datetime import datetime, timedelta
-from typing import Annotated, Iterator
+from typing import Annotated
 
 from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session

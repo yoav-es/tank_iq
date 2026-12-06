@@ -1,7 +1,7 @@
 """The version is written in several files; they must agree (see scripts/bump_version.py)."""
 
 import json
-import re
+import tomllib
 from pathlib import Path
 
 from app import __version__
@@ -10,9 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_version_is_the_same_everywhere():
-    pyproject = re.search(
-        r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M
-    ).group(1)
+    with open(ROOT / "pyproject.toml", "rb") as file:
+        pyproject = tomllib.load(file)["project"]["version"]
     package = json.loads((ROOT / "ui" / "package.json").read_text(encoding="utf-8"))
     lock = json.loads((ROOT / "ui" / "package-lock.json").read_text(encoding="utf-8"))
 

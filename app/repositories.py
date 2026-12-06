@@ -16,9 +16,10 @@ The repository does not commit: the per-request session commits once at the
 end (Unit of Work, see app/dependencies.py).
 """
 
+import builtins
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Iterable, List, Optional, Sequence
 
 from sqlalchemy import delete, extract, func, or_, select
 from sqlalchemy.orm import Session
@@ -31,7 +32,7 @@ class PeriodTotals:
     """Sums for one month or year, as returned by the database."""
 
     year: int
-    month: Optional[int]
+    month: int | None
     total_liters: float
     total_distance: float
     total_cost: float
@@ -65,13 +66,13 @@ class FuelEntryRepository:
         self.session.flush()
         return len(entries)
 
-    def get(self, entry_id: int) -> Optional[FuelEntry]:
+    def get(self, entry_id: int) -> FuelEntry | None:
         """This user's entry with this id, or None (also when another user owns it)."""
         query = select(FuelEntry).where(FuelEntry.id == entry_id, self._owned())
         return self.session.scalars(query).first()
 
     def list(
-        self, start_date: Optional[date] = None, end_date: Optional[date] = None
+        self, start_date: date | None = None, end_date: date | None = None
     ) -> Sequence[FuelEntry]:
         """This user's entries, newest first, optionally within a date range (inclusive)."""
         query = select(FuelEntry).where(self._owned())
@@ -92,7 +93,7 @@ class FuelEntryRepository:
         result = self.session.execute(delete(FuelEntry).where(self._owned()))
         return result.rowcount
 
-    def totals_by_period(self, by_month: bool) -> List[PeriodTotals]:
+    def totals_by_period(self, by_month: bool) -> builtins.list[PeriodTotals]:
         """
         This user's sums per year, or per year and month, newest first.
 
@@ -147,15 +148,15 @@ class UserRepository:
         self.session.flush()
         return user
 
-    def get(self, user_id: int) -> Optional[User]:
+    def get(self, user_id: int) -> User | None:
         return self.session.get(User, user_id)
 
-    def find_by_login(self, login: str) -> Optional[User]:
+    def find_by_login(self, login: str) -> User | None:
         """The user whose username or email is `login` (already in lower case)."""
         query = select(User).where(or_(User.username == login, User.email == login))
         return self.session.scalars(query).first()
 
-    def find_demo(self) -> Optional[User]:
+    def find_demo(self) -> User | None:
         """The demo account, if there is one."""
         return self.session.scalars(select(User).where(User.is_demo.is_(True))).first()
 
@@ -191,7 +192,7 @@ class SessionRepository:
         self.session.flush()
         return auth_session
 
-    def find_by_token_hash(self, token_hash: str) -> Optional[AuthSession]:
+    def find_by_token_hash(self, token_hash: str) -> AuthSession | None:
         query = select(AuthSession).where(AuthSession.token_hash == token_hash)
         return self.session.scalars(query).first()
 

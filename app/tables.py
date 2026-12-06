@@ -17,7 +17,6 @@ editing a live database by hand.
 
 from datetime import date as date_type
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import (
     Boolean,
@@ -54,7 +53,7 @@ class FuelEntry(Base):
     liters: Mapped[float] = mapped_column(Float, nullable=False)
     price_per_liter: Mapped[float] = mapped_column(Float, nullable=False)
     distance: Mapped[float] = mapped_column(Float, nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     def __repr__(self) -> str:
         return f"FuelEntry(id={self.id}, user_id={self.user_id}, date={self.date})"

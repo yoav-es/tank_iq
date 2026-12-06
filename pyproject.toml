@@ -2,7 +2,7 @@
 
 [project]
 name = "tankiq"
-version = "2.0.5"
+version = "2.0.6"
 description = "Simple and reliable system for fuel logging, tracking usage, costs, and efficiency."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -36,8 +36,9 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-# E/W: pycodestyle, F: pyflakes (unused names, undefined names), I: import order, B: likely bugs
-select = ["E", "W", "F", "I", "B"]
+# E/W: pycodestyle, F: pyflakes (unused names, undefined names), I: import order, B: likely bugs,
+# UP: pyupgrade (use what the target Python offers, e.g. `str | None`, `list[int]`, `datetime.UTC`)
+select = ["E", "W", "F", "I", "B", "UP"]
 
 [tool.setuptools]
 # Only the backend package is installable; tests, ui and data are not

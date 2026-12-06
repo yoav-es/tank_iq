@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.0.6] - 2026-12-06
+
+### Changed
+- Backend code uses what Python 3.12 offers: type hints written as `str | None`, `list[int]` and `dict[str, float]` instead of `Optional`, `List` and `Dict`, `datetime.UTC`, and `Callable`/`Sequence` from `collections.abc` (143 changes in 22 files, no change in behaviour). Ruff's `UP` (pyupgrade) rules now keep it that way. The migration template writes new migrations in the same style.
+- The version test reads `pyproject.toml` with the standard library's `tomllib` instead of a regular expression.
+
+### Fixed
+- A database test left a SQLite connection open (a `ResourceWarning` on newer Python versions).
+
 ## [2.0.5] - 2026-12-06
 
 ### Changed

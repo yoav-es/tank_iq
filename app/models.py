@@ -9,7 +9,6 @@ schemas across API endpoints and enforces data integrity.
 
 import re
 from datetime import date, datetime, timedelta
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -36,7 +35,7 @@ class FuelEntryFields(BaseModel):
     liters: float
     price_per_liter: float
     distance: float
-    notes: Optional[str] = None
+    notes: str | None = None
 
 
 # --- 1b. Validated Input Base ---
@@ -111,7 +110,7 @@ class FuelEntryBase(FuelEntryFields):
 
     @field_validator("notes")
     @classmethod
-    def validate_notes_length(cls, value: Optional[str]) -> Optional[str]:
+    def validate_notes_length(cls, value: str | None) -> str | None:
         """
         Limit notes to a reasonable length.
         """
@@ -191,8 +190,8 @@ class DetailedStats(BaseModel):
     """
 
     overall_stats: OverallStats
-    monthly_stats: List[TimePeriodStats]
-    yearly_stats: List[TimePeriodStats]
+    monthly_stats: list[TimePeriodStats]
+    yearly_stats: list[TimePeriodStats]
 
 
 # --- 7. List Response Model ---
@@ -202,7 +201,7 @@ class EntryList(BaseModel):
     Contains the list of individual entries and the overall statistics.
     """
 
-    entries: List[FuelEntryDB]
+    entries: list[FuelEntryDB]
     overall_stats: OverallStats
 
 
@@ -225,7 +224,7 @@ class BulkImportResult(BaseModel):
     """
 
     imported: int
-    skipped: List[BulkImportSkipped]
+    skipped: list[BulkImportSkipped]
 
 
 # --- 9. Authentication Models ---
@@ -292,4 +291,4 @@ class AccountExport(BaseModel):
 
     exported_at: datetime
     account: AccountInfo
-    entries: List[FuelEntryDB]
+    entries: list[FuelEntryDB]

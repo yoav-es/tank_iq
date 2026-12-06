@@ -8,7 +8,7 @@ password, delete the account. These are the user's rights over their data
 current password again.
 """
 
-from datetime import timezone
+from datetime import UTC
 
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
@@ -46,7 +46,7 @@ def export_my_data(request: Request, user: CurrentUser, entries: EntryServiceDep
             username=user.username,
             email=user.email,
             # SQLite returns times without a zone; they are stored in UTC
-            created_at=user.created_at.replace(tzinfo=user.created_at.tzinfo or timezone.utc),
+            created_at=user.created_at.replace(tzinfo=user.created_at.tzinfo or UTC),
         ),
         entries=entries.list_all(),
     )

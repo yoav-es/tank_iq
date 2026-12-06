@@ -13,8 +13,9 @@ This keeps each rule in one place and lets it be reused by other entry points
 """
 
 import logging
+from collections.abc import Sequence
 from datetime import date
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -48,7 +49,7 @@ class EntryNotFoundError(Exception):
 # --- Conversions between storage (ORM) and API (Pydantic) shapes ---
 
 
-def _to_row(data: FuelEntryBase) -> Dict[str, Any]:
+def _to_row(data: FuelEntryBase) -> dict[str, Any]:
     """Column values for a validated entry (the API sends dates as YYYY-MM-DD text)."""
     return {
         "date": date.fromisoformat(data.date),
@@ -59,7 +60,7 @@ def _to_row(data: FuelEntryBase) -> Dict[str, Any]:
     }
 
 
-def _to_dict(entry: FuelEntry) -> Dict[str, Any]:
+def _to_dict(entry: FuelEntry) -> dict[str, Any]:
     """Plain values of a stored entry, with the date as YYYY-MM-DD text."""
     return {
         "id": entry.id,
@@ -134,14 +135,14 @@ class EntryService:
 
     # --- Many entries ---
 
-    def bulk_import(self, rows: List[Dict[str, Any]]) -> BulkImportResult:
+    def bulk_import(self, rows: list[dict[str, Any]]) -> BulkImportResult:
         """
         Validate each row on its own: valid rows are imported together, invalid
         rows are skipped and reported with their position and reason, so one bad
         line in a CSV file does not block the rest.
         """
-        valid: List[FuelEntry] = []
-        skipped: List[BulkImportSkipped] = []
+        valid: list[FuelEntry] = []
+        skipped: list[BulkImportSkipped] = []
         for index, row in enumerate(rows):
             try:
                 valid.append(FuelEntry(**_to_row(FuelEntryCreate.model_validate(row))))
@@ -159,7 +160,7 @@ class EntryService:
 
     # --- Reading and statistics ---
 
-    def list_all(self) -> List[FuelEntryDB]:
+    def list_all(self) -> list[FuelEntryDB]:
         """All of the user's entries, newest first (for the data export)."""
         return [_to_api(entry) for entry in self.repository.list()]
 
@@ -186,8 +187,8 @@ class EntryService:
     def _overall_stats(
         self,
         entries: Sequence[FuelEntry],
-        monthly: Optional[List[TimePeriodStats]] = None,
-        yearly: Optional[List[TimePeriodStats]] = None,
+        monthly: list[TimePeriodStats] | None = None,
+        yearly: list[TimePeriodStats] | None = None,
     ) -> OverallStats:
         if monthly is None or yearly is None:
             monthly, yearly = self._period_stats()
@@ -198,8 +199,8 @@ class EntryService:
     # --- Export ---
 
     def export_csv(
-        self, start_date: Optional[date] = None, end_date: Optional[date] = None
-    ) -> Optional[str]:
+        self, start_date: date | None = None, end_date: date | None = None
+    ) -> str | None:
         """The entries in the range as CSV text, or None when there are none."""
         entries = self.repository.list(start_date=start_date, end_date=end_date)
         if not entries:

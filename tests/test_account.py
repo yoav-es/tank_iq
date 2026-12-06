@@ -3,7 +3,7 @@ Tests for the user's own account: data export, password change, account
 deletion, the password check on delete-all, the demo sign-in and the seed script.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -307,20 +307,20 @@ def _auth_service(db_session):
 
 def test_signing_in_records_last_use(app, anon_client, make_user, session):
     user = make_user("dummy2")
-    long_ago = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    long_ago = datetime(2020, 1, 1, tzinfo=UTC)
     _set_last_seen(app, user.id, long_ago)
 
     anon_client.post("/auth/login", json={"login": "dummy2", "password": TEST_PASSWORD})
 
-    last_seen = session.get(User, user.id).last_seen_at.replace(tzinfo=timezone.utc)
-    assert last_seen > datetime.now(timezone.utc) - timedelta(minutes=1)
+    last_seen = session.get(User, user.id).last_seen_at.replace(tzinfo=UTC)
+    assert last_seen > datetime.now(UTC) - timedelta(minutes=1)
 
 
 def test_inactive_accounts_are_deleted_with_their_entries(app, client, user, make_user, session):
     client.post("/entries/", json=ENTRY)
     recent = make_user("dummy2")
-    _set_last_seen(app, user.id, datetime.now(timezone.utc) - timedelta(days=731))
-    _set_last_seen(app, recent.id, datetime.now(timezone.utc) - timedelta(days=729))
+    _set_last_seen(app, user.id, datetime.now(UTC) - timedelta(days=731))
+    _set_last_seen(app, recent.id, datetime.now(UTC) - timedelta(days=729))
 
     assert _delete_inactive(app) == 1
 
@@ -330,13 +330,13 @@ def test_inactive_accounts_are_deleted_with_their_entries(app, client, user, mak
 
 
 def test_the_demo_account_is_never_deleted_as_inactive(app, demo_user, session):
-    _set_last_seen(app, demo_user.id, datetime(2000, 1, 1, tzinfo=timezone.utc))
+    _set_last_seen(app, demo_user.id, datetime(2000, 1, 1, tzinfo=UTC))
     assert _delete_inactive(app) == 0
     assert session.get(User, demo_user.id) is not None
 
 
 def test_maintenance_script(app, settings, user, monkeypatch, capsys):
-    _set_last_seen(app, user.id, datetime(2000, 1, 1, tzinfo=timezone.utc))
+    _set_last_seen(app, user.id, datetime(2000, 1, 1, tzinfo=UTC))
     monkeypatch.setenv("TANKIQ_DATABASE_URL", settings.database_url)
     monkeypatch.setenv("TANKIQ_AUTO_MIGRATE", "off")
     get_settings.cache_clear()

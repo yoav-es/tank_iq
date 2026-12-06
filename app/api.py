@@ -12,7 +12,7 @@ it into a 404 for every route.
 """
 
 from datetime import date
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Query, Request, Response, status
 
@@ -56,7 +56,7 @@ def create_fuel_entry(
 @limiter.limit(BULK_LIMIT)
 def bulk_import_entries(
     request: Request,
-    rows: Annotated[List[Dict[str, Any]], Body(max_length=MAX_BULK_ENTRIES)],
+    rows: Annotated[list[dict[str, Any]], Body(max_length=MAX_BULK_ENTRIES)],
     service: EntryServiceDep,
 ) -> BulkImportResult:
     """
@@ -73,8 +73,8 @@ def bulk_import_entries(
 def export_entries_csv(
     request: Request,
     service: EntryServiceDep,
-    start_date: Annotated[Optional[date], Query(description="Start date (YYYY-MM-DD)")] = None,
-    end_date: Annotated[Optional[date], Query(description="End date (YYYY-MM-DD)")] = None,
+    start_date: Annotated[date | None, Query(description="Start date (YYYY-MM-DD)")] = None,
+    end_date: Annotated[date | None, Query(description="End date (YYYY-MM-DD)")] = None,
 ) -> Response:
     """Download entries as CSV, optionally within a date range; 204 when there are none."""
     csv_content = service.export_csv(start_date=start_date, end_date=end_date)

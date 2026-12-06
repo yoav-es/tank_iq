@@ -14,7 +14,6 @@ is needed. Docker Compose runs this once a day (the daily-jobs service).
 
 import sys
 from datetime import timedelta
-from typing import List, Optional
 
 from app.auth import AuthService, utc_now
 from app.config import get_settings
@@ -22,7 +21,7 @@ from app.db import create_db_engine, create_session_factory, run_migrations
 from app.repositories import SessionRepository, UserRepository
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     engine = create_db_engine(settings.database_url)
     try:

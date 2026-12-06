@@ -261,6 +261,7 @@ def test_pre_migration_database_is_adopted(tmp_path, empty_version_table):
             "SELECT u.username, u.password_hash"
             " FROM fuel_entries e JOIN users u ON u.id = e.user_id"
         ).one()
+    engine.dispose()
     assert owner == ("unclaimed", "!")
 
 

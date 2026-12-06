@@ -20,7 +20,7 @@ import random
 import secrets
 import sys
 from datetime import date, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -50,7 +50,7 @@ DEMO_NOTES = [
 ]
 
 
-def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> List[Dict[str, Any]]:
+def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> list[dict[str, Any]]:
     """
     About three years of believable fill-ups ending today: one every 6-13
     days, 32-48 liters, fuel efficiency that dips in summer (air
@@ -58,7 +58,7 @@ def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> List[Dict[str, Any]
     """
     rng = random.Random(seed)
     start = today - timedelta(days=365 * DEMO_DATA_YEARS)
-    rows: List[Dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
     day = today
     price = 7.0
     while day > start:
@@ -66,7 +66,7 @@ def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> List[Dict[str, Any]
         summer = day.month in (6, 7, 8, 9)
         km_per_liter = rng.gauss(15.5 if summer else 16.8, 1.2)
         price = min(8.2, max(5.8, price + rng.uniform(-0.12, 0.12)))
-        notes: Optional[str] = rng.choice(DEMO_NOTES) if rng.random() < 0.15 else None
+        notes: str | None = rng.choice(DEMO_NOTES) if rng.random() < 0.15 else None
         rows.append(
             {
                 "date": day.isoformat(),
@@ -89,7 +89,7 @@ def _auth_service(session: Session) -> AuthService:
     )
 
 
-def reset_demo(session: Session, today: Optional[date] = None) -> User:
+def reset_demo(session: Session, today: date | None = None) -> User:
     """Create the demo account if missing, and replace its entries with the demo data."""
     users = UserRepository(session)
     demo = users.find_demo()
@@ -122,7 +122,7 @@ def create_dev_accounts(session: Session) -> None:
         print(f"Created {username} with password: {password}")
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.seed", description=__doc__.split("\n")[1])
     parser.add_argument(
         "--dev-accounts", action="store_true", help=f"also create {', '.join(DEV_USERNAMES)}"

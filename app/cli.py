@@ -15,7 +15,6 @@ import argparse
 import getpass
 import sys
 from datetime import timedelta
-from typing import List, Optional
 
 from app.auth import AccountError, AuthService
 from app.config import get_settings
@@ -56,7 +55,7 @@ def create_user(username: str, email: str, password_stdin: bool) -> int:
         engine.dispose()
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__.split("\n")[1])
     commands = parser.add_subparsers(dest="command", required=True)
 

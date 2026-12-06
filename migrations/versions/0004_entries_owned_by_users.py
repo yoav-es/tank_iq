@@ -12,16 +12,16 @@ Revises: 0003
 Create Date: 2026-12-06
 """
 
-from datetime import datetime, timezone
-from typing import Sequence, Union
+from collections.abc import Sequence
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0004"
-down_revision: Union[str, Sequence[str], None] = "0003"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0003"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 users = sa.table(
     "users",
@@ -42,7 +42,7 @@ def _owner_for_existing_entries(bind) -> int:
                 username="unclaimed",
                 email="unclaimed@invalid.invalid",
                 password_hash="!",  # not a valid hash: nobody can sign in as this user
-                created_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
             )
             .returning(users.c.id)
         ).scalar()

@@ -14,7 +14,6 @@ which keeps configuration in one place and makes tests able to pass their own.
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -71,12 +70,12 @@ class Settings(BaseSettings):
     inactive_account_days: int = 730
 
     @property
-    def cors_origins(self) -> List[str]:
+    def cors_origins(self) -> list[str]:
         """The allowed CORS origins as a list (empty: no cross-origin access)."""
         return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
 
     @property
-    def trusted_origin_list(self) -> List[str]:
+    def trusted_origin_list(self) -> list[str]:
         """The trusted origins as a list."""
         return [o.strip().rstrip("/") for o in self.trusted_origins.split(",") if o.strip()]
 

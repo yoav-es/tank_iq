@@ -10,8 +10,9 @@ convert entries into CSV format for reporting.
 
 import csv
 import logging
+from collections.abc import Sequence
 from io import StringIO
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any
 
 from .models import OverallStats, TimePeriodStats
 
@@ -22,7 +23,7 @@ def calculate_entry_stats(
     liters: float,
     price_per_liter: float,
     distance: float,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """
     Calculate total cost and fuel efficiency (km/L) for a single entry.
 
@@ -44,9 +45,9 @@ def calculate_entry_stats(
 
 
 def get_overall_stats(
-    entries_raw: List[Dict[str, Any]],
-    monthly_stats: Optional[Sequence[TimePeriodStats]] = None,
-    yearly_stats: Optional[Sequence[TimePeriodStats]] = None,
+    entries_raw: list[dict[str, Any]],
+    monthly_stats: Sequence[TimePeriodStats] | None = None,
+    yearly_stats: Sequence[TimePeriodStats] | None = None,
 ) -> OverallStats:
     """
     Calculate overall statistics (totals and averages) from raw entries.
@@ -118,7 +119,7 @@ def get_best_efficiency(period_stats: Sequence[TimePeriodStats]) -> float:
     return max(p.average_km_per_liter for p in period_stats)
 
 
-def convert_entries_to_csv(entries: List[Dict[str, Any]]) -> str:
+def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
     """
     Convert a list of raw fuel entry dictionaries into a CSV string.
 

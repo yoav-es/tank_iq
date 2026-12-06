@@ -26,10 +26,10 @@ import hashlib
 import logging
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import cache
-from typing import Callable, Optional
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -97,12 +97,12 @@ class ActiveSession:
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _as_utc(moment: datetime) -> datetime:
     """SQLite returns datetimes without a time zone; they are stored in UTC."""
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 def hash_token(token: str) -> str:
@@ -258,12 +258,12 @@ class AuthService:
         logger.info("User %s signed in.", user.id)
         return NewSession(token=token, expires_at=expires_at)
 
-    def start_demo_session(self) -> Optional[NewSession]:
+    def start_demo_session(self) -> NewSession | None:
         """Sign in to the demo account, if there is one (see app/seed.py)."""
         demo = self.users.find_demo()
         return self.start_session(demo) if demo is not None else None
 
-    def resolve_session(self, token: Optional[str]) -> ActiveSession:
+    def resolve_session(self, token: str | None) -> ActiveSession:
         """The signed-in user for a session token; raises NotAuthenticatedError."""
         if not token:
             raise NotAuthenticatedError()
@@ -290,7 +290,7 @@ class AuthService:
             extended = True
         return ActiveSession(user=user, expires_at=expires_at, extended=extended)
 
-    def end_session(self, token: Optional[str]) -> None:
+    def end_session(self, token: str | None) -> None:
         """Sign out the browser holding this token (no error if it is not signed in)."""
         if not token:
             return

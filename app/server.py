@@ -12,7 +12,6 @@ database, without patching any globals.
 import logging
 import math
 from contextlib import asynccontextmanager
-from typing import Optional
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -49,7 +48,7 @@ logger = logging.getLogger(__name__)
 logging.getLogger("slowapi").setLevel(logging.ERROR)
 
 
-def create_app(settings: Optional[Settings] = None) -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI application for the given settings (default: environment)."""
     settings = settings or get_settings()
     engine = create_db_engine(settings.database_url)
