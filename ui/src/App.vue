@@ -53,7 +53,7 @@
 
     <!-- Footer -->
     <footer class="footer">
-      <span class="footer__brand">TankIQ by Yoav‑ES || Version 1.0.0 || </span>
+      <span class="footer__brand">TankIQ by Yoav‑ES || Version {{ appVersion }} || </span>
       <router-link to="/privacy" class="footer__link">Privacy</router-link>
       <button class="footer__button" @click="layoutStore.toggleDarkMode()">
         {{ layoutStore.darkMode ? 'Light Mode' : 'Dark Mode' }}
@@ -69,6 +69,7 @@ import { useLayoutStore } from './stores/layoutStore';
 import { useAuthStore } from './stores/authStore';
 
 const appTitle = 'TankIQ';
+const appVersion = __APP_VERSION__;
 const layoutStore = useLayoutStore();
 const auth = useAuthStore();
 const router = useRouter();

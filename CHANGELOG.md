@@ -2,11 +2,15 @@
 
 All notable changes to TankIQ are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
-## [Unreleased]
+## [2.0.0] - 2026-12-06
+
+Accounts, PostgreSQL, privacy and backups (the work compared in [docs/before-after.md](docs/before-after.md); tagged `phase-2`). **Breaking:** every entry and statistics route now requires signing in, and data moved from the SQLite file to PostgreSQL in Docker (see the upgrade note in the README).
 
 ### Added
+- One version number for the whole app, set with `scripts/bump_version.py`: the API reports it at `/health` and in its docs, the footer shows it, and a test checks that all copies agree.
 - Privacy notice at `/privacy`, linked from the footer of every page: what is stored and why (with the legal basis), where, for how long, cookies, the shared demo, and how to use each right.
 - Change email on the Account page (`POST /account/email`, password required): users can correct their data themselves.
 - Inactive accounts: each account records when it was last used (updated at most daily), and accounts unused for 2 years (`TANKIQ_INACTIVE_ACCOUNT_DAYS`) are deleted with their entries by `python -m app.maintenance`, which also removes expired sessions. The demo account is never deleted.

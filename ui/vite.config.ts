@@ -1,8 +1,13 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { version } from './package.json'
 
 export default defineConfig({
   plugins: [vue()],
+  // The app version from package.json, shown in the footer (set with scripts/bump_version.py)
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+  },
   resolve: {
     alias: {
       '@': '/src',

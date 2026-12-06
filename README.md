@@ -306,6 +306,16 @@ docker stop tankiq-pgtest
 
 ---
 
+## Versioning
+
+TankIQ uses [semantic versioning](https://semver.org/), and every commit carries its own version: `vX.Y.Z:` at the start of the commit message and a `vX.Y.Z` git tag. MAJOR is for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling. See [CHANGELOG.md](CHANGELOG.md).
+
+```bash
+python scripts/bump_version.py 2.1.0   # updates pyproject.toml, app/__init__.py, ui/package.json and its lock file
+```
+
+The running version is shown in the app's footer and at `/api/health`.
+
 ## Code style
 
 Python follows PEP 8, enforced by Ruff (lint and format). The frontend is linted by ESLint (Vue and type-aware TypeScript rules), formatted by Prettier and type-checked in strict mode by `vue-tsc`. CI runs all of them.

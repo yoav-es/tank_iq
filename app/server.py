@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
+from app import __version__
 from app.account_api import router as account_router
 from app.api import router
 from app.auth import (
@@ -65,7 +66,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     app = FastAPI(
         title="TankIQ Fuel Tracker API",
         description="API for tracking vehicle fuel consumption and calculating statistics.",
-        version="1.0.0",
+        version=__version__,
         lifespan=lifespan,
     )
     app.state.settings = settings

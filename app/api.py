@@ -16,6 +16,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Query, Request, Response, status
 
+from app import __version__
 from app.dependencies import AuthServiceDep, CurrentUser, EntryServiceDep
 from app.models import (
     MAX_BULK_ENTRIES,
@@ -110,7 +111,7 @@ def list_entries_and_stats(request: Request, service: EntryServiceDep) -> EntryL
 # Health endpoint for container orchestration and readiness checks; not rate limited.
 @router.get("/health", tags=["Maintenance"])
 def health_check() -> dict:
-    return {"status": "ok"}
+    return {"status": "ok", "version": __version__}
 
 
 @router.get("/stats/", response_model=DetailedStats, tags=["Statistics"])
