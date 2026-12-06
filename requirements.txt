@@ -2,3 +2,6 @@ fastapi>=0.121.1
 pydantic>=2.12.4
 uvicorn[standard]>=0.38.0
 slowapi>=0.1.9
+sqlalchemy>=2.0.40
+alembic>=1.16
+pydantic-settings>=2.10

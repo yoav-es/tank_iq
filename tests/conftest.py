@@ -1,33 +1,55 @@
 """
 Shared pytest fixtures for TankIQ.
 
-Every test runs against its own temporary SQLite file, so the real
-database in data/ is never read, modified or deleted by the test suite.
+Every test gets its own application, built by create_app() with settings that
+point at a temporary SQLite file, so the real database in data/ is never read,
+modified or deleted by the test suite.
 """
 
 import pytest
+from fastapi.testclient import TestClient
 
-import app.database as database
+from app.config import DEFAULT_DATABASE_URL, Settings
 from app.rate_limit import limiter
+from app.repositories import FuelEntryRepository
+from app.server import create_app
+from app.tables import Base
 
-REAL_DATABASE_PATH = database.DATABASE_PATH
+
+@pytest.fixture
+def settings(tmp_path):
+    """Settings for a temporary database; tables are created directly, not migrated."""
+    url = f"sqlite:///{(tmp_path / 'test_fuel_log.db').as_posix()}"
+    assert url != DEFAULT_DATABASE_URL
+    return Settings(database_url=url, auto_migrate=False, rate_limit=True)
 
 
-@pytest.fixture(autouse=True)
-def isolated_db(tmp_path, monkeypatch):
-    """
-    Point the database module at a fresh temporary file for each test.
-
-    Yields:
-        Path: Location of the temporary database file.
-    """
-    db_path = tmp_path / "test_fuel_log.db"
-    monkeypatch.setattr(database, "DATABASE_PATH", db_path)
+@pytest.fixture
+def app(settings):
+    """A fresh application with empty tables."""
+    application = create_app(settings)
+    Base.metadata.create_all(application.state.engine)
     # Rate-limit counters live in memory; start every test with a clean slate.
     limiter.reset()
-    database.init_db()
+    yield application
+    application.state.engine.dispose()
 
-    # Safety net: fail loudly if anything still resolves to the real DB.
-    assert database._resolve_db_path(None) != REAL_DATABASE_PATH
 
-    yield db_path
+@pytest.fixture
+def client(app):
+    """HTTP client for the test application (runs its startup and shutdown)."""
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def session(app):
+    """A database session on the test database, for checking stored data directly."""
+    with app.state.session_factory() as db_session:
+        yield db_session
+
+
+@pytest.fixture
+def repository(session):
+    """The fuel entry repository on the test database."""
+    return FuelEntryRepository(session)

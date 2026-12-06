@@ -7,19 +7,8 @@ aggregation, and response validation using pytest and TestClient.
 """
 
 import pytest
-from fastapi.testclient import TestClient
 
-
-# --- Fixture ---
-@pytest.fixture
-def client(isolated_db):
-    """
-    Provide a FastAPI TestClient backed by the temporary database
-    from the autouse `isolated_db` fixture (tests/conftest.py).
-    """
-    from app.server import app
-
-    return TestClient(app)
+# The `client` fixture (tests/conftest.py) is an app with its own temporary database.
 
 
 # --- Test Data ---

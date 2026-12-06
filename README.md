@@ -56,30 +56,44 @@ flowchart TB
     end
 
     subgraph app ["app/ (FastAPI)"]
-        server["server.py<br/>app, CORS, lifespan"]
-        routes["api.py<br/>routes"]
-        database["database.py<br/>SQL queries, aggregation"]
-        utils["utils.py<br/>stats, CSV"]
+        server["server.py<br/>create_app: wiring, errors"]
+        config["config.py<br/>Settings"]
+        routes["api.py<br/>HTTP routes"]
+        deps["dependencies.py<br/>session per request"]
+        services["services.py<br/>use cases, rules"]
+        repos["repositories.py<br/>queries"]
+        tables["tables.py<br/>ORM tables"]
         models["models.py<br/>Pydantic schemas"]
+        utils["utils.py<br/>stats, CSV"]
+        server --> config
         server --> routes
-        routes --> database
-        routes --> utils
-        database --> utils
+        routes --> deps
+        deps --> services
+        services --> repos
+        services --> utils
+        repos --> tables
         routes -.-> models
-        database -.-> models
+        services -.-> models
     end
 
     service -- "HTTP / JSON" --> routes
-    database --> sqlite[("SQLite")]
+    repos --> sqlite[("SQLite<br/>(via SQLAlchemy)")]
+    migrations["migrations/<br/>Alembic"] --> sqlite
 ```
 
 | Layer | Responsibility |
 |---|---|
-| `models.py` | Request/response schemas and validation (date format, positive litres, non-negative values) |
-| `database.py` | SQLite connection handling, CRUD, monthly/yearly aggregation in SQL |
+| `api.py` | HTTP routes: read the request, call one service method, return the response |
+| `dependencies.py` | Builds each request's database session, repository and service (dependency injection); commits or rolls back the request as one unit of work |
+| `services.py` | Use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
+| `repositories.py` | Every database query (add, get, list by date range, totals per month/year) |
+| `tables.py` | SQLAlchemy table definitions (what is stored) |
+| `models.py` | Pydantic request/response schemas and validation (what the API accepts and returns) |
 | `utils.py` | Per-entry and overall statistics, CSV conversion |
-| `api.py` | HTTP routes, error responses, logging |
-| `server.py` | App setup, CORS, database initialisation on startup |
+| `config.py` | Settings from `TANKIQ_*` environment variables |
+| `db.py` | Database engine, sessions and migrations on startup |
+| `server.py` | `create_app(settings)`: builds the app, CORS, rate limiting, error handlers |
+| `migrations/` | Alembic migrations: every schema change, in order |
 
 ---
 
@@ -120,13 +134,25 @@ npm run dev                      # http://localhost:5173
 
 The dev server forwards `/api/*` to the backend on port 8000, the same way Nginx does in Docker.
 
+### Database migrations
+
+Schema changes are versioned with [Alembic](https://alembic.sqlalchemy.org/) in `migrations/versions/`. The backend applies pending migrations on startup; to run them by hand or add one:
+
+```bash
+alembic upgrade head                            # apply all migrations
+alembic revision --autogenerate -m "add column" # draft a migration from app/tables.py, then review it
+```
+
+A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` changes without a matching migration.
+
 ### Configuration
 
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
-| `TANKIQ_DB_PATH` | backend | `data/fuel_log.db` | Location of the SQLite file |
-| `ALLOWED_ORIGINS` | backend | `*` | Comma-separated CORS origins; only needed if the UI is served from a different origin than the API |
+| `TANKIQ_DATABASE_URL` | backend | `sqlite:///<project>/data/fuel_log.db` | SQLAlchemy database URL |
+| `TANKIQ_ALLOWED_ORIGINS` | backend | `*` | Comma-separated CORS origins; only needed if the UI is served from a different origin than the API |
 | `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
+| `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |
 | `VITE_PROXY_TARGET` | Vite dev server | `http://localhost:8000` | Backend address the dev server forwards `/api` to |
 

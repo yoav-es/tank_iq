@@ -22,8 +22,10 @@ RUN pip install --no-cache-dir --upgrade setuptools \
     && pip install --no-cache-dir -r requirements.txt \
     && python -m pip uninstall -y pip
 
-# 6) Copy application source
+# 6) Copy application source and database migrations
 COPY app/ ./app/
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
 
 # 7) (Optional) Set environment for performance and predictable behavior
 ENV PYTHONDONTWRITEBYTECODE=1 \

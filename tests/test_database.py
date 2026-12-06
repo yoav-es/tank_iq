@@ -3,21 +3,20 @@ TankIQ Database Tests
 
 This module contains integration tests for database-backed FastAPI endpoints.
 It verifies CRUD operations, statistics aggregation, and multi-period summaries
-using a clean SQLite database file for isolation.
+using a clean SQLite database file for isolation, plus repository-level
+tests and a check that the migrations match the table definitions.
 """
 
-import sqlite3
+from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, inspect
 
-from app.database import delete_all_entries, init_db
-from app.server import app
+from app.db import create_db_engine, run_migrations
+from app.tables import Base, FuelEntry
 
-client = TestClient(app)
-
-# The temporary, per-test database comes from the autouse `isolated_db`
-# fixture in tests/conftest.py, so the real data/fuel_log.db is never touched.
+# Fixtures (tests/conftest.py): `client` is an app with its own temporary
+# database, `repository` and `session` work on that same database.
 
 # --- Test Data ---
 ENTRY_1 = {
@@ -52,7 +51,7 @@ ALL_ENTRIES = [ENTRY_1, ENTRY_2, ENTRY_3, ENTRY_4]
 
 
 # --- Tests ---
-def test_list_entries_empty():
+def test_list_entries_empty(client):
     """Verify that GET /entries returns empty list and zeroed stats when DB is empty."""
     response = client.get("/entries/")
     assert response.status_code == 200
@@ -73,7 +72,7 @@ def test_list_entries_empty():
         (ENTRY_4, 80.0, 15.0),
     ],
 )
-def test_create_entry_parametrized(entry, expected_cost, expected_kmpl):
+def test_create_entry_parametrized(client, entry, expected_cost, expected_kmpl):
     """Verify that POST /entries creates entries with correct calculated fields."""
     response = client.post("/entries/", json=entry)
     assert response.status_code == 201
@@ -91,7 +90,13 @@ def test_create_entry_parametrized(entry, expected_cost, expected_kmpl):
     ],
 )
 def test_stats_counts(
-    entries, expected_count, expected_liters, expected_distance, expected_cost, expected_kmpl
+    client,
+    entries,
+    expected_count,
+    expected_liters,
+    expected_distance,
+    expected_cost,
+    expected_kmpl,
 ):
     """Verify that GET /stats returns correct overall statistics for different sets of entries."""
     for e in entries:
@@ -106,7 +111,7 @@ def test_stats_counts(
     assert overall["average_km_per_liter"] == pytest.approx(expected_kmpl, rel=1e-2)
 
 
-def test_get_detailed_stats_empty():
+def test_get_detailed_stats_empty(client):
     """Verify that GET /stats returns zeroed stats when DB is empty."""
     response = client.get("/stats/")
     assert response.status_code == 200
@@ -118,7 +123,7 @@ def test_get_detailed_stats_empty():
     assert data["yearly_stats"] == []
 
 
-def test_get_detailed_stats_multi_period():
+def test_get_detailed_stats_multi_period(client):
     """Verify that GET /stats returns correct monthly and yearly aggregations."""
     for entry in ALL_ENTRIES:
         client.post("/entries/", json=entry)
@@ -139,56 +144,125 @@ def test_get_detailed_stats_multi_period():
     assert [y["period_label"] for y in yearly] == ["2023", "2024"]
 
 
-def test_delete_all_entries_removes_rows(isolated_db):
-    """Verify that delete_all_entries deletes all rows from the table."""
-    init_db()
-    conn = sqlite3.connect(isolated_db)
-    conn.execute(
-        "INSERT INTO fuel_entries (date, liters, price_per_liter, distance, notes) "
-        "VALUES (?, ?, ?, ?, ?)",
-        ("2024-11-01", 50.0, 1.5, 800.0, "Trip"),
+def _stored_entry(**overrides) -> FuelEntry:
+    values = {
+        "date": date(2024, 11, 1),
+        "liters": 50.0,
+        "price_per_liter": 1.5,
+        "distance": 800.0,
+        "notes": "Trip",
+    }
+    return FuelEntry(**{**values, **overrides})
+
+
+def test_delete_all_removes_rows(repository, session):
+    """delete_all removes every row and reports how many."""
+    repository.add_many([_stored_entry(), _stored_entry(date=date(2024, 11, 2))])
+    session.commit()
+
+    assert repository.delete_all() == 2
+    session.commit()
+    assert repository.list() == []
+
+
+def test_delete_all_on_empty_db(repository):
+    """delete_all works safely when the table is already empty."""
+    assert repository.delete_all() == 0
+    assert repository.list() == []
+
+
+def test_list_filters_by_inclusive_date_range_newest_first(repository):
+    """list() keeps both boundary dates and orders newest first."""
+    repository.add_many(
+        [
+            _stored_entry(date=date(2024, 10, 31)),
+            _stored_entry(date=date(2024, 11, 1)),
+            _stored_entry(date=date(2024, 11, 30)),
+            _stored_entry(date=date(2024, 12, 1)),
+        ]
     )
-    conn.commit()
-    conn.close()
-
-    assert delete_all_entries() is True
-
-    conn = sqlite3.connect(isolated_db)
-    count = conn.execute("SELECT COUNT(*) FROM fuel_entries").fetchone()[0]
-    conn.close()
-    assert count == 0
+    entries = repository.list(start_date=date(2024, 11, 1), end_date=date(2024, 11, 30))
+    assert [e.date for e in entries] == [date(2024, 11, 30), date(2024, 11, 1)]
 
 
-def test_delete_all_entries_on_empty_db(isolated_db):
-    """Verify that delete_all_entries works safely when DB is already empty."""
-    init_db()
-    assert delete_all_entries() is True
-    conn = sqlite3.connect(isolated_db)
-    count = conn.execute("SELECT COUNT(*) FROM fuel_entries").fetchone()[0]
-    conn.close()
-    assert count == 0
+def test_purge_endpoint_resets_api_stats(client):
+    """DELETE /entries/ empties the log and the statistics."""
+    client.post("/entries/", json=ENTRY_1)
+    assert client.get("/stats/").json()["overall_stats"]["entry_count"] == 1
+
+    assert client.delete("/entries/").status_code == 204
+    assert client.get("/stats/").json()["overall_stats"]["entry_count"] == 0
 
 
-def test_delete_all_entries_resets_api_stats():
-    """Verify that delete_all_entries resets API stats to zero."""
-    # Insert via API
-    client.post(
-        "/entries/",
-        json={
-            "date": "2024-11-01",
-            "liters": 50.0,
-            "price_per_liter": 1.5,
-            "distance": 800.0,
-            "notes": "Trip",
-        },
-    )
-    # Confirm stats non-zero
-    response = client.get("/stats/")
-    assert response.json()["overall_stats"]["entry_count"] == 1
+def test_missing_entry_returns_404(client):
+    """Reading, updating or deleting an unknown ID is a 404, not a 500."""
+    assert client.get("/entries/999").status_code == 404
+    assert client.put("/entries/999", json=ENTRY_1).status_code == 404
+    assert client.delete("/entries/999").status_code == 404
 
-    # Purge
-    assert delete_all_entries() is True
 
-    # Stats should reset
-    response = client.get("/stats/")
-    assert response.json()["overall_stats"]["entry_count"] == 0
+# --- Migrations ---
+
+
+def _schema(engine):
+    """Tables, columns, nullability and indexes, in a comparable form."""
+    inspector = inspect(engine)
+    return {
+        table: {
+            "columns": {
+                c["name"]: (type(c["type"]).__name__, c["nullable"])
+                for c in inspector.get_columns(table)
+            },
+            "indexes": sorted(
+                (i["name"], tuple(i["column_names"])) for i in inspector.get_indexes(table)
+            ),
+        }
+        for table in inspector.get_table_names()
+        if table != "alembic_version"
+    }
+
+
+def test_migrations_match_table_definitions(tmp_path):
+    """
+    Running every migration produces the same schema as app/tables.py.
+    Fails when a table is changed without adding a migration.
+    """
+    migrated_url = f"sqlite:///{(tmp_path / 'migrated.db').as_posix()}"
+    migrated = create_db_engine(migrated_url)
+    run_migrations(migrated, migrated_url)
+
+    declared = create_engine(f"sqlite:///{(tmp_path / 'declared.db').as_posix()}")
+    Base.metadata.create_all(declared)
+
+    assert _schema(migrated) == _schema(declared)
+
+
+@pytest.mark.parametrize("empty_version_table", [False, True])
+def test_pre_migration_database_is_adopted(tmp_path, empty_version_table):
+    """
+    A database created by the old init_db (no migration history) keeps its rows:
+    it is stamped as the baseline and only the newer migrations run.
+    Also when an alembic command already created an empty version table.
+    """
+    url = f"sqlite:///{(tmp_path / 'legacy.db').as_posix()}"
+    engine = create_db_engine(url)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE fuel_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL,"
+            " liters REAL NOT NULL, price_per_liter REAL NOT NULL, distance REAL NOT NULL,"
+            " notes TEXT)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO fuel_entries (date, liters, price_per_liter, distance)"
+            " VALUES ('2024-11-01', 50, 1.5, 800)"
+        )
+        if empty_version_table:
+            conn.exec_driver_sql("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+
+    run_migrations(engine, url)
+
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT COUNT(*) FROM fuel_entries").scalar() == 1
+        assert conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar() == "0002"
+    indexes = {i["name"] for i in inspect(engine).get_indexes("fuel_entries")}
+    assert "ix_fuel_entries_date" in indexes

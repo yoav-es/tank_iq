@@ -8,9 +8,10 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ### Added
 - `GET /health` endpoint for container health checks.
-- `TANKIQ_DB_PATH` environment variable to choose the database location.
-- `ALLOWED_ORIGINS` environment variable to restrict CORS in production.
-- Isolated test database: every test runs against its own temporary SQLite file (`tests/conftest.py`).
+- Settings read from `TANKIQ_*` environment variables in one validated object (`app/config.py`): `TANKIQ_DATABASE_URL` chooses the database, `TANKIQ_ALLOWED_ORIGINS` restricts CORS in production, `TANKIQ_AUTO_MIGRATE` controls migrations on startup.
+- Database migrations with Alembic (`migrations/`), applied on startup. A database created before migrations existed is adopted as is, with its data; the first new migration indexes entries by date.
+- Isolated test database: every test builds its own app on a temporary SQLite file (`tests/conftest.py`).
+- Tests that the migrations produce the same schema as the table definitions, and that a pre-migration database keeps its rows.
 - Regression test for exporting via `/entries/export` without a trailing slash.
 - Nginx reverse proxy: the UI calls the API through `/api` on the same origin; the Vite dev server mirrors this.
 - Page controls in the Log table (10 entries per page).
@@ -25,6 +26,9 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- Backend restructured into layers: SQLAlchemy tables (`tables.py`), a repository for all queries (`repositories.py`), a service layer for the use cases (`services.py`), dependency injection wiring them per request (`dependencies.py`) and an application factory (`create_app` in `server.py`). Raw `sqlite3` code is gone, so the database can be swapped by changing `TANKIQ_DATABASE_URL`.
+- Each request runs in one database transaction, committed before the response is sent and rolled back on error.
+- The export endpoint validates `start_date`/`end_date` as dates (invalid dates return `422`).
 - CSV export returns `204 No Content` when there is nothing to export.
 - Litres must now be greater than zero (previously zero was accepted).
 - Frontend image serves through `nginx-unprivileged` 1.31 on port 8080 (mapped to 80 on the host); 1.30 lagged behind 4 critical nginx fixes.

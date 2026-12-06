@@ -10,10 +10,9 @@ from the X-Forwarded-For header, which Uvicorn reads (--proxy-headers in
 backend.dockerfile); without that, every request would appear to come from
 nginx and all users would share one limit.
 
-Set TANKIQ_RATE_LIMIT=off to disable limits, e.g. for local load testing.
+Set TANKIQ_RATE_LIMIT=off to disable limits, e.g. for local load testing
+(read in app/config.py and applied by create_app in app/server.py).
 """
-
-import os
 
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -24,7 +23,4 @@ BULK_LIMIT = "5/minute"  # each call can carry up to MAX_BULK_ENTRIES rows
 EXPORT_LIMIT = "10/minute"  # builds the whole CSV file each time
 PURGE_LIMIT = "3/hour"  # rare and destructive
 
-limiter = Limiter(
-    key_func=get_remote_address,
-    enabled=os.environ.get("TANKIQ_RATE_LIMIT", "on").lower() not in {"off", "false", "0"},
-)
+limiter = Limiter(key_func=get_remote_address)
