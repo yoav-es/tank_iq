@@ -145,7 +145,16 @@ docker compose exec backup sh /scripts/backup.sh --once      # back up now
 docker compose exec backup sh /scripts/restore-check.sh      # prove the newest backup restores
 ```
 
-The restore check restores the newest backup into a scratch database, compares it with the live one (migration version, users, entries) and removes it; CI runs it on every push. Take a fresh backup first, since later changes show up as differences. To restore for real, stop the app and use `pg_restore --clean` against the `tankiq` database. (In Git Bash on Windows, prefix these commands with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/scripts/...` into a Windows path.)
+The restore check restores the newest backup into a scratch database, compares it with the live one (migration version, users, entries) and removes it; CI runs it on every push. Take a fresh backup first, since later changes show up as differences. To restore for real, stop the app and use `pg_restore --clean` against the `tankiq` database.
+
+**On Windows, in Git Bash:** Git Bash rewrites any argument that starts with `/` into a path inside its own install folder before Docker sees it, so `/scripts/backup.sh` reaches the container as `C:/Program Files/Git/scripts/backup.sh` and fails with `sh: can't open 'C:/Program Files/Git/scripts/backup.sh': No such file or directory`. Turn the rewriting off for the command:
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose exec backup sh /scripts/backup.sh --once
+MSYS_NO_PATHCONV=1 docker compose exec backup sh /scripts/restore-check.sh
+```
+
+or run `export MSYS_NO_PATHCONV=1` once per Git Bash window. PowerShell, Command Prompt, macOS and Linux need nothing extra.
 
 **Upgrading from an earlier version?** Earlier versions stored entries in the SQLite file `data/fuel_log.db`, which the Docker setup no longer uses. To carry them over: export them as CSV from the old version (or run the backend locally, which still reads that file, and export from there), then import the CSV in the new version.
 
