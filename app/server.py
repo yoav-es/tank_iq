@@ -16,9 +16,11 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 
 import app.api as api_module
 from app.database import init_db
+from app.rate_limit import limiter
 
 # Logging configuration
 logging.basicConfig(
@@ -76,6 +78,23 @@ app.add_middleware(
 
 # Include API router
 app.include_router(api_module.router)
+
+# Rate limiting (limits are set per route in api.py; see app/rate_limit.py)
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    """
+    Return 429 in the same {"detail": ...} shape as other API errors, with a
+    Retry-After header (the limit's window, in seconds) so clients know when to retry.
+    """
+    retry_after = exc.limit.limit.get_expiry()
+    return JSONResponse(
+        status_code=429,
+        content={"detail": f"Too many requests (limit: {exc.detail}). Please try again shortly."},
+        headers={"Retry-After": str(retry_after)},
+    )
 
 
 def _json_safe(value):

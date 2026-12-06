@@ -72,6 +72,15 @@ export interface DetailedStats {
 }
 
 /**
+ * Bulk import response (POST /entries/bulk).
+ * `skipped` lists rows that failed validation, by their position in the request.
+ */
+export interface BulkImportResult {
+  imported: number;
+  skipped: { index: number; error: string }[];
+}
+
+/**
  * List response model (GET /entries/).
  */
 export interface EntryListResponse {

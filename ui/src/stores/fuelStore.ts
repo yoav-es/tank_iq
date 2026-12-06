@@ -5,6 +5,7 @@ import {
   FuelEntryInput,
   OverallStats,
   DetailedStats,
+  BulkImportResult,
 } from '../types/FuelEntry';
 import * as apiService from '../services/api-service';
 
@@ -147,20 +148,23 @@ export const useFuelStore = defineStore('fuel', {
     },
 
     /**
-     * Bulk import entries sequentially.
-     * @returns Number of successfully imported entries
+     * Import many entries in one request, then refresh entries and stats.
+     * @returns How many rows were imported, and which were skipped and why
      */
-    async bulkImport(entriesToImport: FuelEntryInput[]): Promise<number> {
-      let importedCount = 0;
-      for (const entry of entriesToImport) {
-        try {
-          await this.addEntry(entry);
-          importedCount++;
-        } catch (err) {
-          console.error('Failed to import entry:', entry, err);
+    async bulkImport(entriesToImport: FuelEntryInput[]): Promise<BulkImportResult> {
+      try {
+        // One request for all rows, then one refresh (not one request per row,
+        // which would also run into the API's rate limits on larger files)
+        const result = await apiService.bulkImportEntries(entriesToImport);
+        if (result.skipped.length) {
+          console.warn('Rows skipped during import:', result.skipped);
         }
+        await this.fetchEntriesAndStats();
+        return result;
+      } catch (err: unknown) {
+        this.error = err instanceof Error ? err.message : 'Unknown error';
+        throw err;
       }
-      return importedCount;
     },
   },
 });

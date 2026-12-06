@@ -11,6 +11,7 @@ dependencies = [
     "fastapi>=0.121.1",
     "pydantic>=2.12.4",
     "uvicorn[standard]>=0.38.0",
+    "slowapi>=0.1.9",
 ]
 
 [project.optional-dependencies]
@@ -20,6 +21,10 @@ dev = ["pytest>=8.4", "httpx>=0.28"]
 # Ensures tests can import `app` without setting PYTHONPATH manually
 pythonpath = ["."]
 testpaths = ["tests"]
+filterwarnings = [
+    # slowapi uses asyncio.iscoroutinefunction, deprecated in Python 3.14 (not our code)
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:slowapi",
+]
 
 [tool.ruff]
 line-length = 100

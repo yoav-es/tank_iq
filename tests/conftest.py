@@ -8,6 +8,7 @@ database in data/ is never read, modified or deleted by the test suite.
 import pytest
 
 import app.database as database
+from app.rate_limit import limiter
 
 REAL_DATABASE_PATH = database.DATABASE_PATH
 
@@ -22,6 +23,8 @@ def isolated_db(tmp_path, monkeypatch):
     """
     db_path = tmp_path / "test_fuel_log.db"
     monkeypatch.setattr(database, "DATABASE_PATH", db_path)
+    # Rate-limit counters live in memory; start every test with a clean slate.
+    limiter.reset()
     database.init_db()
 
     # Safety net: fail loudly if anything still resolves to the real DB.

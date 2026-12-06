@@ -20,6 +20,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Dependabot weekly updates for Python, npm, Docker base images and GitHub Actions.
 - Frontend type-checking with `vue-tsc`; `npm run build` now fails on type errors.
 - Security headers from nginx: Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy and Permissions-Policy; the nginx version is no longer shown.
+- `POST /entries/bulk`: imports up to 1000 rows in one transaction; invalid rows are skipped and reported with the reason.
+- Rate limiting: nginx allows 10 requests/second per IP (bursts of 20); SlowAPI adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour). Over the limit returns `429` with `Retry-After`.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
@@ -46,6 +48,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - The dark mode button ignored the saved preference after a reload, so the first click did nothing visible.
 - Dates in compact ISO form such as `20241101` were accepted and stored, which broke monthly statistics and sorting.
 - A `NaN` or `Infinity` value crashed the API with a 500 error instead of returning a 422 validation error.
+- CSV import sent one request per row plus a full reload after each (about 216 requests for the 108-row sample); it now sends one request.
 - Validation errors showed as "[object Object]" or a generic message in the UI; the server's reason is now shown.
 - Chart text and grid colours were ignored, because Chart.js cannot read CSS variables; charts now also re-colour when switching dark mode.
 

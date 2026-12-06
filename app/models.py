@@ -204,3 +204,25 @@ class EntryList(BaseModel):
 
     entries: List[FuelEntryDB]
     overall_stats: OverallStats
+
+
+# --- 8. Bulk Import Models ---
+MAX_BULK_ENTRIES = 1000
+
+
+class BulkImportSkipped(BaseModel):
+    """
+    A row that was not imported, with its position in the request and the reason.
+    """
+
+    index: int
+    error: str
+
+
+class BulkImportResult(BaseModel):
+    """
+    Response for POST /entries/bulk: how many rows were imported, and which were skipped.
+    """
+
+    imported: int
+    skipped: List[BulkImportSkipped]

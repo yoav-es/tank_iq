@@ -189,3 +189,46 @@ def test_create_entry_with_nan_returns_422_not_500(client):
     body = '{"date": "2024-11-01", "liters": NaN, "price_per_liter": 1.5, "distance": 800.0}'
     response = client.post("/entries/", content=body, headers={"Content-Type": "application/json"})
     assert response.status_code == 422
+
+
+# --- Bulk import ---
+
+
+def test_bulk_import_inserts_valid_rows_and_reports_invalid_ones(client):
+    """Valid rows are imported together; invalid rows are skipped with their index and reason."""
+    bad_row = {**ENTRY_2, "liters": -5}
+    response = client.post("/entries/bulk", json=[ENTRY_1, bad_row, ENTRY_3])
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 2
+    assert len(body["skipped"]) == 1
+    assert body["skipped"][0]["index"] == 1
+    assert "greater than zero" in body["skipped"][0]["error"]
+    assert client.get("/entries/").json()["overall_stats"]["entry_count"] == 2
+
+
+def test_bulk_import_rejects_too_many_rows(client):
+    """More than MAX_BULK_ENTRIES rows in one request is rejected as a whole."""
+    from app.models import MAX_BULK_ENTRIES
+
+    response = client.post("/entries/bulk", json=[ENTRY_1] * (MAX_BULK_ENTRIES + 1))
+    assert response.status_code == 422
+
+
+# --- Rate limiting ---
+
+
+def test_purge_is_rate_limited(client):
+    """Delete-all is limited to 3 per hour; the 4th call gets 429 with a Retry-After header."""
+    for _ in range(3):
+        assert client.delete("/entries/").status_code == 204
+    response = client.delete("/entries/")
+    assert response.status_code == 429
+    assert "Too many requests" in response.json()["detail"]
+    assert int(response.headers["Retry-After"]) > 0
+
+
+def test_health_is_not_rate_limited(client):
+    """The health check is used by monitoring and is never limited."""
+    for _ in range(100):
+        assert client.get("/health").status_code == 200

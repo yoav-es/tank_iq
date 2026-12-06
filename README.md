@@ -126,6 +126,7 @@ The dev server forwards `/api/*` to the backend on port 8000, the same way Nginx
 |---|---|---|---|
 | `TANKIQ_DB_PATH` | backend | `data/fuel_log.db` | Location of the SQLite file |
 | `ALLOWED_ORIGINS` | backend | `*` | Comma-separated CORS origins; only needed if the UI is served from a different origin than the API |
+| `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |
 | `VITE_PROXY_TARGET` | Vite dev server | `http://localhost:8000` | Backend address the dev server forwards `/api` to |
 
@@ -144,6 +145,7 @@ Paths below are relative to the backend; through the app they are prefixed with 
 | `DELETE` | `/entries/{id}` | Delete an entry |
 | `DELETE` | `/entries/` | Delete all entries |
 | `GET` | `/entries/export/` | CSV export, optional `start_date` / `end_date` (YYYY-MM-DD) |
+| `POST` | `/entries/bulk` | Import up to 1000 entries; invalid rows are skipped and reported |
 | `GET` | `/stats/` | Overall, monthly and yearly statistics |
 | `GET` | `/health` | Health check |
 
@@ -152,6 +154,8 @@ Example entry:
 ```json
 { "date": "2025-11-28", "liters": 42.5, "price_per_liter": 7.2, "distance": 610, "notes": "Highway trip" }
 ```
+
+Rate limits: nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour). Over the limit, the API returns `429` with a `Retry-After` header.
 
 Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up, not the odometer), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
 

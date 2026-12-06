@@ -31,7 +31,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 EXPOSE 8000
 
 # 9) Default command: run FastAPI via Uvicorn
-CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# --proxy-headers / --forwarded-allow-ips: take the client IP from nginx's
+# X-Forwarded-For header, so rate limits apply per user rather than to nginx.
+# Trusting any sender is safe here only because port 8000 is not reachable from
+# other machines (bound to 127.0.0.1 in docker-compose.yml).
+CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
 
 # # Healthcheck for backend (requires a /health endpoint in FastAPI)
 # HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

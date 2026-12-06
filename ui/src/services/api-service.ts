@@ -3,6 +3,7 @@ import {
   FuelEntryDB,
   FuelEntryInput,
   EntryListResponse,
+  BulkImportResult,
   DetailedStats,
 } from '../types/FuelEntry';
 
@@ -56,6 +57,18 @@ export const createEntry = async (entry: FuelEntryInput): Promise<FuelEntryDB> =
     body: JSON.stringify(entry),
   });
   return handleJsonResponse<FuelEntryDB>(response);
+};
+
+/**
+ * Import many entries in one request. Invalid rows are skipped and reported.
+ */
+export const bulkImportEntries = async (entries: FuelEntryInput[]): Promise<BulkImportResult> => {
+  const response = await fetch(`${BASE_URL}/entries/bulk`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entries),
+  });
+  return handleJsonResponse<BulkImportResult>(response);
 };
 
 /**

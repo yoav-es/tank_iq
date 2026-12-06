@@ -8,19 +8,31 @@ It handles request validation, error responses, and logging.
 """
 
 import logging
-from typing import Optional
+from typing import Annotated, Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Body, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 
 from app import database
 from app.database import get_monthly_stats, get_yearly_stats
 from app.models import (
+    MAX_BULK_ENTRIES,
+    BulkImportResult,
+    BulkImportSkipped,
     DetailedStats,
     EntryList,
     FuelEntryCreate,
     FuelEntryDB,
     FuelEntryUpdate,
+)
+from app.rate_limit import (
+    BULK_LIMIT,
+    EXPORT_LIMIT,
+    PURGE_LIMIT,
+    READ_LIMIT,
+    WRITE_LIMIT,
+    limiter,
 )
 from app.utils import convert_entries_to_csv, get_overall_stats
 
@@ -30,7 +42,8 @@ router = APIRouter()
 
 
 @router.post("/entries/", response_model=FuelEntryDB, status_code=status.HTTP_201_CREATED)
-def create_fuel_entry(entry: FuelEntryCreate) -> FuelEntryDB:
+@limiter.limit(WRITE_LIMIT)
+def create_fuel_entry(request: Request, entry: FuelEntryCreate) -> FuelEntryDB:
     """
     Create a new fuel entry in the database.
 
@@ -54,10 +67,47 @@ def create_fuel_entry(entry: FuelEntryCreate) -> FuelEntryDB:
     return db_entry
 
 
+@router.post("/entries/bulk", response_model=BulkImportResult)
+@limiter.limit(BULK_LIMIT)
+def bulk_import_entries(
+    request: Request,
+    rows: Annotated[List[Dict[str, Any]], Body(max_length=MAX_BULK_ENTRIES)],
+) -> BulkImportResult:
+    """
+    Import many entries in one request (used by CSV import).
+
+    Each row is validated on its own: valid rows are inserted together in one
+    transaction, invalid rows are skipped and reported with their position and
+    reason, so one bad line in a CSV file does not block the rest.
+
+    Args:
+        rows (List[Dict[str, Any]]): Up to MAX_BULK_ENTRIES raw entry objects.
+
+    Returns:
+        BulkImportResult: Number imported and the rows that were skipped.
+    """
+    logger.info("Received bulk import request with %d rows.", len(rows))
+
+    valid: List[FuelEntryCreate] = []
+    skipped: List[BulkImportSkipped] = []
+    for index, row in enumerate(rows):
+        try:
+            valid.append(FuelEntryCreate.model_validate(row))
+        except ValidationError as exc:
+            reason = "; ".join(err["msg"].removeprefix("Value error, ") for err in exc.errors())
+            skipped.append(BulkImportSkipped(index=index, error=reason))
+
+    imported = database.insert_entries(valid)
+    logger.info("Bulk import finished: %d imported, %d skipped.", imported, len(skipped))
+    return BulkImportResult(imported=imported, skipped=skipped)
+
+
 # NOTE: entry routes use "{entry_id:int}" so "/entries/export" (no slash) is not
 # mistaken for an entry ID (422); it falls through and redirects to this route.
 @router.get("/entries/export/", tags=["Export"])
+@limiter.limit(EXPORT_LIMIT)
 def export_entries_csv(
+    request: Request,
     start_date: Optional[str] = Query(None, description="Start date (YYYY-MM-DD)"),
     end_date: Optional[str] = Query(None, description="End date (YYYY-MM-DD)"),
 ) -> StreamingResponse:
@@ -101,7 +151,8 @@ def export_entries_csv(
 
 
 @router.get("/entries/{entry_id:int}", response_model=FuelEntryDB)
-def read_fuel_entry(entry_id: int) -> FuelEntryDB:
+@limiter.limit(READ_LIMIT)
+def read_fuel_entry(request: Request, entry_id: int) -> FuelEntryDB:
     """
     Retrieve a single fuel entry by ID.
 
@@ -123,7 +174,8 @@ def read_fuel_entry(entry_id: int) -> FuelEntryDB:
 
 
 @router.get("/entries/", response_model=EntryList)
-def list_entries_and_stats() -> EntryList:
+@limiter.limit(READ_LIMIT)
+def list_entries_and_stats(request: Request) -> EntryList:
     """
     Retrieve all fuel entries and overall statistics.
 
@@ -162,7 +214,8 @@ def health_check() -> dict:
 
 
 @router.get("/stats/", response_model=DetailedStats, tags=["Statistics"])
-def get_detailed_stats() -> DetailedStats:
+@limiter.limit(READ_LIMIT)
+def get_detailed_stats(request: Request) -> DetailedStats:
     """
     Retrieve overall, monthly, and yearly statistics.
 
@@ -195,7 +248,8 @@ def get_detailed_stats() -> DetailedStats:
 
 
 @router.put("/entries/{entry_id:int}", response_model=FuelEntryDB)
-def update_fuel_entry(entry_id: int, entry: FuelEntryUpdate) -> FuelEntryDB:
+@limiter.limit(WRITE_LIMIT)
+def update_fuel_entry(request: Request, entry_id: int, entry: FuelEntryUpdate) -> FuelEntryDB:
     """
     Update an existing fuel entry by ID.
 
@@ -218,7 +272,8 @@ def update_fuel_entry(entry_id: int, entry: FuelEntryUpdate) -> FuelEntryDB:
 
 
 @router.delete("/entries/{entry_id:int}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_fuel_entry(entry_id: int) -> None:
+@limiter.limit(WRITE_LIMIT)
+def delete_fuel_entry(request: Request, entry_id: int) -> None:
     """
     Delete a fuel entry by ID.
 
@@ -240,7 +295,8 @@ def delete_fuel_entry(entry_id: int) -> None:
 
 
 @router.delete("/entries/", status_code=status.HTTP_204_NO_CONTENT, tags=["Maintenance"])
-def purge_all_entries() -> None:
+@limiter.limit(PURGE_LIMIT)
+def purge_all_entries(request: Request) -> None:
     """
     Delete ALL fuel entries and vacuum the database.
 

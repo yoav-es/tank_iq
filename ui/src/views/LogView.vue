@@ -288,11 +288,18 @@ async function onCsvUpload(event: Event): Promise<void> {
 
     try {
       const entriesToImport = parseCsvRows(rows);
-      const importedCount = await fuelStore.bulkImport(entriesToImport);
-      showFeedback(`Imported ${importedCount} entries successfully.`, 'success');
+      const { imported, skipped } = await fuelStore.bulkImport(entriesToImport);
+      if (skipped.length) {
+        showFeedback(
+          `Imported ${imported} entries; skipped ${skipped.length} invalid rows (first: ${skipped[0].error})`,
+          'error'
+        );
+      } else {
+        showFeedback(`Imported ${imported} entries successfully.`, 'success');
+      }
     } catch (err) {
       console.error('Failed to import CSV', err);
-      showFeedback('CSV import failed.', 'error');
+      showFeedback(err instanceof Error ? err.message : 'CSV import failed.', 'error');
     } finally {
       input.value = ''; // reset file input so same file can be re‑uploaded
     }

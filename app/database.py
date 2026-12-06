@@ -144,6 +144,30 @@ def insert_entry(entry: FuelEntryCreate) -> Optional[FuelEntryDB]:
         return _row_to_fuel_entry_db(row) if row else None
 
 
+def insert_entries(entries: List[FuelEntryCreate]) -> int:
+    """
+    Insert many fuel entries in a single transaction.
+
+    Args:
+        entries (List[FuelEntryCreate]): Validated entries to insert.
+
+    Returns:
+        int: Number of entries inserted.
+    """
+    if not entries:
+        return 0
+    with get_db() as conn:
+        conn.executemany(
+            """
+            INSERT INTO fuel_entries (date, liters, price_per_liter, distance, notes)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            [(e.date, e.liters, e.price_per_liter, e.distance, e.notes) for e in entries],
+        )
+        conn.commit()
+    return len(entries)
+
+
 def read_entry(entry_id: int) -> Optional[FuelEntryDB]:
     """
     Retrieve a single fuel entry by ID.
