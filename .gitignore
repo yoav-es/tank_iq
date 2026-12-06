@@ -41,3 +41,6 @@ node_modules/
 
 # Secrets for docker compose (template: .env.example)
 .env
+
+# Database backups (personal data; see scripts/backup.sh)
+backups/

@@ -97,7 +97,7 @@ jobs:
           exit 1
       - name: Demo smoke test
         run: |
-          # The demo-reset service seeds the demo account once the backend is
+          # The daily-jobs service seeds the demo account once the backend is
           # healthy; "Try the demo" must then sign in to an account with data
           api=http://localhost/api
           for i in $(seq 1 20); do  # 6 s apart: within the 10/minute demo limit
@@ -107,8 +107,14 @@ jobs:
             fi
             sleep 6
           done
-          docker compose logs demo-reset backend
+          docker compose logs daily-jobs backend
           exit 1
+      - name: Backup and restore test
+        run: |
+          # Take a backup of the data the smoke tests wrote, restore it into a
+          # scratch database and compare: proves the backups can be restored
+          docker compose exec -T backup sh /scripts/backup.sh --once
+          docker compose exec -T backup sh /scripts/restore-check.sh
       - name: Stop the stack
         if: always()
         run: docker compose down -v
