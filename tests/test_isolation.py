@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 
 from app.repositories import FuelEntryRepository
 from app.tables import FuelEntry, User
+from tests.conftest import TEST_PASSWORD
 
 A_ENTRY = {"date": "2024-11-01", "liters": 40.0, "price_per_liter": 1.5, "distance": 600.0}
 B_ENTRY = {"date": "2024-11-02", "liters": 20.0, "price_per_liter": 2.0, "distance": 250.0}
@@ -114,7 +115,9 @@ def test_cannot_delete_another_users_entry(client, client_b, a_entry_id):
 
 
 def test_delete_all_removes_only_own_entries(client, client_b, a_entry_id, b_entry_id):
-    assert client_b.delete("/entries/").status_code == 204
+    assert (
+        client_b.request("DELETE", "/entries/", json={"password": TEST_PASSWORD}).status_code == 204
+    )
     assert client_b.get("/entries/").json()["entries"] == []
     assert client.get(f"/entries/{a_entry_id}").status_code == 200
 

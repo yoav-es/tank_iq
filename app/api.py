@@ -16,7 +16,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Query, Request, Response, status
 
-from app.dependencies import EntryServiceDep
+from app.dependencies import AuthServiceDep, CurrentUser, EntryServiceDep
 from app.models import (
     MAX_BULK_ENTRIES,
     BulkImportResult,
@@ -25,6 +25,7 @@ from app.models import (
     FuelEntryCreate,
     FuelEntryDB,
     FuelEntryUpdate,
+    PasswordConfirmation,
 )
 from app.rate_limit import (
     BULK_LIMIT,
@@ -137,6 +138,13 @@ def delete_fuel_entry(request: Request, entry_id: int, service: EntryServiceDep)
 
 @router.delete("/entries/", status_code=status.HTTP_204_NO_CONTENT, tags=["Maintenance"])
 @limiter.limit(PURGE_LIMIT)
-def purge_all_entries(request: Request, service: EntryServiceDep) -> None:
-    """Delete ALL entries."""
+def purge_all_entries(
+    request: Request,
+    confirmation: PasswordConfirmation,
+    user: CurrentUser,
+    auth: AuthServiceDep,
+    service: EntryServiceDep,
+) -> None:
+    """Delete ALL of the user's entries; the password must be confirmed (403 if wrong)."""
+    auth.confirm_password(user, confirmation.password)
     service.delete_all()

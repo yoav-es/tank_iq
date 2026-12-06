@@ -88,7 +88,12 @@ def test_create_user_rejects_taken_username_or_email(auth, alice):
 def test_login_with_username_or_email_ignores_case(anon_client, alice, login):
     response = _login(anon_client, login=login)
     assert response.status_code == 200
-    assert response.json() == {"id": alice.id, "username": "alice", "email": "alice@example.com"}
+    assert response.json() == {
+        "id": alice.id,
+        "username": "alice",
+        "email": "alice@example.com",
+        "is_demo": False,
+    }
 
 
 def test_login_sets_httponly_samesite_cookie(anon_client, alice):

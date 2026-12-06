@@ -64,7 +64,19 @@ class NotAuthenticatedError(Exception):
 
 
 class AccountError(ValueError):
-    """An account cannot be created with the given values."""
+    """An account cannot be created or changed with the given values."""
+
+
+class PasswordConfirmationError(Exception):
+    """
+    The password typed to confirm a sensitive action (changing the password,
+    deleting the account or all entries) is wrong. Reported as 403, not 401:
+    the user is still signed in, only this action is refused.
+    """
+
+
+class DemoAccountError(Exception):
+    """The action is not available for the shared demo account."""
 
 
 @dataclass(frozen=True)
@@ -132,10 +144,7 @@ class AuthService:
             )
         if len(email) > MAX_EMAIL_LENGTH or not EMAIL_PATTERN.match(email):
             raise AccountError("Email address is not valid.")
-        if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
-            raise AccountError(
-                f"Password must be {MIN_PASSWORD_LENGTH}-{MAX_PASSWORD_LENGTH} characters."
-            )
+        _check_password_rules(password)
         if self.users.exists(username, email):
             raise AccountError("Username or email is already in use.")
 
@@ -169,6 +178,39 @@ class AuthService:
             user.password_hash = _hasher.hash(password)
         return user
 
+    def confirm_password(self, user: User, password: str) -> None:
+        """
+        Ask for the password again before a sensitive action, so a browser
+        left signed in cannot be used to wipe or take over the account.
+        Raises PasswordConfirmationError when it is wrong.
+        """
+        if len(password) > MAX_PASSWORD_LENGTH or not _verify(user.password_hash, password):
+            raise PasswordConfirmationError()
+
+    def change_password(
+        self, user: User, current_password: str, new_password: str, current_token: str
+    ) -> None:
+        """
+        Set a new password and sign out every other browser, which may have
+        been signed in by someone who knew the old password. The browser
+        making the change stays signed in.
+        """
+        if user.is_demo:
+            raise DemoAccountError()
+        self.confirm_password(user, current_password)
+        _check_password_rules(new_password)
+        user.password_hash = _hasher.hash(new_password)
+        ended = self.sessions.delete_for_user_except(user.id, hash_token(current_token))
+        logger.info("User %s changed password; %d other sessions ended.", user.id, ended)
+
+    def delete_account(self, user: User, password: str) -> None:
+        """Delete the account with all its entries and sessions."""
+        if user.is_demo:
+            raise DemoAccountError()
+        self.confirm_password(user, password)
+        self.users.delete(user)
+        logger.info("User %s deleted their account.", user.id)
+
     # --- Sessions ---
 
     def start_session(self, user: User) -> NewSession:
@@ -191,6 +233,11 @@ class AuthService:
         )
         logger.info("User %s signed in.", user.id)
         return NewSession(token=token, expires_at=expires_at)
+
+    def start_demo_session(self) -> Optional[NewSession]:
+        """Sign in to the demo account, if there is one (see app/seed.py)."""
+        demo = self.users.find_demo()
+        return self.start_session(demo) if demo is not None else None
 
     def resolve_session(self, token: Optional[str]) -> ActiveSession:
         """The signed-in user for a session token; raises NotAuthenticatedError."""
@@ -226,6 +273,13 @@ class AuthService:
         if auth_session is not None:
             self.sessions.delete(auth_session)
             logger.info("User %s signed out.", auth_session.user_id)
+
+
+def _check_password_rules(password: str) -> None:
+    if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+        raise AccountError(
+            f"Password must be {MIN_PASSWORD_LENGTH}-{MAX_PASSWORD_LENGTH} characters."
+        )
 
 
 def _verify(password_hash: str, password: str) -> bool:

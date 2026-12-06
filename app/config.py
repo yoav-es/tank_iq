@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     # whose proxy forwards requests from another port.
     trusted_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Offer "Try the demo" on the sign-in page: signs visitors in to the demo
+    # account created by `python -m app.seed`, without a password. Off by
+    # default, so a private installation never has a shared account.
+    demo_login: bool = False
+
     @property
     def cors_origins(self) -> List[str]:
         """The allowed CORS origins as a list (empty: no cross-origin access)."""

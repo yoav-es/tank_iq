@@ -6,7 +6,7 @@ Sign in, sign out, and "who am I". There is no sign-up route: accounts are
 created with `python -m app.cli create-user`.
 """
 
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.dependencies import (
     SESSION_COOKIE,
@@ -16,8 +16,8 @@ from app.dependencies import (
     clear_session_cookie,
     set_session_cookie,
 )
-from app.models import LoginRequest, UserOut
-from app.rate_limit import LOGIN_LIMIT, limiter
+from app.models import DemoAvailability, LoginRequest, UserOut
+from app.rate_limit import DEMO_LIMIT, LOGIN_LIMIT, limiter
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -41,6 +41,31 @@ def login(
     new_session = auth.start_session(user)
     set_session_cookie(response, new_session.token, new_session.expires_at, settings)
     return UserOut.model_validate(user)
+
+
+@router.get("/demo", response_model=DemoAvailability)
+def demo_availability(settings: SettingsDep) -> DemoAvailability:
+    """Whether the sign-in page offers "Try the demo"."""
+    return DemoAvailability(available=settings.demo_login)
+
+
+@router.post("/demo", response_model=UserOut)
+@limiter.limit(DEMO_LIMIT)
+def demo_login(
+    request: Request, response: Response, auth: AuthServiceDep, settings: SettingsDep
+) -> UserOut:
+    """
+    Sign in to the shared demo account without a password. Only when
+    TANKIQ_DEMO_LOGIN is on and the demo account exists (python -m app.seed).
+    """
+    if not settings.demo_login:
+        raise HTTPException(status_code=404, detail="The demo is not available.")
+    auth.end_session(request.cookies.get(SESSION_COOKIE))
+    new_session = auth.start_demo_session()
+    if new_session is None:
+        raise HTTPException(status_code=404, detail="The demo is not available.")
+    set_session_cookie(response, new_session.token, new_session.expires_at, settings)
+    return UserOut.model_validate(auth.resolve_session(new_session.token).user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

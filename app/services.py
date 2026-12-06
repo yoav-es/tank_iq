@@ -159,6 +159,10 @@ class EntryService:
 
     # --- Reading and statistics ---
 
+    def list_all(self) -> List[FuelEntryDB]:
+        """All of the user's entries, newest first (for the data export)."""
+        return [_to_api(entry) for entry in self.repository.list()]
+
     def list_with_stats(self) -> EntryList:
         entries = self.repository.list()
         return EntryList(

@@ -1,0 +1,243 @@
+"""
+Tests for the user's own account: data export, password change, account
+deletion, the password check on delete-all, the demo sign-in and the seed script.
+"""
+
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from app.config import Settings
+from app.seed import DEMO_USERNAME, create_dev_accounts, demo_entries, reset_demo
+from app.tables import AuthSession, FuelEntry, User
+from tests.conftest import TEST_PASSWORD
+
+ENTRY = {"date": "2024-03-01", "liters": 40.0, "price_per_liter": 7.1, "distance": 640.0}
+NEW_PASSWORD = "a brand new password"
+
+
+@pytest.fixture
+def settings(database_url):
+    """As in conftest, with the demo sign-in switched on."""
+    return Settings(database_url=database_url, auto_migrate=False, demo_login=True)
+
+
+@pytest.fixture
+def demo_user(app):
+    """The demo account with its seeded data (as `python -m app.seed` creates it)."""
+    with app.state.session_factory.begin() as db_session:
+        return reset_demo(db_session, today=date(2026, 1, 31))
+
+
+def _count(session, model, **filters) -> int:
+    query = select(func.count()).select_from(model).filter_by(**filters)
+    return session.scalar(query)
+
+
+# --- Export ---
+
+
+def test_export_contains_the_account_and_all_entries(client, user):
+    client.post("/entries/", json=ENTRY)
+    client.post("/entries/", json={**ENTRY, "date": "2024-03-09", "notes": "Highway"})
+
+    response = client.get("/account/export")
+
+    assert response.status_code == 200
+    assert "attachment" in response.headers["content-disposition"]
+    assert "tankiq-export-dummy1-" in response.headers["content-disposition"]
+    data = response.json()
+    assert data["account"]["username"] == "dummy1"
+    assert data["account"]["email"] == "dummy1@example.com"
+    assert data["account"]["created_at"].endswith(("Z", "+00:00"))
+    assert [entry["date"] for entry in data["entries"]] == ["2024-03-09", "2024-03-01"]
+    assert data["entries"][0]["notes"] == "Highway"
+    assert "password" not in response.text
+
+
+def test_export_contains_only_own_entries(client, make_user, sign_in, app):
+    client.post("/entries/", json=ENTRY)
+    with TestClient(app) as other:
+        sign_in(other, make_user("dummy2"))
+        assert other.get("/account/export").json()["entries"] == []
+
+
+def test_export_requires_sign_in(anon_client):
+    assert anon_client.get("/account/export").status_code == 401
+
+
+# --- Change password ---
+
+
+def _change(client, current=TEST_PASSWORD, new=NEW_PASSWORD):
+    return client.post("/account/password", json={"current_password": current, "new_password": new})
+
+
+def test_change_password(client, anon_client):
+    assert _change(client).status_code == 204
+
+    old = anon_client.post("/auth/login", json={"login": "dummy1", "password": TEST_PASSWORD})
+    new = anon_client.post("/auth/login", json={"login": "dummy1", "password": NEW_PASSWORD})
+    assert old.status_code == 401
+    assert new.status_code == 200
+
+
+def test_change_password_signs_out_other_browsers_only(client, user, app, sign_in):
+    with TestClient(app) as other_browser:
+        sign_in(other_browser, user)
+        assert other_browser.get("/auth/me").status_code == 200
+
+        assert _change(client).status_code == 204
+
+        assert other_browser.get("/auth/me").status_code == 401
+        assert client.get("/auth/me").status_code == 200
+
+
+def test_change_password_needs_the_current_password(client):
+    response = _change(client, current="not my password")
+    assert response.status_code == 403
+    assert response.json()["detail"] == "The password is incorrect."
+    # Still signed in: a mistyped password must not sign the user out
+    assert client.get("/auth/me").status_code == 200
+
+
+def test_change_password_checks_the_new_password(client):
+    response = _change(client, new="short")
+    assert response.status_code == 422
+    assert "12-128 characters" in response.json()["detail"]
+
+
+# --- Delete account ---
+
+
+def test_delete_account_removes_the_user_entries_and_sessions(client, user, session):
+    client.post("/entries/", json=ENTRY)
+
+    response = client.request("DELETE", "/account", json={"password": TEST_PASSWORD})
+
+    assert response.status_code == 204
+    assert 'tankiq_session=""' in response.headers["set-cookie"]
+    assert session.get(User, user.id) is None
+    assert _count(session, FuelEntry, user_id=user.id) == 0
+    assert _count(session, AuthSession, user_id=user.id) == 0
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_delete_account_needs_the_password(client, user, session):
+    response = client.request("DELETE", "/account", json={"password": "wrong password!"})
+    assert response.status_code == 403
+    assert session.get(User, user.id) is not None
+
+
+def test_delete_account_leaves_other_users_alone(client, make_user, session):
+    other = make_user("dummy2")
+    client.request("DELETE", "/account", json={"password": TEST_PASSWORD})
+    assert session.get(User, other.id) is not None
+
+
+# --- Delete all entries ---
+
+
+def test_delete_all_needs_the_password(client, session, user):
+    client.post("/entries/", json=ENTRY)
+
+    wrong = client.request("DELETE", "/entries/", json={"password": "wrong password!"})
+    missing = client.delete("/entries/")
+
+    assert wrong.status_code == 403
+    assert missing.status_code == 422
+    assert _count(session, FuelEntry, user_id=user.id) == 1
+
+
+# --- Demo sign-in ---
+
+
+def test_demo_availability_follows_the_setting(anon_client, app):
+    assert anon_client.get("/auth/demo").json() == {"available": True}
+    app.state.settings.demo_login = False
+    assert anon_client.get("/auth/demo").json() == {"available": False}
+
+
+def test_demo_login_signs_in_to_the_demo_account(anon_client, demo_user):
+    response = anon_client.post("/auth/demo")
+
+    assert response.status_code == 200
+    assert response.json()["username"] == DEMO_USERNAME
+    assert response.json()["is_demo"] is True
+    assert len(anon_client.get("/entries/").json()["entries"]) > 100
+
+
+def test_demo_login_is_off_unless_enabled(anon_client, app, demo_user):
+    app.state.settings.demo_login = False
+    assert anon_client.post("/auth/demo").status_code == 404
+
+
+def test_demo_login_without_a_demo_account(anon_client):
+    assert anon_client.post("/auth/demo").status_code == 404
+
+
+def test_demo_account_cannot_change_password_or_be_deleted(anon_client, demo_user, session):
+    anon_client.post("/auth/demo")
+
+    change = _change(anon_client, current="anything at all")
+    delete = anon_client.request("DELETE", "/account", json={"password": "anything at all"})
+
+    assert change.status_code == 403
+    assert change.json()["detail"] == "This is not available for the demo account."
+    assert delete.status_code == 403
+    assert session.get(User, demo_user.id) is not None
+
+
+def test_demo_password_is_not_known(anon_client, demo_user):
+    """The demo is only reachable through /auth/demo, never with a password."""
+    for guess in ("demo", "demo password", "password123456"):
+        response = anon_client.post("/auth/login", json={"login": "demo", "password": guess})
+        assert response.status_code == 401
+
+
+# --- Seed script ---
+
+
+def test_demo_data_is_valid_and_spans_three_years():
+    rows = demo_entries(date(2026, 1, 31))
+    dates = [date.fromisoformat(row["date"]) for row in rows]
+
+    assert dates == sorted(dates)
+    assert dates[-1] == date(2026, 1, 31)
+    assert (dates[-1] - dates[0]).days > 365 * 3 - 14
+    assert all(32 <= row["liters"] <= 48 for row in rows)
+    assert all(5.8 <= row["price_per_liter"] <= 8.2 for row in rows)
+    assert demo_entries(date(2026, 1, 31)) == rows  # the same every time
+
+
+def test_reset_demo_restores_the_data(app, demo_user, anon_client, session):
+    anon_client.post("/auth/demo")
+    original = len(anon_client.get("/entries/").json()["entries"])
+    anon_client.request("DELETE", "/entries/", json={"password": "visitors cannot know"})
+    anon_client.post("/entries/", json=ENTRY)
+
+    with app.state.session_factory.begin() as db_session:
+        again = reset_demo(db_session, today=date(2026, 1, 31))
+
+    assert again.id == demo_user.id  # no second demo account
+    assert _count(session, User, is_demo=True) == 1
+    assert len(anon_client.get("/entries/").json()["entries"]) == original
+
+
+def test_reset_demo_does_not_touch_other_users(app, client, user, session):
+    client.post("/entries/", json=ENTRY)
+    with app.state.session_factory.begin() as db_session:
+        reset_demo(db_session)
+    assert _count(session, FuelEntry, user_id=user.id) == 1
+
+
+def test_dev_accounts_are_created_once(app, session, capsys):
+    with app.state.session_factory.begin() as db_session:
+        create_dev_accounts(db_session)
+    with app.state.session_factory.begin() as db_session:
+        create_dev_accounts(db_session)
+
+    assert _count(session, User) == 2
+    assert "already exists" in capsys.readouterr().out

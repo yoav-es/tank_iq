@@ -8,7 +8,7 @@ schemas across API endpoints and enforces data integrity.
 """
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -248,3 +248,41 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: str
+    is_demo: bool
+
+
+class PasswordConfirmation(BaseModel):
+    """The current password, asked again before a sensitive action."""
+
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class PasswordChange(BaseModel):
+    """Request body for POST /account/password."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=1, max_length=1024)
+
+
+class DemoAvailability(BaseModel):
+    """Whether the "Try the demo" sign-in is offered."""
+
+    available: bool
+
+
+class AccountInfo(BaseModel):
+    """The account part of a data export."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    username: str
+    email: str
+    created_at: datetime
+
+
+class AccountExport(BaseModel):
+    """Everything stored about a user, as downloaded from /account/export."""
+
+    exported_at: datetime
+    account: AccountInfo
+    entries: List[FuelEntryDB]

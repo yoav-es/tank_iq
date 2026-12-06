@@ -8,6 +8,8 @@ aggregation, and response validation using pytest and TestClient.
 
 import pytest
 
+from tests.conftest import TEST_PASSWORD
+
 # The `client` fixture (tests/conftest.py) is an app with its own temporary database.
 
 
@@ -210,8 +212,11 @@ def test_bulk_import_rejects_too_many_rows(client):
 def test_purge_is_rate_limited(client):
     """Delete-all is limited to 3 per hour; the 4th call gets 429 with a Retry-After header."""
     for _ in range(3):
-        assert client.delete("/entries/").status_code == 204
-    response = client.delete("/entries/")
+        assert (
+            client.request("DELETE", "/entries/", json={"password": TEST_PASSWORD}).status_code
+            == 204
+        )
+    response = client.request("DELETE", "/entries/", json={"password": TEST_PASSWORD})
     assert response.status_code == 429
     assert "Too many requests" in response.json()["detail"]
     assert int(response.headers["Retry-After"]) > 0

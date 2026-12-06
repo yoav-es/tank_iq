@@ -155,6 +155,15 @@ class UserRepository:
         query = select(User).where(or_(User.username == login, User.email == login))
         return self.session.scalars(query).first()
 
+    def find_demo(self) -> Optional[User]:
+        """The demo account, if there is one."""
+        return self.session.scalars(select(User).where(User.is_demo.is_(True))).first()
+
+    def delete(self, user: User) -> None:
+        """Delete an account; the database deletes its entries and sessions with it."""
+        self.session.delete(user)
+        self.session.flush()
+
     def exists(self, username: str, email: str) -> bool:
         """Whether the username or the email is already taken."""
         query = select(User.id).where(or_(User.username == username, User.email == email))
@@ -183,6 +192,15 @@ class SessionRepository:
     def delete_for_user(self, user_id: int) -> int:
         """Sign a user out everywhere; returns how many sessions were removed."""
         result = self.session.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
+        return result.rowcount
+
+    def delete_for_user_except(self, user_id: int, keep_token_hash: str) -> int:
+        """Sign a user out everywhere except one session; returns how many were removed."""
+        result = self.session.execute(
+            delete(AuthSession).where(
+                AuthSession.user_id == user_id, AuthSession.token_hash != keep_token_hash
+            )
+        )
         return result.rowcount
 
     def delete_expired(self, now: datetime) -> int:

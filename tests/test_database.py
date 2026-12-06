@@ -17,6 +17,7 @@ from alembic.script import ScriptDirectory
 
 from app.db import _alembic_config, create_db_engine, run_migrations
 from app.tables import Base, FuelEntry
+from tests.conftest import TEST_PASSWORD
 
 # Fixtures (tests/conftest.py): `client` is an app with its own temporary
 # database, `repository` and `session` work on that same database.
@@ -193,7 +194,9 @@ def test_purge_endpoint_resets_api_stats(client):
     client.post("/entries/", json=ENTRY_1)
     assert client.get("/stats/").json()["overall_stats"]["entry_count"] == 1
 
-    assert client.delete("/entries/").status_code == 204
+    assert (
+        client.request("DELETE", "/entries/", json={"password": TEST_PASSWORD}).status_code == 204
+    )
     assert client.get("/stats/").json()["overall_stats"]["entry_count"] == 0
 
 

@@ -22,8 +22,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
+from app.account_api import router as account_router
 from app.api import router
-from app.auth import InvalidCredentialsError, NotAuthenticatedError
+from app.auth import (
+    AccountError,
+    DemoAccountError,
+    InvalidCredentialsError,
+    NotAuthenticatedError,
+    PasswordConfirmationError,
+)
 from app.auth_api import router as auth_router
 from app.config import Settings, get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
@@ -78,6 +85,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(auth_router)
+    app.include_router(account_router)
 
     # Rate limiting (limits are set per route in api.py; see app/rate_limit.py).
     # The limiter is shared by the route decorators, so it is configured here.
@@ -146,6 +154,21 @@ def _add_exception_handlers(app: FastAPI) -> None:
         # One message for unknown user and wrong password, so it does not
         # reveal which accounts exist
         return JSONResponse(status_code=401, content={"detail": "Invalid username or password."})
+
+    @app.exception_handler(PasswordConfirmationError)
+    async def password_confirmation_handler(request: Request, exc: PasswordConfirmationError):
+        # 403, not 401: the user stays signed in, only this action is refused
+        return JSONResponse(status_code=403, content={"detail": "The password is incorrect."})
+
+    @app.exception_handler(DemoAccountError)
+    async def demo_account_handler(request: Request, exc: DemoAccountError):
+        return JSONResponse(
+            status_code=403, content={"detail": "This is not available for the demo account."}
+        )
+
+    @app.exception_handler(AccountError)
+    async def account_error_handler(request: Request, exc: AccountError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     @app.exception_handler(NotAuthenticatedError)
     async def not_authenticated_handler(request: Request, exc: NotAuthenticatedError):
