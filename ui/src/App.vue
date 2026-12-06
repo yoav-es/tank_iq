@@ -163,7 +163,9 @@ const navItems = [
   background-color: var(--color-surface);
 }
 
-.sidebar__link--active {
+/* :hover too, or hovering the current page's link would replace its highlight */
+.sidebar__link--active,
+.sidebar__link--active:hover {
   background-color: var(--color-secondary);
   color: var(--color-text-strong); /* fixed: use defined token */
   font-weight: 600;
