@@ -7,6 +7,9 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Account page: download all your data as JSON (`GET /account/export`), change your password (`POST /account/password`; signs out your other browsers), delete all entries or your account (`DELETE /account`). Deleting asks for the password again; a wrong one returns `403`.
+- "Try the demo" on the sign-in page: a shared demo account with about three years of generated sample data, behind `TANKIQ_DEMO_LOGIN` (off by default, on in Docker Compose). The demo account has a random password nobody knows and cannot change its password or be deleted.
+- `python -m app.seed` creates the demo account and resets its data (`--dev-accounts` adds empty `dummy1` and `dummy2`). The `demo-reset` Compose service runs it once a day, and a backend health check makes it wait until migrations are done. CI checks the demo sign-in.
 - Sign-in page, and the UI only shows pages to a signed-in user. Signing in returns to the page that was asked for (only pages inside the app, so links cannot redirect elsewhere). When the session ends, the next request leads back to sign-in with a notice. The sidebar shows the user and a sign-out button; signing out also clears the user's data from the page.
 - Frontend linting with ESLint (Vue rules and type-aware TypeScript rules) and formatting with Prettier; both run in CI. Fixed what they found: unused code, unchecked `any` casts and expressions used as statements.
 - Each entry belongs to a user: all entry and statistics routes require sign-in and work only on the signed-in user's entries (another user's entry returns `404`). Entries are deleted with their account. Existing entries are given to the first account (or, when there is none, to an `unclaimed` owner that cannot sign in).
@@ -35,6 +38,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- `DELETE /entries/` (delete all entries) needs the password in the request body, and the button moved from the Log page to the Account page.
 - Frontend dependencies: Vite 8 (production builds about 4 times faster), vue-router 5, Pinia 4, Chart.js 4.6. The build no longer needs esbuild.
 - The CI smoke test creates an account with the CLI, checks that entries are closed without signing in, then signs in, writes and reads an entry.
 - CORS is off unless `TANKIQ_ALLOWED_ORIGINS` is set. Before, every origin was allowed with credentials, which Starlette answers by trusting whichever site is asking; with sign-in cookies that would have let other websites read users' data.

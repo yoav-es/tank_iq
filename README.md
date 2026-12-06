@@ -15,6 +15,8 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 - **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
 - **Dark mode**, persisted between visits.
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
+- **Account page** – download all your data as JSON, change your password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
+- **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
 ---
@@ -50,7 +52,7 @@ The browser only talks to Nginx: it serves the built Vue app and forwards `/api/
 ```mermaid
 flowchart TB
     subgraph ui ["ui/src (Vue 3)"]
-        views["views/<br/>Login · Dashboard · Stats · Log"]
+        views["views/<br/>Login · Dashboard · Stats · Log · Account"]
         router["router/<br/>sign-in guard"]
         composables["composables/<br/>useChart · useStats · useEntries · useFeedback"]
         stores["stores/<br/>authStore · fuelStore · layoutStore"]
@@ -64,7 +66,7 @@ flowchart TB
     subgraph app ["app/ (FastAPI)"]
         server["server.py<br/>create_app: wiring, errors"]
         config["config.py<br/>Settings"]
-        routes["api.py · auth_api.py<br/>HTTP routes"]
+        routes["api.py · auth_api.py · account_api.py<br/>HTTP routes"]
         deps["dependencies.py<br/>session per request"]
         services["services.py · auth.py<br/>use cases, rules"]
         repos["repositories.py<br/>queries"]
@@ -89,10 +91,10 @@ flowchart TB
 
 | Layer | Responsibility |
 |---|---|
-| `api.py`, `auth_api.py` | HTTP routes (entries; sign-in, sign-out, current user): read the request, call one service method, return the response |
+| `api.py`, `auth_api.py`, `account_api.py` | HTTP routes (entries; sign-in, sign-out, demo sign-in, current user; data export, password change, account deletion): read the request, call one service method, return the response |
 | `dependencies.py` | Builds each request's database session, repositories, services and signed-in user (dependency injection); commits or rolls back the request as one unit of work; the session cookie |
 | `services.py` | Entry use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
-| `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry |
+| `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry, password change, account deletion |
 | `repositories.py` | Every database query: entries (add, get, list by date range, totals per month/year), users, sessions. The entry repository is scoped to the signed-in user: it filters every query by owner |
 | `tables.py` | SQLAlchemy table definitions (what is stored) |
 | `models.py` | Pydantic request/response schemas and validation (what the API accepts and returns) |
@@ -101,6 +103,7 @@ flowchart TB
 | `db.py` | Database engine, sessions and migrations on startup |
 | `server.py` | `create_app(settings)`: builds the app, cross-site request check, rate limiting, error handlers |
 | `cli.py` | Command line: create accounts |
+| `seed.py` | Creates the demo account and resets its data; optional development accounts |
 | `migrations/` | Alembic migrations: every schema change, in order |
 
 ---
@@ -127,7 +130,9 @@ Create an account (asks for a password of at least 12 characters):
 docker compose exec backend python -m app.cli create-user --username alice --email alice@example.com
 ```
 
-To try it with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
+Or press **Try the demo** on the sign-in page: the `demo-reset` service creates a shared demo account with about three years of sample data and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
+
+To fill your own account with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
 
 **Upgrading from an earlier version?** Earlier versions stored entries in the SQLite file `data/fuel_log.db`, which the Docker setup no longer uses. To carry them over: export them as CSV from the old version (or run the backend locally, which still reads that file, and export from there), then import the CSV in the new version.
 
@@ -177,6 +182,7 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 | `TANKIQ_TRUSTED_ORIGINS` | backend | Vite dev server (`http://localhost:5173`) | Origins besides the app's own that may send changes (POST/PUT/DELETE) |
 | `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
+| `TANKIQ_DEMO_LOGIN` | backend | `off` (`on` in Docker Compose) | Offer "Try the demo" on the sign-in page (needs the demo account from `python -m app.seed`) |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |
 | `VITE_PROXY_TARGET` | Vite dev server | `http://localhost:8000` | Backend address the dev server forwards `/api` to |
 
@@ -195,7 +201,7 @@ All `/entries` and `/stats` routes require a signed-in user (otherwise `401`) an
 | `GET` | `/entries/{id}` | Get one entry |
 | `PUT` | `/entries/{id}` | Update an entry |
 | `DELETE` | `/entries/{id}` | Delete an entry |
-| `DELETE` | `/entries/` | Delete all of the user's entries |
+| `DELETE` | `/entries/` | Delete all of the user's entries; body `{"password": ...}` (`403` if wrong) |
 | `GET` | `/entries/export/` | CSV export, optional `start_date` / `end_date` (YYYY-MM-DD) |
 | `POST` | `/entries/bulk` | Import up to 1000 entries; invalid rows are skipped and reported |
 | `GET` | `/stats/` | Overall, monthly and yearly statistics |
@@ -203,6 +209,11 @@ All `/entries` and `/stats` routes require a signed-in user (otherwise `401`) an
 | `POST` | `/auth/login` | Sign in with `{"login": username or email, "password": ...}`; sets the session cookie |
 | `POST` | `/auth/logout` | Sign out (ends the session on the server) |
 | `GET` | `/auth/me` | The signed-in user, or `401` |
+| `GET` | `/auth/demo` | `{"available": true}` when the demo sign-in is on |
+| `POST` | `/auth/demo` | Sign in to the demo account (`404` when the demo is off) |
+| `GET` | `/account/export` | Everything stored about the user (account details and all entries) as a JSON download |
+| `POST` | `/account/password` | Change the password: `{"current_password": ..., "new_password": ...}`; signs out the user's other sessions |
+| `DELETE` | `/account` | Delete the account and all its entries; body `{"password": ...}` |
 
 Example entry:
 
@@ -219,6 +230,7 @@ Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (si
 - Passwords are stored as **Argon2id** hashes (OWASP's recommended algorithm); at least 12 characters.
 - The session token is 256 random bits in an **HttpOnly**, **SameSite=Lax** cookie (Secure when `TANKIQ_COOKIE_SECURE` is on). The database stores only its SHA-256 hash, so a copy of the database cannot be used to sign in.
 - Signing out deletes the session on the server, so the token stops working at once. Sessions expire after 7 days without use.
+- Changing the password signs out every other browser. Deleting all entries or the account asks for the password again, so a browser left signed in cannot be used to wipe the account; a wrong password returns `403` and keeps the user signed in.
 - Unknown user and wrong password get the same answer in the same time, so the API does not reveal which accounts exist.
 - Changes (POST/PUT/DELETE) from other websites are rejected by an Origin check (CSRF protection), and no other website may read API responses (no CORS).
 
