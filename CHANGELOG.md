@@ -19,6 +19,8 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - GitHub Actions CI: Ruff lint and format checks, pytest, frontend type-check and build, `npm audit`, a Docker smoke test through nginx, and Trivy image scans.
 - Dependabot weekly updates for Python, npm, Docker base images and GitHub Actions.
 - Frontend type-checking with `vue-tsc`; `npm run build` now fails on type errors.
+- Security headers from nginx: Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy and Permissions-Policy; the nginx version is no longer shown.
+- Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
 - CSV export returns `204 No Content` when there is nothing to export.
@@ -42,6 +44,9 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Efficiency insights were reversed: a higher km/L was reported as higher fuel consumption.
 - The Log table only ever showed the first 5 entries, with no way to reach the rest.
 - The dark mode button ignored the saved preference after a reload, so the first click did nothing visible.
+- Dates in compact ISO form such as `20241101` were accepted and stored, which broke monthly statistics and sorting.
+- A `NaN` or `Infinity` value crashed the API with a 500 error instead of returning a 422 validation error.
+- Validation errors showed as "[object Object]" or a generic message in the UI; the server's reason is now shown.
 - Chart text and grid colours were ignored, because Chart.js cannot read CSS variables; charts now also re-colour when switching dark mode.
 
 ### Removed

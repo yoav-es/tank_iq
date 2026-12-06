@@ -15,16 +15,33 @@ import {
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 /**
+ * Turn a FastAPI error `detail` into a readable message.
+ * - HTTP errors carry a string.
+ * - Validation errors (422) carry a list like
+ *   [{ loc: ['body', 'liters'], msg: 'Value error, Liters cannot exceed 200.' }].
+ */
+export const errorMessage = (detail: unknown, fallback: string): string => {
+  if (typeof detail === 'string' && detail) return detail;
+  if (Array.isArray(detail) && detail.length) {
+    return detail
+      .map((e: { msg?: string }) => String(e?.msg ?? '').replace(/^Value error, /, ''))
+      .filter(Boolean)
+      .join(' ');
+  }
+  return fallback;
+};
+
+/**
  * Handle API responses consistently.
  *
  * @param response - Fetch API response object
  * @returns Parsed JSON body of type T
- * @throws Error if response is not ok
+ * @throws Error with a readable message if response is not ok
  */
 const handleJsonResponse = async <T>(response: Response): Promise<T> => {
   if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({ detail: 'Unknown API error' }));
-    throw new Error(errorBody.detail || response.statusText);
+    const errorBody = await response.json().catch(() => ({}));
+    throw new Error(errorMessage(errorBody.detail, response.statusText || 'Unknown API error'));
   }
   return response.json() as Promise<T>;
 };
@@ -69,7 +86,7 @@ export const deleteEntry = async (id: number): Promise<void> => {
   const response = await fetch(`${BASE_URL}/entries/${id}`, { method: 'DELETE' });
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({ detail: 'Unknown API error' }));
-    throw new Error(errorBody.detail || `Failed to delete entry ${id}. Status: ${response.status}`);
+    throw new Error(errorMessage(errorBody.detail, `Failed to delete entry ${id}. Status: ${response.status}`));
   }
 };
 
@@ -89,6 +106,6 @@ export async function purgeEntries(): Promise<void> {
   const response = await fetch(`${BASE_URL}/entries/`, { method: 'DELETE' });
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({ detail: 'Unknown API error' }));
-    throw new Error(errorBody.detail || 'Failed to purge entries');
+    throw new Error(errorMessage(errorBody.detail, 'Failed to purge entries'));
   }
 }

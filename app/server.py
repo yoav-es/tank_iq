@@ -7,11 +7,15 @@ sets up middleware, and manages application lifespan events.
 """
 
 import logging
+import math
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import app.api as api_module
 from app.database import init_db
@@ -72,3 +76,27 @@ app.add_middleware(
 
 # Include API router
 app.include_router(api_module.router)
+
+
+def _json_safe(value):
+    """Replace NaN and Infinity (not valid JSON) with their string form, recursively."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_safe(item) for item in value]
+    return value
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """
+    Return the standard 422 response, but safe to serialize.
+
+    FastAPI echoes the rejected input back in each error. When that input is
+    NaN or Infinity (accepted by Python's JSON parser), the default handler
+    fails to serialize it and the client gets a 500 instead of a 422.
+    """
+    errors = [{**error, "input": _json_safe(error.get("input"))} for error in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})

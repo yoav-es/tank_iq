@@ -20,19 +20,19 @@
         </div>
         <div class="log__field">
           <label class="log__label">Distance (km)</label>
-          <input v-model.number="newEntry.distance" type="number" step="0.01" class="input" />
+          <input v-model.number="newEntry.distance" type="number" step="0.01" min="0" max="5000" inputmode="decimal" class="input" />
         </div>
         <div class="log__field">
           <label class="log__label">Liters</label>
-          <input v-model.number="newEntry.liters" type="number" step="0.01" class="input" />
+          <input v-model.number="newEntry.liters" type="number" step="0.01" min="0.01" max="200" inputmode="decimal" class="input" />
         </div>
         <div class="log__field">
           <label class="log__label">Price per Liter</label>
-          <input v-model.number="newEntry.price_per_liter" type="number" step="0.01" class="input" />
+          <input v-model.number="newEntry.price_per_liter" type="number" step="0.01" min="0" max="1000" inputmode="decimal" class="input" />
         </div>
         <div class="log__field">
           <label class="log__label">Notes</label>
-          <input v-model="newEntry.notes" type="text" class="input" />
+          <input v-model="newEntry.notes" type="text" maxlength="500" class="input" />
         </div>
       </div>
 
@@ -103,7 +103,7 @@
           <td>{{ entry.km_per_liter.toFixed(2) }}</td>
 
           <td v-if="editingId !== entry.id">{{ entry.notes }}</td>
-          <td v-else><input v-model="editData.notes" type="text" class="input" /></td>
+          <td v-else><input v-model="editData.notes" type="text" maxlength="500" class="input" /></td>
 
           <td class="log__actions">
             <button
@@ -229,7 +229,7 @@ async function onAddEntry(): Promise<void> {
     showFeedback('Entry added successfully!', 'success');
   } catch (err) {
     console.error('Failed to add entry', err);
-    showFeedback('Failed to add entry.', 'error');
+    showFeedback(err instanceof Error ? err.message : 'Failed to add entry.', 'error');
   }
 }
 
@@ -252,7 +252,7 @@ async function saveEdit(id: number): Promise<void> {
     showFeedback('Entry updated successfully!', 'success');
   } catch (err) {
     console.error('Failed to update entry', err);
-    showFeedback('Failed to update entry.', 'error');
+    showFeedback(err instanceof Error ? err.message : 'Failed to update entry.', 'error');
     // keep editData populated so user can retry
   }
 }

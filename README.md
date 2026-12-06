@@ -153,6 +153,8 @@ Example entry:
 { "date": "2025-11-28", "liters": 42.5, "price_per_liter": 7.2, "distance": 610, "notes": "Highway trip" }
 ```
 
+Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up, not the odometer), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
+
 Efficiency is calculated as `distance / liters` (km/L), where `distance` is the distance driven since the previous fill-up.
 
 ---

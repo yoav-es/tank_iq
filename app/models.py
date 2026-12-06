@@ -7,16 +7,29 @@ database responses, and statistical aggregations. It ensures consistent
 schemas across API endpoints and enforces data integrity.
 """
 
-from datetime import date
+import re
+from datetime import date, timedelta
 from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+# --- Input limits ---
+# Generous upper bounds for a private car: they reject typos and abuse
+# (e.g. an odometer reading typed into "distance"), not real fill-ups.
+MAX_LITERS = 200.0  # largest common passenger-car/van tanks are ~100 L
+MAX_PRICE_PER_LITER = 1000.0  # covers prices per litre in all major currencies
+MAX_DISTANCE_KM = 5000.0  # far beyond any single tank's range
+MAX_NOTES_LENGTH = 500
 
-# --- 1. Base Model (Shared Fields) ---
-class FuelEntryBase(BaseModel):
+# Exactly YYYY-MM-DD. date.fromisoformat alone also accepts "20241101" and other
+# ISO forms (Python 3.11+), which SQLite's date functions cannot group by month.
+_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+# --- 1. Shared Fields ---
+class FuelEntryFields(BaseModel):
     """
-    Base model containing fields common to all fuel entries.
+    Fields common to all fuel entries, without input validation.
     """
 
     date: str
@@ -25,36 +38,85 @@ class FuelEntryBase(BaseModel):
     distance: float
     notes: Optional[str] = None
 
+
+# --- 1b. Validated Input Base ---
+class FuelEntryBase(FuelEntryFields):
+    """
+    Fuel entry fields with input validation, for data coming from clients.
+    Responses use FuelEntryDB, which skips these checks, so rows saved under
+    older, looser rules can always be read back.
+    """
+
+    # Reject NaN and Infinity: Python's JSON parser accepts them, they pass every
+    # range check (all comparisons with NaN are False) and break storage and stats.
+    model_config = ConfigDict(allow_inf_nan=False)
+
     @field_validator("date")
     @classmethod
     def validate_date_format(cls, value: str) -> str:
         """
-        Validate that the date is in YYYY-MM-DD format.
+        Validate that the date is a real calendar date in YYYY-MM-DD format,
+        and not in the future. One day of slack covers time zones ahead of
+        the server's (a fill-up just after midnight in Israel is still
+        "yesterday" in UTC).
         """
+        if not _DATE_PATTERN.match(value):
+            raise ValueError("Date must be in YYYY-MM-DD format.")
         try:
-            date.fromisoformat(value)
-            return value
+            parsed = date.fromisoformat(value)
         except ValueError as exc:
             raise ValueError("Date must be in YYYY-MM-DD format.") from exc
+        if parsed > date.today() + timedelta(days=1):
+            raise ValueError("Date cannot be in the future.")
+        return value
 
     @field_validator("liters")
     @classmethod
-    def validate_liters_positive(cls, value: float) -> float:
+    def validate_liters(cls, value: float) -> float:
         """
-        Ensure liters is a positive number (cannot be zero).
+        Ensure liters is greater than zero and within a realistic tank size.
         """
         if value <= 0:
             raise ValueError("Liters must be greater than zero.")
+        if value > MAX_LITERS:
+            raise ValueError(f"Liters cannot exceed {MAX_LITERS:g}.")
         return value
 
-    @field_validator("price_per_liter", "distance")
+    @field_validator("price_per_liter")
     @classmethod
-    def validate_non_negative(cls, value: float) -> float:
+    def validate_price(cls, value: float) -> float:
         """
-        Ensure price_per_liter and distance are non-negative.
+        Ensure price_per_liter is non-negative and within a realistic range.
         """
         if value < 0:
             raise ValueError("Value must be non-negative.")
+        if value > MAX_PRICE_PER_LITER:
+            raise ValueError(f"Price per liter cannot exceed {MAX_PRICE_PER_LITER:g}.")
+        return value
+
+    @field_validator("distance")
+    @classmethod
+    def validate_distance(cls, value: float) -> float:
+        """
+        Ensure distance is non-negative and within one tank's possible range.
+        """
+        if value < 0:
+            raise ValueError("Value must be non-negative.")
+        if value > MAX_DISTANCE_KM:
+            raise ValueError(
+                f"Distance cannot exceed {MAX_DISTANCE_KM:g} km "
+                "(enter the distance since the last fill-up, not the odometer reading)."
+            )
+        return value
+
+    @field_validator("notes")
+    @classmethod
+    def validate_notes_length(cls, value: Optional[str]) -> Optional[str]:
+        """
+        Limit notes to a reasonable length.
+        """
+        if value is not None and len(value) > MAX_NOTES_LENGTH:
+            raise ValueError(f"Notes cannot exceed {MAX_NOTES_LENGTH} characters.")
         return value
 
 
@@ -76,7 +138,7 @@ class FuelEntryUpdate(FuelEntryBase):
 
 
 # --- 3. Database/Output Model (Includes Calculated Fields) ---
-class FuelEntryDB(FuelEntryBase):
+class FuelEntryDB(FuelEntryFields):
     """
     Schema for data retrieved from the database and sent as a response.
     Includes the database ID and calculated properties.

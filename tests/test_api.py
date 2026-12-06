@@ -182,3 +182,10 @@ def test_export_csv_without_trailing_slash(client):
     response = client.get("/entries/export")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
+
+
+def test_create_entry_with_nan_returns_422_not_500(client):
+    """Regression: a NaN value (valid in Python's JSON parser) must be a 422, not a server crash."""
+    body = '{"date": "2024-11-01", "liters": NaN, "price_per_liter": 1.5, "distance": 800.0}'
+    response = client.post("/entries/", content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 422

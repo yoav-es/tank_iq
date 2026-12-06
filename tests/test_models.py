@@ -261,3 +261,49 @@ def test_entry_list_structure():
     resp = EntryList(entries=[entry1, entry2], overall_stats=overall)
     assert len(resp.entries) == 2
     assert resp.overall_stats.entry_count == 2
+
+
+# --- Tests for input limits ---
+
+
+@pytest.mark.parametrize(
+    "field, value, message",
+    [
+        ("date", "20241101", "YYYY-MM-DD"),  # compact ISO form accepted by fromisoformat
+        ("date", "2024-02-30", "YYYY-MM-DD"),  # not a real calendar date
+        ("date", "2999-01-01", "future"),
+        ("liters", 250.0, "cannot exceed"),
+        ("price_per_liter", 5000.0, "cannot exceed"),
+        ("distance", 123456.0, "odometer"),
+        ("notes", "x" * 501, "cannot exceed 500"),
+    ],
+)
+def test_input_limits_reject_out_of_range_values(field, value, message):
+    """Values outside the realistic limits are rejected with a clear message."""
+    with pytest.raises(ValidationError) as exc_info:
+        FuelEntryBase(**{**VALID_DATA, field: value})
+    assert message in str(exc_info.value)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_input_limits_reject_nan_and_infinity(value):
+    """NaN and Infinity are rejected (NaN would otherwise pass every range check)."""
+    with pytest.raises(ValidationError):
+        FuelEntryBase(**{**VALID_DATA, "liters": value})
+
+
+def test_input_limits_allow_boundary_values():
+    """Values exactly at the limits, and today's date, are accepted."""
+    from datetime import date
+
+    entry = FuelEntryBase(
+        **{
+            **VALID_DATA,
+            "date": date.today().isoformat(),
+            "liters": 200.0,
+            "price_per_liter": 1000.0,
+            "distance": 5000.0,
+            "notes": "x" * 500,
+        }
+    )
+    assert entry.liters == 200.0
