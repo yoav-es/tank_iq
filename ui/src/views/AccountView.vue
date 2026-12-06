@@ -1,0 +1,435 @@
+<!-- ui/src/views/AccountView.vue -->
+<template>
+  <section class="account">
+    <h1 class="headline">👤 Account</h1>
+
+    <transition name="fade">
+      <p
+        v-if="feedbackMessage"
+        :class="['feedback', 'panel', `feedback--${feedbackType}`]"
+        role="status"
+      >
+        {{ feedbackMessage }}
+      </p>
+    </transition>
+
+    <p v-if="isDemo" class="account__demo panel">
+      You are using the shared demo account. Try anything: the demo data is put back every day.
+      Changing the password and deleting the account are not available here.
+    </p>
+
+    <!-- Details -->
+    <div class="account__card panel">
+      <h2 class="account__title">Details</h2>
+      <dl class="account__details">
+        <dt>Username</dt>
+        <dd>{{ user?.username }}</dd>
+        <dt>Email</dt>
+        <dd>{{ user?.email }}</dd>
+      </dl>
+    </div>
+
+    <!-- Your data -->
+    <div class="account__card panel">
+      <h2 class="account__title">Your data</h2>
+      <p class="account__text">
+        Download everything TankIQ stores about you (your account details and all your entries) as a
+        JSON file. For a spreadsheet, use Export CSV on the Log page.
+      </p>
+      <div>
+        <button
+          type="button"
+          class="button button--secondary"
+          :disabled="exporting"
+          @click="downloadMyData"
+        >
+          {{ exporting ? 'Preparing…' : 'Download my data' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Change password -->
+    <form
+      class="account__card panel"
+      novalidate
+      aria-labelledby="password-title"
+      @submit.prevent="submitPasswordChange"
+    >
+      <h2 id="password-title" class="account__title">Change password</h2>
+      <p class="account__text">
+        At least {{ MIN_PASSWORD_LENGTH }} characters; a few words make a strong, memorable
+        password. Other browsers signed in to this account will be signed out.
+      </p>
+      <label class="account__field">
+        <span>Current password</span>
+        <input
+          v-model="currentPassword"
+          class="input"
+          type="password"
+          autocomplete="current-password"
+          maxlength="128"
+          :disabled="isDemo || changingPassword"
+        />
+      </label>
+      <label class="account__field">
+        <span>New password</span>
+        <input
+          v-model="newPassword"
+          class="input"
+          type="password"
+          autocomplete="new-password"
+          maxlength="128"
+          :disabled="isDemo || changingPassword"
+        />
+      </label>
+      <label class="account__field">
+        <span>Repeat new password</span>
+        <input
+          v-model="repeatPassword"
+          class="input"
+          type="password"
+          autocomplete="new-password"
+          maxlength="128"
+          :disabled="isDemo || changingPassword"
+        />
+      </label>
+      <p v-if="passwordError" class="account__error" role="alert">{{ passwordError }}</p>
+      <div>
+        <button
+          type="submit"
+          class="button button--primary"
+          :disabled="isDemo || changingPassword || !canChangePassword"
+        >
+          {{ changingPassword ? 'Saving…' : 'Change password' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Danger zone -->
+    <div class="account__card account__card--danger panel">
+      <h2 class="account__title">Danger zone</h2>
+
+      <div class="account__danger-row">
+        <div>
+          <strong>Delete all entries</strong>
+          <p class="account__text">Removes every fuel entry. Your account stays.</p>
+        </div>
+        <button
+          type="button"
+          class="button button--danger"
+          :disabled="isDemo || confirming !== null"
+          @click="startConfirm('entries')"
+        >
+          Delete all entries
+        </button>
+      </div>
+
+      <div class="account__danger-row">
+        <div>
+          <strong>Delete account</strong>
+          <p class="account__text">Removes your account and all your entries, and signs you out.</p>
+        </div>
+        <button
+          type="button"
+          class="button button--danger"
+          :disabled="isDemo || confirming !== null"
+          @click="startConfirm('account')"
+        >
+          Delete account
+        </button>
+      </div>
+
+      <!-- Asks for the password before either action -->
+      <form v-if="confirming" class="account__confirm" novalidate @submit.prevent="submitConfirm">
+        <p class="account__text">
+          <strong>{{ confirmText }}</strong> This cannot be undone. Enter your password to confirm.
+        </p>
+        <label class="account__field">
+          <span>Password</span>
+          <input
+            ref="confirmInput"
+            v-model="confirmPassword"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            :disabled="deleting"
+          />
+        </label>
+        <p v-if="confirmError" class="account__error" role="alert">{{ confirmError }}</p>
+        <div class="account__actions">
+          <button
+            type="submit"
+            class="button button--danger"
+            :disabled="deleting || !confirmPassword"
+          >
+            {{ deleting ? 'Deleting…' : confirmButton }}
+          </button>
+          <button
+            type="button"
+            class="button button--secondary"
+            :disabled="deleting"
+            @click="cancelConfirm"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { storeToRefs } from 'pinia';
+import { useAuthStore } from '../stores/authStore';
+import { useFuelStore } from '../stores/fuelStore';
+import { useFeedback } from '../composables/useFeedback';
+import * as apiService from '../services/api-service';
+import { ApiError } from '../services/api-service';
+
+/** The server's rules (app/auth.py); checked here too for a quicker answer. */
+const MIN_PASSWORD_LENGTH = 12;
+
+const router = useRouter();
+const auth = useAuthStore();
+const fuelStore = useFuelStore();
+const { user } = storeToRefs(auth);
+const { feedbackMessage, feedbackType, showFeedback } = useFeedback();
+
+const isDemo = computed(() => user.value?.is_demo ?? false);
+
+/** A readable message for a failed request. */
+function failureText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.status === 429) {
+    return 'Too many attempts. Please wait a minute and try again.';
+  }
+  return err instanceof ApiError ? err.message : fallback;
+}
+
+// -------------------- Export --------------------
+const exporting = ref(false);
+
+async function downloadMyData(): Promise<void> {
+  exporting.value = true;
+  try {
+    const data = await apiService.exportAccount();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tankiq-export-${data.account.username}-${data.exported_at.slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showFeedback(failureText(err, 'Could not download your data.'), 'error');
+  } finally {
+    exporting.value = false;
+  }
+}
+
+// -------------------- Change password --------------------
+const currentPassword = ref('');
+const newPassword = ref('');
+const repeatPassword = ref('');
+const changingPassword = ref(false);
+const passwordError = ref('');
+
+const canChangePassword = computed(
+  () => currentPassword.value.length > 0 && newPassword.value.length > 0,
+);
+
+async function submitPasswordChange(): Promise<void> {
+  passwordError.value = '';
+  if (newPassword.value.length < MIN_PASSWORD_LENGTH) {
+    passwordError.value = `The new password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+    return;
+  }
+  if (newPassword.value !== repeatPassword.value) {
+    passwordError.value = 'The new passwords do not match.';
+    return;
+  }
+  changingPassword.value = true;
+  try {
+    await apiService.changePassword(currentPassword.value, newPassword.value);
+    showFeedback('Password changed. Other browsers have been signed out.', 'success');
+    newPassword.value = '';
+    repeatPassword.value = '';
+  } catch (err) {
+    passwordError.value =
+      err instanceof ApiError && err.status === 403
+        ? 'The current password is incorrect.'
+        : failureText(err, 'Could not change the password.');
+  } finally {
+    // Never keep passwords in the form longer than needed
+    currentPassword.value = '';
+    changingPassword.value = false;
+  }
+}
+
+// -------------------- Delete entries / account --------------------
+type Confirmable = 'entries' | 'account';
+
+const confirming = ref<Confirmable | null>(null);
+const confirmPassword = ref('');
+const confirmError = ref('');
+const deleting = ref(false);
+const confirmInput = ref<HTMLInputElement | null>(null);
+
+const confirmText = computed(() =>
+  confirming.value === 'account'
+    ? 'Delete your account and all your entries?'
+    : 'Delete all your entries?',
+);
+const confirmButton = computed(() =>
+  confirming.value === 'account' ? 'Delete my account' : 'Delete all entries',
+);
+
+async function startConfirm(what: Confirmable): Promise<void> {
+  confirming.value = what;
+  confirmPassword.value = '';
+  confirmError.value = '';
+  await nextTick();
+  confirmInput.value?.focus();
+}
+
+function cancelConfirm(): void {
+  confirming.value = null;
+  confirmPassword.value = '';
+  confirmError.value = '';
+}
+
+async function submitConfirm(): Promise<void> {
+  if (!confirming.value || !confirmPassword.value) return;
+  deleting.value = true;
+  confirmError.value = '';
+  try {
+    if (confirming.value === 'account') {
+      await auth.deleteAccount(confirmPassword.value);
+      await router.replace({ name: 'Login' });
+      return;
+    }
+    await fuelStore.clearAllEntries(confirmPassword.value);
+    cancelConfirm();
+    showFeedback('All entries were deleted.', 'success');
+  } catch (err) {
+    confirmError.value =
+      err instanceof ApiError && err.status === 403
+        ? 'The password is incorrect.'
+        : failureText(err, 'Could not delete. Please try again.');
+    confirmPassword.value = '';
+  } finally {
+    deleting.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 40rem;
+}
+
+.account__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.account__card--danger {
+  border-color: var(--color-danger);
+}
+
+.account__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-strong);
+}
+
+.account__text {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+}
+
+.account__details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-xs) var(--space-md);
+  margin: 0;
+}
+
+.account__details dt {
+  font-weight: 600;
+}
+
+.account__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-width: 22rem;
+  font-size: var(--font-size-md);
+}
+
+.account__field .input {
+  height: 2.25rem;
+}
+
+.account__danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.account__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.account__actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.account__error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-md);
+  color: #fff;
+  background: var(--color-danger);
+}
+
+.account__demo {
+  margin: 0;
+  border-color: var(--color-primary);
+  line-height: var(--line-height-normal);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .account__danger-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>

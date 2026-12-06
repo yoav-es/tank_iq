@@ -6,6 +6,7 @@ import DashboardView from '../views/DashboardView.vue';
 import StatsView from '../views/StatsView.vue';
 import LogView from '../views/LogView.vue';
 import LoginView from '../views/LoginView.vue';
+import AccountView from '../views/AccountView.vue';
 import { useAuthStore } from '../stores/authStore';
 import { HOME, safeRedirect } from '../utils/redirect';
 
@@ -26,6 +27,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/dashboard', name: 'Dashboard', component: DashboardView },
   { path: '/stats', name: 'Stats', component: StatsView },
   { path: '/log', name: 'Log', component: LogView },
+  { path: '/account', name: 'Account', component: AccountView },
   { path: '/:pathMatch(.*)*', redirect: HOME }, // catch-all fallback
 ];
 

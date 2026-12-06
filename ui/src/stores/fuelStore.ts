@@ -131,11 +131,11 @@ export const useFuelStore = defineStore('fuel', {
     },
 
     /**
-     * Purge all entries from backend and reset local state.
+     * Delete all entries on the server (the password confirms it) and reset local state.
      */
-    async clearAllEntries(): Promise<void> {
+    async clearAllEntries(password: string): Promise<void> {
       try {
-        await apiService.purgeEntries();
+        await apiService.purgeEntries(password);
         this.entries = [];
         this.overallStats = null;
         this.detailedStats = null;

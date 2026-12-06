@@ -33,6 +33,7 @@
         <!-- Signed-in user -->
         <div v-if="auth.user" class="sidebar__account">
           <span class="sidebar__user" :title="auth.user.email">{{ auth.user.username }}</span>
+          <span v-if="auth.user.is_demo" class="sidebar__demo">Demo, reset daily</span>
           <button
             type="button"
             class="button button--secondary sidebar__signout"
@@ -101,6 +102,12 @@ const navItems = [
     to: '/log',
     label: 'Log',
     iconPath: 'M3 5v14h18V5H3zm16 12H5V7h14v10z',
+  },
+  {
+    to: '/account',
+    label: 'Account',
+    iconPath:
+      'M12 12c2.7 0 4.8-2.2 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z',
   },
 ];
 </script>
@@ -202,6 +209,11 @@ const navItems = [
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sidebar__demo {
+  font-size: var(--font-size-xs);
+  opacity: 0.8;
 }
 
 .sidebar__signout {

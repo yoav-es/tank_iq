@@ -187,7 +187,6 @@
         <input type="file" accept=".csv" class="input input--file" @change="onCsvUpload" />
         <div class="log__bulk-actions">
           <button class="button button--secondary" @click="onExportCsv">Export CSV</button>
-          <button class="button button--danger" @click="onPurgeDatabase">Purge All Entries</button>
         </div>
       </div>
     </div>
@@ -348,18 +347,6 @@ function onExportCsv(): void {
   const csvContent = toCsv(rows);
   downloadCsv(csvContent, 'fuel_log.csv');
   showFeedback('CSV exported successfully!', 'success');
-}
-
-// -------------------- Purge Database --------------------
-async function onPurgeDatabase(): Promise<void> {
-  if (!confirm('Are you sure you want to delete ALL entries?')) return;
-  try {
-    await fuelStore.clearAllEntries();
-    showFeedback('All entries removed successfully!', 'success');
-  } catch (err) {
-    console.error('Failed to purge database', err);
-    showFeedback('Failed to purge database.', 'error');
-  }
 }
 </script>
 

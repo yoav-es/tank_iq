@@ -49,6 +49,18 @@ export const useAuthStore = defineStore('auth', {
       this.user = await apiService.login(loginName, password);
     },
 
+    /** Sign in to the shared demo account. */
+    async signInDemo(): Promise<void> {
+      this.clear();
+      this.user = await apiService.demoLogin();
+    },
+
+    /** Delete the account on the server, then forget everything the UI holds. */
+    async deleteAccount(password: string): Promise<void> {
+      await apiService.deleteAccount(password);
+      this.clear();
+    },
+
     /** Sign out on the server, then forget everything the UI holds. */
     async signOut(): Promise<void> {
       try {

@@ -6,7 +6,7 @@ import type {
   BulkImportResult,
   DetailedStats,
 } from '../types/FuelEntry';
-import type { User } from '../types/User';
+import type { AccountExport, User } from '../types/User';
 
 /**
  * Base URL for API requests.
@@ -96,6 +96,18 @@ const json = (method: string, body: unknown): RequestInit => ({
 export const login = (loginName: string, password: string): Promise<User> =>
   request<User>('/auth/login', json('POST', { login: loginName, password }));
 
+/** Whether the sign-in page should offer "Try the demo". False when it cannot be asked. */
+export const isDemoAvailable = async (): Promise<boolean> => {
+  try {
+    return (await request<{ available: boolean }>('/auth/demo')).available;
+  } catch {
+    return false;
+  }
+};
+
+/** Sign in to the shared demo account (no password needed). */
+export const demoLogin = (): Promise<User> => request<User>('/auth/demo', { method: 'POST' });
+
 /** Sign out: ends the session on the server. */
 export const logout = (): Promise<void> => request<void>('/auth/logout', { method: 'POST' });
 
@@ -152,5 +164,23 @@ export const deleteEntry = (id: number): Promise<void> =>
 export const getDetailedStats = (signal?: AbortSignal): Promise<DetailedStats> =>
   request<DetailedStats>('/stats/', { signal });
 
-/** Delete all of the signed-in user's entries. */
-export const purgeEntries = (): Promise<void> => request<void>('/entries/', { method: 'DELETE' });
+/** Delete all of the signed-in user's entries; the password must be confirmed (403 if wrong). */
+export const purgeEntries = (password: string): Promise<void> =>
+  request<void>('/entries/', json('DELETE', { password }));
+
+// --- Account ---
+
+/** Everything stored about the signed-in user: account details and all entries. */
+export const exportAccount = (): Promise<AccountExport> =>
+  request<AccountExport>('/account/export');
+
+/** Change the password. Signs out every other browser; this one stays signed in. */
+export const changePassword = (currentPassword: string, newPassword: string): Promise<void> =>
+  request<void>(
+    '/account/password',
+    json('POST', { current_password: currentPassword, new_password: newPassword }),
+  );
+
+/** Delete the account and all its entries (the password is required). */
+export const deleteAccount = (password: string): Promise<void> =>
+  request<void>('/account', json('DELETE', { password }));

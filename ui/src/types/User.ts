@@ -7,4 +7,13 @@ export interface User {
   id: number;
   username: string;
   email: string;
+  /** The shared demo account: its password cannot be changed and it cannot be deleted. */
+  is_demo: boolean;
+}
+
+/** Everything stored about the user, as downloaded from the Account page. */
+export interface AccountExport {
+  exported_at: string;
+  account: { username: string; email: string; created_at: string };
+  entries: unknown[];
 }
