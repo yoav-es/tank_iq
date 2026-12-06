@@ -7,9 +7,14 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Privacy notice at `/privacy`, linked from the footer of every page: what is stored and why (with the legal basis), where, for how long, cookies, the shared demo, and how to use each right.
+- Change email on the Account page (`POST /account/email`, password required): users can correct their data themselves.
+- Inactive accounts: each account records when it was last used (updated at most daily), and accounts unused for 2 years (`TANKIQ_INACTIVE_ACCOUNT_DAYS`) are deleted with their entries by `python -m app.maintenance`, which also removes expired sessions. The demo account is never deleted.
+- Daily database backups: the `backup` service writes `./backups/tankiq-<time>.dump` (readable by its owner only) and keeps 7 days. `scripts/restore-check.sh` restores the newest backup into a scratch database and compares it with the live one; CI runs a backup and the restore check on every push.
+- README section "Privacy by design".
 - Account page: download all your data as JSON (`GET /account/export`), change your password (`POST /account/password`; signs out your other browsers), delete all entries or your account (`DELETE /account`). Deleting asks for the password again; a wrong one returns `403`.
 - "Try the demo" on the sign-in page: a shared demo account with about three years of generated sample data, behind `TANKIQ_DEMO_LOGIN` (off by default, on in Docker Compose). The demo account has a random password nobody knows and cannot change its password or be deleted.
-- `python -m app.seed` creates the demo account and resets its data (`--dev-accounts` adds empty `dummy1` and `dummy2`). The `demo-reset` Compose service runs it once a day, and a backend health check makes it wait until migrations are done. CI checks the demo sign-in.
+- `python -m app.seed` creates the demo account and resets its data (`--dev-accounts` adds empty `dummy1` and `dummy2`). The `daily-jobs` Compose service runs it once a day, and a backend health check makes it wait until migrations are done. CI checks the demo sign-in.
 - Sign-in page, and the UI only shows pages to a signed-in user. Signing in returns to the page that was asked for (only pages inside the app, so links cannot redirect elsewhere). When the session ends, the next request leads back to sign-in with a notice. The sidebar shows the user and a sign-out button; signing out also clears the user's data from the page.
 - Frontend linting with ESLint (Vue rules and type-aware TypeScript rules) and formatting with Prettier; both run in CI. Fixed what they found: unused code, unchecked `any` casts and expressions used as statements.
 - Each entry belongs to a user: all entry and statistics routes require sign-in and work only on the signed-in user's entries (another user's entry returns `404`). Entries are deleted with their account. Existing entries are given to the first account (or, when there is none, to an `unclaimed` owner that cannot sign in).
@@ -38,6 +43,9 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
+- Logs keep less personal data: nginx logs mask the last part of IP addresses, the backend no longer writes its own request log (nginx already does), and rate-limit warnings no longer include IP addresses.
+- Container logs are capped at 3 files of 10 MB per service. Docker's default on Linux keeps them forever, slowly filling the disk.
+- The `demo-reset` Compose service is now `daily-jobs`: it resets the demo data and runs the daily clean-up.
 - `DELETE /entries/` (delete all entries) needs the password in the request body, and the button moved from the Log page to the Account page.
 - Frontend dependencies: Vite 8 (production builds about 4 times faster), vue-router 5, Pinia 4, Chart.js 4.6. The build no longer needs esbuild.
 - The CI smoke test creates an account with the CLI, checks that entries are closed without signing in, then signs in, writes and reads an entry.

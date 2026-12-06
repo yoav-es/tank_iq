@@ -15,8 +15,9 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 - **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
 - **Dark mode**, persisted between visits.
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
-- **Account page** – download all your data as JSON, change your password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
+- **Account page** – download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
 - **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
+- **Privacy notice** at `/privacy`, linked from every page: what is stored, why, where, for how long, and how to use your rights.
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
 ---
@@ -52,7 +53,7 @@ The browser only talks to Nginx: it serves the built Vue app and forwards `/api/
 ```mermaid
 flowchart TB
     subgraph ui ["ui/src (Vue 3)"]
-        views["views/<br/>Login · Dashboard · Stats · Log · Account"]
+        views["views/<br/>Login · Dashboard · Stats · Log · Account · Privacy"]
         router["router/<br/>sign-in guard"]
         composables["composables/<br/>useChart · useStats · useEntries · useFeedback"]
         stores["stores/<br/>authStore · fuelStore · layoutStore"]
@@ -91,10 +92,10 @@ flowchart TB
 
 | Layer | Responsibility |
 |---|---|
-| `api.py`, `auth_api.py`, `account_api.py` | HTTP routes (entries; sign-in, sign-out, demo sign-in, current user; data export, password change, account deletion): read the request, call one service method, return the response |
+| `api.py`, `auth_api.py`, `account_api.py` | HTTP routes (entries; sign-in, sign-out, demo sign-in, current user; data export, email and password change, account deletion): read the request, call one service method, return the response |
 | `dependencies.py` | Builds each request's database session, repositories, services and signed-in user (dependency injection); commits or rolls back the request as one unit of work; the session cookie |
 | `services.py` | Entry use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
-| `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry, password change, account deletion |
+| `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry, email and password change, account deletion, inactive accounts |
 | `repositories.py` | Every database query: entries (add, get, list by date range, totals per month/year), users, sessions. The entry repository is scoped to the signed-in user: it filters every query by owner |
 | `tables.py` | SQLAlchemy table definitions (what is stored) |
 | `models.py` | Pydantic request/response schemas and validation (what the API accepts and returns) |
@@ -104,6 +105,7 @@ flowchart TB
 | `server.py` | `create_app(settings)`: builds the app, cross-site request check, rate limiting, error handlers |
 | `cli.py` | Command line: create accounts |
 | `seed.py` | Creates the demo account and resets its data; optional development accounts |
+| `maintenance.py` | Daily clean-up: deletes accounts unused for 2 years and expired sessions |
 | `migrations/` | Alembic migrations: every schema change, in order |
 
 ---
@@ -130,9 +132,20 @@ Create an account (asks for a password of at least 12 characters):
 docker compose exec backend python -m app.cli create-user --username alice --email alice@example.com
 ```
 
-Or press **Try the demo** on the sign-in page: the `demo-reset` service creates a shared demo account with about three years of sample data and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
+Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with about three years of sample data and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
 
 To fill your own account with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
+
+### Backups
+
+The `backup` service saves the database to `./backups` (kept out of git) when the stack starts and then once a day, and deletes backups older than 7 days. Backups contain personal data: keep the folder private, and out of synced cloud folders.
+
+```bash
+docker compose exec backup sh /scripts/backup.sh --once      # back up now
+docker compose exec backup sh /scripts/restore-check.sh      # prove the newest backup restores
+```
+
+The restore check restores the newest backup into a scratch database, compares it with the live one (migration version, users, entries) and removes it; CI runs it on every push. Take a fresh backup first, since later changes show up as differences. To restore for real, stop the app and use `pg_restore --clean` against the `tankiq` database. (In Git Bash on Windows, prefix these commands with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/scripts/...` into a Windows path.)
 
 **Upgrading from an earlier version?** Earlier versions stored entries in the SQLite file `data/fuel_log.db`, which the Docker setup no longer uses. To carry them over: export them as CSV from the old version (or run the backend locally, which still reads that file, and export from there), then import the CSV in the new version.
 
@@ -182,6 +195,7 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 | `TANKIQ_TRUSTED_ORIGINS` | backend | Vite dev server (`http://localhost:5173`) | Origins besides the app's own that may send changes (POST/PUT/DELETE) |
 | `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
+| `TANKIQ_INACTIVE_ACCOUNT_DAYS` | backend | `730` | Accounts not used for this many days are deleted with their entries (`python -m app.maintenance`, daily in Docker). If you change it, change the privacy page too |
 | `TANKIQ_DEMO_LOGIN` | backend | `off` (`on` in Docker Compose) | Offer "Try the demo" on the sign-in page (needs the demo account from `python -m app.seed`) |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |
 | `VITE_PROXY_TARGET` | Vite dev server | `http://localhost:8000` | Backend address the dev server forwards `/api` to |
@@ -212,6 +226,7 @@ All `/entries` and `/stats` routes require a signed-in user (otherwise `401`) an
 | `GET` | `/auth/demo` | `{"available": true}` when the demo sign-in is on |
 | `POST` | `/auth/demo` | Sign in to the demo account (`404` when the demo is off) |
 | `GET` | `/account/export` | Everything stored about the user (account details and all entries) as a JSON download |
+| `POST` | `/account/email` | Change the email: `{"password": ..., "new_email": ...}` |
 | `POST` | `/account/password` | Change the password: `{"current_password": ..., "new_password": ...}`; signs out the user's other sessions |
 | `DELETE` | `/account` | Delete the account and all its entries; body `{"password": ...}` |
 
@@ -233,6 +248,23 @@ Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (si
 - Changing the password signs out every other browser. Deleting all entries or the account asks for the password again, so a browser left signed in cannot be used to wipe the account; a wrong password returns `403` and keeps the user signed in.
 - Unknown user and wrong password get the same answer in the same time, so the API does not reveal which accounts exist.
 - Changes (POST/PUT/DELETE) from other websites are rejected by an Origin check (CSRF protection), and no other website may read API responses (no CORS).
+
+### Privacy by design
+
+The app is built so that personal data is minimal, protected and short-lived (GDPR article 25), and users can exercise their rights themselves. The [privacy notice](ui/src/views/PrivacyView.vue) at `/privacy` describes all of it to users.
+
+| Principle | How TankIQ does it |
+|---|---|
+| Data minimisation | Stores a username, an email, a password hash and fuel entries; no names, tracking, analytics or third-party services. The Content-Security-Policy stops the pages from loading anything from other sites |
+| Access and portability | *Account → Download my data*: everything stored about the user, as JSON (`GET /account/export`) |
+| Rectification | Entries can be edited; the email can be changed (`POST /account/email`) |
+| Erasure | Delete all entries or the whole account at once; the database removes entries and sessions with the account. Deleted data leaves the backups within 7 days |
+| Storage limitation | Accounts unused for 2 years are deleted; expired sessions are removed daily; backups are kept 7 days; container logs are capped at 3 × 10 MB per service |
+| IP addresses | nginx logs mask them (`203.0.113.57` → `203.0.113.0`); the backend writes no request log and the rate limiter does not log addresses; full addresses exist only in memory, for rate limiting |
+| Cookies | One strictly necessary session cookie, so no consent banner |
+| Shared demo | The demo account holds generated data only; the privacy notice warns visitors not to enter personal data there |
+
+Not covered by code, and up to whoever runs it: HTTPS when deployed (`TANKIQ_COOKIE_SECURE=on`), naming the person responsible and a contact, a data-breach procedure, and an agreement with the hosting provider. The privacy notice is written for this project and is not legal advice.
 
 Efficiency is calculated as `distance / liters` (km/L), where `distance` is the distance driven since the previous fill-up.
 
