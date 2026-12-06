@@ -118,6 +118,8 @@ Stop with `docker compose down`; follow logs with `docker compose logs -f`.
 
 To try it with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
 
+**Upgrading from an earlier version?** Earlier versions stored entries in the SQLite file `data/fuel_log.db`, which the Docker setup no longer uses. To carry them over: export them as CSV from the old version (or run the backend locally, which still reads that file, and export from there), then import the CSV in the new version.
+
 ---
 
 ## Local development
@@ -131,7 +133,7 @@ pip install -r requirements.txt
 uvicorn app.server:app --reload  # http://localhost:8000, using SQLite in data/
 ```
 
-**Frontend** (Node 20.19+), in `ui/`:
+**Frontend** (Node 24 LTS), in `ui/`:
 
 ```bash
 npm install
@@ -209,12 +211,13 @@ Frontend type-check: `npm run type-check` in `ui/`.
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, and scans the images with Trivy.
 
-The suite covers models, utilities, database operations and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
+The suite covers models, utilities, database operations, migrations and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
 
 To run the tests against PostgreSQL locally, start a throwaway server (deleted when stopped):
 
 ```bash
-docker run -d --rm --name tankiq-pgtest -e POSTGRES_USER=tankiq -e POSTGRES_PASSWORD=test \n  -e POSTGRES_DB=tankiq_test -p 127.0.0.1:55432:5432 postgres:18-alpine
+docker run -d --rm --name tankiq-pgtest -e POSTGRES_USER=tankiq -e POSTGRES_PASSWORD=test \
+  -e POSTGRES_DB=tankiq_test -p 127.0.0.1:55432:5432 postgres:18-alpine
 TANKIQ_TEST_DATABASE_URL=postgresql+psycopg://tankiq:test@127.0.0.1:55432/tankiq_test pytest
 docker stop tankiq-pgtest
 ```
@@ -223,6 +226,6 @@ docker stop tankiq-pgtest
 
 ## Code style
 
-PEP 8 for Python; Airbnb JavaScript Style Guide for TypeScript.
+Python follows PEP 8, enforced by Ruff (lint and format) in CI. TypeScript is type-checked in strict mode by `vue-tsc`; there is no frontend linter yet.
 
 See [CHANGELOG.md](CHANGELOG.md) for the project history. Licensed under the MIT License ([license.txt](license.txt)).

@@ -10,7 +10,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - `GET /health` endpoint for container health checks.
 - Settings read from `TANKIQ_*` environment variables in one validated object (`app/config.py`): `TANKIQ_DATABASE_URL` chooses the database, `TANKIQ_ALLOWED_ORIGINS` restricts CORS in production, `TANKIQ_AUTO_MIGRATE` controls migrations on startup.
 - Database migrations with Alembic (`migrations/`), applied on startup. A database created before migrations existed is adopted as is, with its data; the first new migration indexes entries by date.
-- Isolated test database: every test builds its own app on a temporary SQLite file (`tests/conftest.py`).
+- Isolated test database: every test builds its own app on an empty database (`tests/conftest.py`).
 - Tests that the migrations produce the same schema as the table definitions, and that a pre-migration database keeps its rows.
 - Regression test for exporting via `/entries/export` without a trailing slash.
 - Nginx reverse proxy: the UI calls the API through `/api` on the same origin; the Vite dev server mirrors this.
@@ -27,6 +27,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ### Changed
 - Docker Compose runs the database on PostgreSQL 18, in its own container with a named volume (`pgdata`) and no published port. The password comes from `.env` (template: `.env.example`); Compose refuses to start without it. SQLite remains the default for local development without Docker.
+  **Upgrading:** entries in the old `data/fuel_log.db` are not moved automatically; export them as CSV from the previous version and import them in this one.
 - Tests run on SQLite by default, or on the database in `TANKIQ_TEST_DATABASE_URL`; CI runs them on both, and its smoke test now writes and reads an entry through the full stack.
 - Dependabot also watches the PostgreSQL image (patch and minor updates only; major upgrades need a dump and restore).
 - Backend restructured into layers: SQLAlchemy tables (`tables.py`), a repository for all queries (`repositories.py`), a service layer for the use cases (`services.py`), dependency injection wiring them per request (`dependencies.py`) and an application factory (`create_app` in `server.py`). Raw `sqlite3` code is gone, so the database can be swapped by changing `TANKIQ_DATABASE_URL`.
