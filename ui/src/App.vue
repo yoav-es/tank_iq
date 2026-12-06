@@ -167,6 +167,11 @@ const navItems = [
     color var(--transition-fast);
 }
 
+/* Icons keep their size; otherwise a long label ("Dashboard") squeezes its icon to a dot */
+.sidebar__icon {
+  flex-shrink: 0;
+}
+
 .sidebar__link:hover {
   background-color: var(--color-surface);
 }
