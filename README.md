@@ -14,7 +14,7 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 - **Dashboard** – average efficiency chart (monthly or yearly), with headline cards for current average, best period, total distance and total cost.
 - **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
 - **Dark mode**, persisted between visits.
-- **Accounts** – sign in with username or email and password; server-side sessions. Each user sees only their own entries. Accounts are created from the command line (no public sign-up yet).
+- **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
 ---
@@ -50,10 +50,12 @@ The browser only talks to Nginx: it serves the built Vue app and forwards `/api/
 ```mermaid
 flowchart TB
     subgraph ui ["ui/src (Vue 3)"]
-        views["views/<br/>Dashboard · Stats · Log"]
+        views["views/<br/>Login · Dashboard · Stats · Log"]
+        router["router/<br/>sign-in guard"]
         composables["composables/<br/>useChart · useStats · useEntries · useFeedback"]
-        stores["stores/<br/>fuelStore · layoutStore"]
+        stores["stores/<br/>authStore · fuelStore · layoutStore"]
         service["services/api-service.ts"]
+        router --> stores
         views --> composables
         views --> stores
         stores --> service

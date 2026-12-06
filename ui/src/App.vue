@@ -1,7 +1,12 @@
 <!-- ui/src/App.vue -->
 <template>
   <div id="app">
-    <div class="app-layout">
+    <!-- Sign-in page: on its own, without the navigation -->
+    <main v-if="$route.meta.public" class="content content--standalone">
+      <router-view />
+    </main>
+
+    <div v-else class="app-layout">
       <!-- Sidebar -->
       <aside class="sidebar">
         <h2 class="sidebar__title">{{ appTitle }}</h2>
@@ -24,6 +29,19 @@
             </li>
           </ul>
         </nav>
+
+        <!-- Signed-in user -->
+        <div v-if="auth.user" class="sidebar__account">
+          <span class="sidebar__user" :title="auth.user.email">{{ auth.user.username }}</span>
+          <button
+            type="button"
+            class="button button--secondary sidebar__signout"
+            :disabled="signingOut"
+            @click="signOut"
+          >
+            Sign out
+          </button>
+        </div>
       </aside>
 
       <!-- Main Content -->
@@ -43,10 +61,29 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { useLayoutStore } from './stores/layoutStore';
+import { useAuthStore } from './stores/authStore';
 
 const appTitle = 'TankIQ';
 const layoutStore = useLayoutStore();
+const auth = useAuthStore();
+const router = useRouter();
+const signingOut = ref(false);
+
+async function signOut(): Promise<void> {
+  signingOut.value = true;
+  try {
+    await auth.signOut();
+  } catch (err) {
+    // The UI is signed out either way (see authStore.signOut)
+    console.warn('Sign-out request failed:', err);
+  } finally {
+    signingOut.value = false;
+    await router.push({ name: 'Login' });
+  }
+}
 
 // Sidebar navigation items
 const navItems = [
@@ -140,6 +177,34 @@ const navItems = [
   display: flex;
   flex-direction: column;
   padding-bottom: var(--space-xl); /* use token instead of hard-coded 48px */
+}
+
+.content--standalone {
+  min-height: 100vh;
+}
+
+/* Signed-in user, at the bottom of the sidebar */
+.sidebar__account {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+  padding-bottom: var(--space-xl); /* stay clear of the fixed footer */
+  border-top: 1px solid var(--color-border);
+}
+
+.sidebar__user {
+  font-weight: 600;
+  color: var(--color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__signout {
+  font-size: var(--font-size-sm);
+  padding: var(--space-xs) var(--space-sm);
 }
 
 .content--no-scroll {

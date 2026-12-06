@@ -1,11 +1,12 @@
 // ui/src/services/api-service.ts
-import {
+import type {
   FuelEntryDB,
   FuelEntryInput,
   EntryListResponse,
   BulkImportResult,
   DetailedStats,
 } from '../types/FuelEntry';
+import type { User } from '../types/User';
 
 /**
  * Base URL for API requests.
@@ -14,6 +15,18 @@ import {
  * Override at build time with VITE_API_BASE_URL to call a backend elsewhere.
  */
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+/**
+ * Called when the API answers 401 to a signed-in request: the session has
+ * expired or was ended elsewhere. main.ts sets it to sign the user out of the
+ * UI and show the login page. Kept as a setting (not an import of the router)
+ * so this module does not depend on the UI.
+ */
+let onUnauthorized: () => void = () => {};
+
+export const setUnauthorizedHandler = (handler: () => void): void => {
+  onUnauthorized = handler;
+};
 
 /**
  * Turn a FastAPI error `detail` into a readable message.
@@ -32,95 +45,101 @@ export const errorMessage = (detail: unknown, fallback: string): string => {
   return fallback;
 };
 
-/**
- * Handle API responses consistently.
- *
- * @param response - Fetch API response object
- * @returns Parsed JSON body of type T
- * @throws Error with a readable message if response is not ok
- */
-const handleJsonResponse = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorMessage(errorBody.detail, response.statusText || 'Unknown API error'));
+/** An API error with its HTTP status, so callers can tell e.g. 401 from 500. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
   }
-  return response.json() as Promise<T>;
-};
+}
 
 /**
- * Create a new fuel entry.
+ * Send a request to the API and return the parsed JSON body (undefined for
+ * 204 No Content). Throws ApiError with a readable message on failure.
+ *
+ * The browser attaches the session cookie by itself (same origin), so no
+ * request handles tokens. A 401 outside /auth/ means the session is gone.
  */
-export const createEntry = async (entry: FuelEntryInput): Promise<FuelEntryDB> => {
-  const response = await fetch(`${BASE_URL}/entries/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entry),
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+
+  const response = await fetch(`${BASE_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: 'same-origin',
   });
-  return handleJsonResponse<FuelEntryDB>(response);
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { detail?: unknown };
+    if (response.status === 401 && !path.startsWith('/auth/')) onUnauthorized();
+    throw new ApiError(
+      errorMessage(body.detail, response.statusText || 'Unknown API error'),
+      response.status,
+    );
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
+
+// --- Authentication ---
+
+/** Sign in with username (or email) and password; the server sets the session cookie. */
+export const login = (loginName: string, password: string): Promise<User> =>
+  request<User>('/auth/login', json('POST', { login: loginName, password }));
+
+/** Sign out: ends the session on the server. */
+export const logout = (): Promise<void> => request<void>('/auth/logout', { method: 'POST' });
+
+/** The signed-in user, or null when not signed in. */
+export const getCurrentUser = async (): Promise<User | null> => {
+  try {
+    return await request<User>('/auth/me');
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return null;
+    throw err;
+  }
 };
 
-/**
- * Import many entries in one request. Invalid rows are skipped and reported.
- */
-export const bulkImportEntries = async (entries: FuelEntryInput[]): Promise<BulkImportResult> => {
-  const response = await fetch(`${BASE_URL}/entries/bulk`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entries),
-  });
-  return handleJsonResponse<BulkImportResult>(response);
-};
+// --- Entries ---
+
+/** Create a new fuel entry. */
+export const createEntry = (entry: FuelEntryInput): Promise<FuelEntryDB> =>
+  request<FuelEntryDB>('/entries/', json('POST', entry));
+
+/** Import many entries in one request. Invalid rows are skipped and reported. */
+export const bulkImportEntries = (entries: FuelEntryInput[]): Promise<BulkImportResult> =>
+  request<BulkImportResult>('/entries/bulk', json('POST', entries));
 
 /**
  * Fetch all fuel entries.
  * Pass an AbortSignal to cancel the request (e.g. when a view unmounts).
  */
-export const getEntries = async (signal?: AbortSignal): Promise<EntryListResponse> => {
-  const response = await fetch(`${BASE_URL}/entries/`, { signal });
-  return handleJsonResponse<EntryListResponse>(response);
-};
+export const getEntries = (signal?: AbortSignal): Promise<EntryListResponse> =>
+  request<EntryListResponse>('/entries/', { signal });
 
-/**
- * Update an existing fuel entry.
- */
-export const updateEntry = async (id: number, entry: FuelEntryInput): Promise<FuelEntryDB> => {
-  const response = await fetch(`${BASE_URL}/entries/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entry),
-  });
-  return handleJsonResponse<FuelEntryDB>(response);
-};
+/** Update an existing fuel entry. */
+export const updateEntry = (id: number, entry: FuelEntryInput): Promise<FuelEntryDB> =>
+  request<FuelEntryDB>(`/entries/${id}`, json('PUT', entry));
 
-/**
- * Delete a fuel entry by ID.
- */
-export const deleteEntry = async (id: number): Promise<void> => {
-  const response = await fetch(`${BASE_URL}/entries/${id}`, { method: 'DELETE' });
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({ detail: 'Unknown API error' }));
-    throw new Error(
-      errorMessage(errorBody.detail, `Failed to delete entry ${id}. Status: ${response.status}`),
-    );
-  }
-};
+/** Delete a fuel entry by ID. */
+export const deleteEntry = (id: number): Promise<void> =>
+  request<void>(`/entries/${id}`, { method: 'DELETE' });
 
 /**
  * Fetch detailed statistics.
  * Pass an AbortSignal to cancel the request (e.g. when a view unmounts).
  */
-export const getDetailedStats = async (signal?: AbortSignal): Promise<DetailedStats> => {
-  const response = await fetch(`${BASE_URL}/stats/`, { signal });
-  return handleJsonResponse<DetailedStats>(response);
-};
+export const getDetailedStats = (signal?: AbortSignal): Promise<DetailedStats> =>
+  request<DetailedStats>('/stats/', { signal });
 
-/**
- * Purge all fuel entries.
- */
-export async function purgeEntries(): Promise<void> {
-  const response = await fetch(`${BASE_URL}/entries/`, { method: 'DELETE' });
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({ detail: 'Unknown API error' }));
-    throw new Error(errorMessage(errorBody.detail, 'Failed to purge entries'));
-  }
-}
+/** Delete all of the signed-in user's entries. */
+export const purgeEntries = (): Promise<void> => request<void>('/entries/', { method: 'DELETE' });

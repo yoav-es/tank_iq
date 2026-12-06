@@ -7,6 +7,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Sign-in page, and the UI only shows pages to a signed-in user. Signing in returns to the page that was asked for (only pages inside the app, so links cannot redirect elsewhere). When the session ends, the next request leads back to sign-in with a notice. The sidebar shows the user and a sign-out button; signing out also clears the user's data from the page.
 - Frontend linting with ESLint (Vue rules and type-aware TypeScript rules) and formatting with Prettier; both run in CI. Fixed what they found: unused code, unchecked `any` casts and expressions used as statements.
 - Each entry belongs to a user: all entry and statistics routes require sign-in and work only on the signed-in user's entries (another user's entry returns `404`). Entries are deleted with their account. Existing entries are given to the first account (or, when there is none, to an `unclaimed` owner that cannot sign in).
 - Isolation tests proving users cannot read, change, delete, export or count each other's entries.
@@ -34,7 +35,6 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - Input limits: litres up to 200, price per litre up to 1000, distance up to 5000 km, notes up to 500 characters, no dates in the future; the Log form enforces the same limits.
 
 ### Changed
-- **The UI cannot load entries until the sign-in page is added** (next change): entry routes now answer `401` when not signed in.
 - The CI smoke test creates an account with the CLI, checks that entries are closed without signing in, then signs in, writes and reads an entry.
 - CORS is off unless `TANKIQ_ALLOWED_ORIGINS` is set. Before, every origin was allowed with credentials, which Starlette answers by trusting whichever site is asking; with sign-in cookies that would have let other websites read users' data.
 - nginx forwards the full `Host` header including the port, so the backend's same-origin check works when the app is served on a port other than 80.
