@@ -99,10 +99,21 @@ export const login = (loginName: string, password: string): Promise<User> =>
 /** Sign out: ends the session on the server. */
 export const logout = (): Promise<void> => request<void>('/auth/logout', { method: 'POST' });
 
-/** The signed-in user, or null when not signed in. */
+/**
+ * How long to wait for the session check. The app appears only after it (see
+ * main.ts), so a server that hangs must not keep the page on "Loading".
+ */
+const SESSION_CHECK_TIMEOUT_MS = 5000;
+
+/**
+ * The signed-in user, or null when not signed in.
+ * Throws when the server does not answer within SESSION_CHECK_TIMEOUT_MS.
+ */
 export const getCurrentUser = async (): Promise<User | null> => {
   try {
-    return await request<User>('/auth/me');
+    return await request<User>('/auth/me', {
+      signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
+    });
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) return null;
     throw err;

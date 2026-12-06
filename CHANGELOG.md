@@ -62,7 +62,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ### Fixed
 - After the backend container was restarted, the app showed "server not available" until nginx was restarted too: nginx kept the backend's old network address. It now looks the address up again (Docker DNS, every 10 seconds).
-- Opening the app while signed out briefly showed the signed-in layout (sidebar, empty page) before the sign-in page.
+- Opening the app while signed out briefly showed the signed-in layout (sidebar, empty page) before the sign-in page. The app now appears once the session check is done; meanwhile it shows "Loading TankIQ…", and the check gives up after 5 seconds, so a server that hangs leads to the sign-in page instead of a blank screen.
 - The current page's link in the sidebar lost its highlight while the mouse was over it.
 - Backend Docker build failed because it copied the removed `main.py`.
 - Frontend Docker build failed: the pinned Node image tag did not exist, and `npm ci --omit=dev` skipped Vite, which the build needs.
