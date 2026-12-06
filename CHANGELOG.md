@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.0.3] - 2026-12-06
+
+### Fixed
+- Accessibility on the Log page: the labels of the new-entry form are linked to their fields (screen readers announce them, and clicking a label focuses its field), and the fields for editing an entry in the table have names.
+
 ## [2.0.2] - 2026-12-06
 
 ### Added

@@ -15,12 +15,13 @@
     <form class="log__add-form" @submit.prevent="onAddEntry">
       <div class="log__fields">
         <div class="log__field">
-          <label class="log__label">Date</label>
-          <input v-model="newEntry.date" type="date" required class="input" />
+          <label class="log__label" for="new-date">Date</label>
+          <input id="new-date" v-model="newEntry.date" type="date" required class="input" />
         </div>
         <div class="log__field">
-          <label class="log__label">Distance (km)</label>
+          <label class="log__label" for="new-distance">Distance (km)</label>
           <input
+            id="new-distance"
             v-model.number="newEntry.distance"
             type="number"
             step="0.01"
@@ -31,8 +32,9 @@
           />
         </div>
         <div class="log__field">
-          <label class="log__label">Liters</label>
+          <label class="log__label" for="new-liters">Liters</label>
           <input
+            id="new-liters"
             v-model.number="newEntry.liters"
             type="number"
             step="0.01"
@@ -43,8 +45,9 @@
           />
         </div>
         <div class="log__field">
-          <label class="log__label">Price per Liter</label>
+          <label class="log__label" for="new-price">Price per Liter</label>
           <input
+            id="new-price"
             v-model.number="newEntry.price_per_liter"
             type="number"
             step="0.01"
@@ -55,8 +58,14 @@
           />
         </div>
         <div class="log__field">
-          <label class="log__label">Notes</label>
-          <input v-model="newEntry.notes" type="text" maxlength="500" class="input" />
+          <label class="log__label" for="new-notes">Notes</label>
+          <input
+            id="new-notes"
+            v-model="newEntry.notes"
+            type="text"
+            maxlength="500"
+            class="input"
+          />
         </div>
       </div>
 
@@ -112,13 +121,29 @@
       <tbody>
         <tr v-for="entry in visibleEntries" :key="entry.id">
           <td v-if="editingId !== entry.id">{{ formatDate(entry.date) }}</td>
-          <td v-else><input v-model="editData.date" type="date" class="input" /></td>
+          <td v-else>
+            <input v-model="editData.date" type="date" class="input" aria-label="Date" />
+          </td>
 
           <td v-if="editingId !== entry.id">{{ entry.distance }}</td>
-          <td v-else><input v-model.number="editData.distance" type="number" class="input" /></td>
+          <td v-else>
+            <input
+              v-model.number="editData.distance"
+              type="number"
+              class="input"
+              aria-label="Distance (km)"
+            />
+          </td>
 
           <td v-if="editingId !== entry.id">{{ entry.liters }}</td>
-          <td v-else><input v-model.number="editData.liters" type="number" class="input" /></td>
+          <td v-else>
+            <input
+              v-model.number="editData.liters"
+              type="number"
+              class="input"
+              aria-label="Liters"
+            />
+          </td>
 
           <td v-if="editingId !== entry.id">{{ entry.price_per_liter }}</td>
           <td v-else>
@@ -127,6 +152,7 @@
               type="number"
               step="0.01"
               class="input"
+              aria-label="Price per liter"
             />
           </td>
 
@@ -135,7 +161,13 @@
 
           <td v-if="editingId !== entry.id">{{ entry.notes }}</td>
           <td v-else>
-            <input v-model="editData.notes" type="text" maxlength="500" class="input" />
+            <input
+              v-model="editData.notes"
+              type="text"
+              maxlength="500"
+              class="input"
+              aria-label="Notes"
+            />
           </td>
 
           <td class="log__actions">
