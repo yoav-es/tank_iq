@@ -43,6 +43,9 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
+# SlowAPI logs the client's IP address whenever a limit is exceeded; IP
+# addresses are personal data, and the 429 response says enough
+logging.getLogger("slowapi").setLevel(logging.ERROR)
 
 
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
