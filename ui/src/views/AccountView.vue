@@ -14,8 +14,10 @@
     </transition>
 
     <p v-if="isDemo" class="account__demo panel">
-      You are using the shared demo account. Try anything: the demo data is put back every day.
-      Changing the email or password and deleting the account are not available here.
+      You are signed in to the shared demo account, which every visitor uses. You can add, edit,
+      delete, import and export entries; the original demo data is put back once a day. Changing the
+      email or password, deleting all entries and deleting the account are turned off for this
+      account.
     </p>
 
     <!-- Details -->
