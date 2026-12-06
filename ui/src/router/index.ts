@@ -7,6 +7,7 @@ import StatsView from '../views/StatsView.vue';
 import LogView from '../views/LogView.vue';
 import LoginView from '../views/LoginView.vue';
 import AccountView from '../views/AccountView.vue';
+import PrivacyView from '../views/PrivacyView.vue';
 import { useAuthStore } from '../stores/authStore';
 import { HOME, safeRedirect } from '../utils/redirect';
 
@@ -24,6 +25,7 @@ declare module 'vue-router' {
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: HOME },
   { path: '/login', name: 'Login', component: LoginView, meta: { public: true } },
+  { path: '/privacy', name: 'Privacy', component: PrivacyView, meta: { public: true } },
   { path: '/dashboard', name: 'Dashboard', component: DashboardView },
   { path: '/stats', name: 'Stats', component: StatsView },
   { path: '/log', name: 'Log', component: LogView },

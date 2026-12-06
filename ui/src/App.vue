@@ -54,6 +54,7 @@
     <!-- Footer -->
     <footer class="footer">
       <span class="footer__brand">TankIQ by Yoav‑ES || Version 1.0.0 || </span>
+      <router-link to="/privacy" class="footer__link">Privacy</router-link>
       <button class="footer__button" @click="layoutStore.toggleDarkMode()">
         {{ layoutStore.darkMode ? 'Light Mode' : 'Dark Mode' }}
       </button>
@@ -248,6 +249,11 @@ const navItems = [
   font-weight: 500;
   color: var(--color-text);
   opacity: 0.8;
+}
+
+.footer__link {
+  color: var(--color-text);
+  font-weight: 500;
 }
 
 .footer__button {

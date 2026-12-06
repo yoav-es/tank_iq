@@ -174,6 +174,10 @@ export const purgeEntries = (password: string): Promise<void> =>
 export const exportAccount = (): Promise<AccountExport> =>
   request<AccountExport>('/account/export');
 
+/** Change the email address (the password is required); returns the updated user. */
+export const changeEmail = (password: string, newEmail: string): Promise<User> =>
+  request<User>('/account/email', json('POST', { password, new_email: newEmail }));
+
 /** Change the password. Signs out every other browser; this one stays signed in. */
 export const changePassword = (currentPassword: string, newPassword: string): Promise<void> =>
   request<void>(

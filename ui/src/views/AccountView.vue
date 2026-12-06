@@ -15,7 +15,7 @@
 
     <p v-if="isDemo" class="account__demo panel">
       You are using the shared demo account. Try anything: the demo data is put back every day.
-      Changing the password and deleting the account are not available here.
+      Changing the email or password and deleting the account are not available here.
     </p>
 
     <!-- Details -->
@@ -27,6 +27,60 @@
         <dt>Email</dt>
         <dd>{{ user?.email }}</dd>
       </dl>
+
+      <div v-if="!editingEmail">
+        <button
+          type="button"
+          class="button button--secondary"
+          :disabled="isDemo"
+          @click="startEmailChange"
+        >
+          Change email
+        </button>
+      </div>
+      <form v-else class="account__confirm" novalidate @submit.prevent="submitEmailChange">
+        <label class="account__field">
+          <span>New email</span>
+          <input
+            ref="emailInput"
+            v-model.trim="newEmail"
+            class="input"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            :disabled="changingEmail"
+          />
+        </label>
+        <label class="account__field">
+          <span>Password</span>
+          <input
+            v-model="emailPassword"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            :disabled="changingEmail"
+          />
+        </label>
+        <p v-if="emailError" class="account__error" role="alert">{{ emailError }}</p>
+        <div class="account__actions">
+          <button
+            type="submit"
+            class="button button--primary"
+            :disabled="changingEmail || !newEmail || !emailPassword"
+          >
+            {{ changingEmail ? 'Saving…' : 'Save email' }}
+          </button>
+          <button
+            type="button"
+            class="button button--secondary"
+            :disabled="changingEmail"
+            @click="editingEmail = false"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
     </div>
 
     <!-- Your data -->
@@ -226,6 +280,41 @@ async function downloadMyData(): Promise<void> {
     showFeedback(failureText(err, 'Could not download your data.'), 'error');
   } finally {
     exporting.value = false;
+  }
+}
+
+// -------------------- Change email --------------------
+const editingEmail = ref(false);
+const newEmail = ref('');
+const emailPassword = ref('');
+const changingEmail = ref(false);
+const emailError = ref('');
+const emailInput = ref<HTMLInputElement | null>(null);
+
+async function startEmailChange(): Promise<void> {
+  editingEmail.value = true;
+  newEmail.value = '';
+  emailPassword.value = '';
+  emailError.value = '';
+  await nextTick();
+  emailInput.value?.focus();
+}
+
+async function submitEmailChange(): Promise<void> {
+  changingEmail.value = true;
+  emailError.value = '';
+  try {
+    auth.user = await apiService.changeEmail(emailPassword.value, newEmail.value);
+    editingEmail.value = false;
+    showFeedback('Email changed.', 'success');
+  } catch (err) {
+    emailError.value =
+      err instanceof ApiError && err.status === 403
+        ? 'The password is incorrect.'
+        : failureText(err, 'Could not change the email.');
+  } finally {
+    emailPassword.value = '';
+    changingEmail.value = false;
   }
 }
 
