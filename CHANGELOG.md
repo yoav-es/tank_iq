@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.4.1] - 2026-12-07
+
+### Fixed
+- Browser test "when the session ends elsewhere": it waits for the Dashboard to finish loading before ending the session. Before, a Dashboard request still running could send the page to sign-in before the test clicked the menu, so the test failed on slower machines (CI) although the app behaved correctly.
+
 ## [2.4.0] - 2026-12-07
 
 ### Added

@@ -60,6 +60,9 @@ test('when the session ends elsewhere, the next action leads to sign-in with a n
   await page.goto('/login');
   await signInByForm(page, user.username, user.password);
   await expect(page).toHaveURL(/\/dashboard$/);
+  // Let the Dashboard finish loading: a request still running when the cookies go
+  // would already lead to sign-in, before the click this test is about (seen in CI)
+  await page.waitForLoadState('networkidle');
 
   await context.clearCookies(); // as if the session expired or was ended elsewhere
   await page.getByRole('link', { name: 'Log' }).click();
