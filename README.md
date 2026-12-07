@@ -5,7 +5,7 @@ TankIQ tracks every fill-up of your car and turns them into insight: fuel effici
 I built it to replace the Excel files I used to track my car, after trying a fuel-tracking app that lacked features I needed.
 
 <p>
-  <img src="docs/images/design/b3-laptop.png" alt="The Dashboard: the latest month's efficiency on a deep-teal tile, distance, spending and average price, and a 12-month efficiency chart" width="68%">
+  <img src="docs/images/demo.gif" alt="A short tour: Try the demo, the Dashboard's numbers counting up and its chart drawing itself, adding a fill-up on the Log, the Dashboard again with the new numbers, then dark mode" width="68%">
   <img src="docs/images/design/b3-phone.png" alt="The Dashboard on a phone, with the menu at the bottom" width="25%">
 </p>
 

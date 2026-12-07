@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.12.2] - 2026-12-07
+
+### Added
+- `docs/images/demo.gif` at the top of the README: a 19-second tour (Try the demo, the Dashboard, adding a fill-up, the Dashboard again, dark mode).
+- `ui/scripts/record-demo.mjs` records it again from the running app: Playwright records a video, `ffmpeg` in a throwaway Alpine container turns it into a GIF, and the fill-up added on the way is deleted so the demo data is unchanged.
+
 ## [2.12.1] - 2026-12-07
 
 ### Removed
