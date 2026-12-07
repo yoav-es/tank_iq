@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.3.1] - 2026-12-07
+
+### Added
+- Automated accessibility check (design step A5): axe-core scans the sign-in page, Dashboard, Statistics, Log, Account and Privacy in the light and dark theme against WCAG 2.2 A and AA, as part of the browser tests in CI.
+
+### Fixed
+- The period list on Statistics has a label linked to it, so screen readers announce it as "Period".
+- The CSV file field on Log has a name for screen readers.
+
 ## [2.3.0] - 2026-12-07
 
 ### Added

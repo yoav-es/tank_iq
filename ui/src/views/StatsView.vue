@@ -40,8 +40,8 @@
 
         <!-- Period selector inline -->
         <div class="period-control u-flex u-gap-sm u-align-center">
-          <span class="period-label">Period:</span>
-          <select v-model="selectedPeriod" class="select period-select">
+          <label class="period-label" for="report-period">Period:</label>
+          <select id="report-period" v-model="selectedPeriod" class="select period-select">
             <option
               v-for="opt in viewMode === 'yearly' ? yearlyLabels : monthlyLabels"
               :key="opt"

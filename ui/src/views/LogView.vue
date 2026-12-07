@@ -232,7 +232,13 @@
       </p>
 
       <div class="log__import-row">
-        <input type="file" accept=".csv" class="input input--file" @change="onCsvUpload" />
+        <input
+          type="file"
+          accept=".csv"
+          class="input input--file"
+          aria-label="CSV file to import"
+          @change="onCsvUpload"
+        />
         <div class="log__bulk-actions">
           <button class="button button--secondary" @click="onExportCsv">Export CSV</button>
         </div>

@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) and type, numbers and icons (A4, version 2.3.0).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0) and the automated accessibility check (A5, version 2.3.1).
 
 ---
 
@@ -184,7 +184,8 @@ All of it is CSS transitions and keyframes plus one `requestAnimationFrame` coun
 - Every action is a real `<button>` or link, reachable with the keyboard and with a visible focus ring.
 - Colour is never the only signal: an efficiency tag shows the number too.
 - Motion respects `prefers-reduced-motion`.
-- Planned: an automated check (axe-core in the Playwright tests) on every page in both themes, so CI fails if a later change breaks contrast or labels.
+- An automated check ([axe-core](https://github.com/dequelabs/axe-core) in the Playwright tests, [`ui/e2e/accessibility.spec.ts`](../ui/e2e/accessibility.spec.ts)) scans every page in both themes against WCAG 2.2 A and AA, so CI fails if a later change breaks contrast or labels. Its first run found two fields without a name for screen readers: the period list on Statistics and the CSV file field on Log. Both are fixed.
+- Automatic checks find only part of the problems (about a third, by common estimates); keyboard use and screen-reader reading still need checking by hand.
 
 ---
 
@@ -197,7 +198,7 @@ Each step is its own version with screenshots before and after.
 | A2 | Colour tokens for both themes in `main.css`; no fixed colours left in components (print styles keep black ink) | 2.1.0, done |
 | A3 | Button system, focus states, theme switch button | 2.2.0, done |
 | A4 | Type, number formatting, an icon set instead of emoji | 2.3.0, done |
-| A5 | Accessibility check in CI | patch |
+| A5 | Accessibility check in CI | 2.3.1, done |
 | B1–B5 | Pages: layout and phone menu, Log, Dashboard, Statistics, Account, Login and Privacy | one version each |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.
