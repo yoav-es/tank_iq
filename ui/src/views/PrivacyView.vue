@@ -77,6 +77,13 @@
           </tr>
           <tr>
             <td>
+              <strong>Your car:</strong> the name you give it, and the units and currency you choose
+            </td>
+            <td>Showing your numbers the way you read them</td>
+            <td>Providing the service (Art. 6(1)(b))</td>
+          </tr>
+          <tr>
+            <td>
               <strong>Sign-in session:</strong> a random token in a cookie; the server keeps only a
               hash of it and its expiry time
             </td>

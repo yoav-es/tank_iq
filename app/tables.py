@@ -108,3 +108,30 @@ class AuthSession(Base):
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
+
+
+class Vehicle(Base):
+    """
+    A user's car, and how its numbers are shown and entered: units and currency.
+
+    Entries are always stored in kilometres, litres and price per litre; the
+    vehicle only says how to show them (the app converts at the screen), so
+    changing the units never rewrites data. The currency is a label: amounts
+    are not converted. One per account for now.
+    """
+
+    __tablename__ = "vehicles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    distance_unit: Mapped[str] = mapped_column(String(10), nullable=False)  # km, mi
+    volume_unit: Mapped[str] = mapped_column(String(10), nullable=False)  # L, gal_us, gal_uk
+    # km_per_l, l_per_100km, mpg_us, mpg_uk
+    efficiency_unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)  # ISO 4217, e.g. ILS
+
+    def __repr__(self) -> str:
+        return f"Vehicle(id={self.id}, user_id={self.user_id}, name={self.name!r})"

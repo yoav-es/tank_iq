@@ -1,5 +1,6 @@
 // ui/src/utils/format.ts
-// All numbers are shown in British English style: "74,078 km", "₪34,270.50", "16.15 km/L".
+// All numbers are shown in British English style: "74,078", "₪34,270.50".
+// Units (km or miles, km/L or mpg...) are added by utils/units.ts.
 
 const LOCALE = 'en-GB';
 
@@ -69,6 +70,8 @@ export function formatCurrency(
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
+    // "$", not en-GB's "US$": the app shows one currency, the user's own
+    currencyDisplay: 'narrowSymbol',
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
@@ -80,22 +83,4 @@ export function formatCurrency(
 export function formatPercentage(value?: number | null, decimals = 2): string {
   if (isMissing(value)) return '';
   return `${(value * 100).toFixed(decimals)}%`;
-}
-
-/**
- * Format a distance in kilometres.
- * Example: 74078.4 → "74,078 km"; with decimals 1 → "74,078.4 km"
- */
-export function formatDistance(value?: number | null, decimals = 0): string {
-  if (isMissing(value)) return '';
-  return `${formatNumber(value, decimals)} km`;
-}
-
-/**
- * Format fuel efficiency.
- * Example: 16.153 → "16.15 km/L"
- */
-export function formatEfficiency(value?: number | null, decimals = 2): string {
-  if (isMissing(value)) return '';
-  return `${formatNumber(value, decimals, decimals)} km/L`;
 }

@@ -2,12 +2,13 @@
 import { computed, Ref } from 'vue';
 import type { DetailedStats } from '../types/FuelEntry';
 import { useFuelStore } from '../stores/fuelStore';
-import { formatCurrency } from '../utils/format';
+import type { UnitFormat } from '../utils/units';
 
 /**
  * Provide insight into fuel efficiency compared to average.
  *
- * Efficiency is in km/L, so a HIGHER value means LOWER fuel consumption.
+ * Always given in km/L (the stored form, whatever the user's units), so a
+ * HIGHER value means LOWER fuel consumption.
  *
  * @param value - Current efficiency value (km/L)
  * @param avg - Average efficiency value (km/L)
@@ -42,9 +43,6 @@ export function formatPeriod(label: string): string {
   return new Date(year, month - 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
-/** A distance for reading, e.g. 15,347. */
-const formatDistance = (km: number): string => Math.round(km).toLocaleString('en-GB');
-
 /**
  * One sentence comparing a period with the average period it is measured
  * against, e.g. "Your efficiency was slightly higher than in an average year,
@@ -66,7 +64,7 @@ function compareWithAverage(efficiencyRatio: number, spentMore: boolean, average
  * @param viewMode - Reactive mode ('yearly' or 'monthly')
  * @param selectedYearRow - Reactive selected yearly stats row
  * @param selectedMonthRow - Reactive selected monthly stats row
- * @param currencyCode - Reactive currency code for formatting
+ * @param units - The user's units, for the numbers in the sentence
  *
  * @returns summaryBlock - Computed summary object or null
  */
@@ -74,7 +72,7 @@ export function useSummaryBlock(
   viewMode: Ref<'yearly' | 'monthly'>,
   selectedYearRow: Ref<DetailedStats['yearly_stats'][0] | null>,
   selectedMonthRow: Ref<DetailedStats['monthly_stats'][0] | null>,
-  currencyCode: Ref<string>,
+  units: Ref<UnitFormat>,
 ) {
   const store = useFuelStore();
   const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?? null);
@@ -93,9 +91,9 @@ export function useSummaryBlock(
 
       return {
         period: formatPeriod(row.period_label),
-        totalDistance: formatDistance(row.total_distance),
-        averageEfficiency: row.average_km_per_liter.toFixed(2),
-        totalCost: formatCurrency(row.total_cost, currencyCode.value),
+        totalDistance: units.value.distance(row.total_distance),
+        averageEfficiency: units.value.efficiency(row.average_km_per_liter, 2),
+        totalCost: units.value.money(row.total_cost),
         comparison: compareWithAverage(
           row.average_km_per_liter / avgAllYears,
           row.total_cost >= avgAllCost,
@@ -118,9 +116,9 @@ export function useSummaryBlock(
 
       return {
         period: formatPeriod(row.period_label),
-        totalDistance: formatDistance(row.total_distance ?? 0),
-        averageEfficiency: row.average_km_per_liter.toFixed(2),
-        totalCost: formatCurrency(row.total_cost, currencyCode.value),
+        totalDistance: units.value.distance(row.total_distance ?? 0),
+        averageEfficiency: units.value.efficiency(row.average_km_per_liter, 2),
+        totalCost: units.value.money(row.total_cost),
         comparison: compareWithAverage(
           row.average_km_per_liter / avgYearEff,
           row.total_cost >= avgYearCost,

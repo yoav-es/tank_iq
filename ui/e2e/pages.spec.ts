@@ -109,7 +109,7 @@ test('Log: efficiency better than the average is marked, in words too', async ({
   await expect(best).toHaveClass(/tag--good/);
   await expect(best).toContainText('better than your average');
 
-  await page.getByLabel('Sort by').selectOption({ label: 'Lowest efficiency' });
+  await page.getByLabel('Sort by').selectOption({ label: 'Worst efficiency' });
   await expect(page.locator('tbody tr').first().locator('.tag')).not.toHaveClass(/good/);
 });
 
@@ -209,7 +209,7 @@ test('Dashboard: the latest month on the key tile, compared with your average', 
 
   const hero = page.locator('.dashboard__hero');
   await expect(hero).toContainText('Average efficiency, November 2025');
-  await expect(hero).toContainText(/km\/L (better than|below) your average|Same as your average/);
+  await expect(hero).toContainText(/km\/L (better|worse) than your average|Same as your average/);
 
   await page.getByRole('button', { name: 'Yearly' }).click();
   await expect(hero).toContainText('Average efficiency, 2025');

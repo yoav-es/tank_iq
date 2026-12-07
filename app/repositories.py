@@ -24,7 +24,7 @@ from datetime import date, datetime
 from sqlalchemy import and_, delete, extract, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.tables import AuthSession, FuelEntry, User
+from app.tables import AuthSession, FuelEntry, User, Vehicle
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,26 @@ class PeriodTotals:
     total_distance: float
     total_cost: float
     count: int
+
+
+class VehicleRepository:
+    """Data access for one user's rows in the vehicles table (scoped like entries)."""
+
+    def __init__(self, session: Session, user_id: int):
+        self.session = session
+        self.user_id = user_id
+
+    def get(self) -> Vehicle | None:
+        """This user's vehicle (the first, while there is one per account), or None."""
+        query = select(Vehicle).where(Vehicle.user_id == self.user_id).order_by(Vehicle.id)
+        return self.session.scalars(query).first()
+
+    def add(self, vehicle: Vehicle) -> Vehicle:
+        """Stage a new vehicle for this user, so its id is assigned."""
+        vehicle.user_id = self.user_id
+        self.session.add(vehicle)
+        self.session.flush()
+        return vehicle
 
 
 class FuelEntryRepository:

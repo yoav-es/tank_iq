@@ -22,8 +22,13 @@ from sqlalchemy.orm import Session
 
 from app.auth import AuthService
 from app.config import Settings
-from app.repositories import FuelEntryRepository, SessionRepository, UserRepository
-from app.services import EntryService
+from app.repositories import (
+    FuelEntryRepository,
+    SessionRepository,
+    UserRepository,
+    VehicleRepository,
+)
+from app.services import EntryService, VehicleService
 from app.tables import User
 
 SESSION_COOKIE = "tankiq_session"
@@ -130,7 +135,15 @@ def get_entry_service(session: SessionDep, user: CurrentUser) -> EntryService:
     therefore closed to visitors who are not signed in (401), and sees only
     the user's own entries (the repository is scoped to the user).
     """
-    return EntryService(FuelEntryRepository(session, user.id))
+    return EntryService(FuelEntryRepository(session, user.id), get_vehicle_service(session, user))
 
 
 EntryServiceDep = Annotated[EntryService, Depends(get_entry_service)]
+
+
+def get_vehicle_service(session: SessionDep, user: CurrentUser) -> VehicleService:
+    """The signed-in user's vehicle (units and currency)."""
+    return VehicleService(VehicleRepository(session, user.id))
+
+
+VehicleServiceDep = Annotated[VehicleService, Depends(get_vehicle_service)]

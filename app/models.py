@@ -9,6 +9,7 @@ schemas across API endpoints and enforces data integrity.
 
 import re
 from datetime import date, datetime, timedelta
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -310,9 +311,44 @@ class AccountInfo(BaseModel):
     created_at: datetime
 
 
+# --- Vehicle: units and currency ---
+# Entries are stored in km, litres and price per litre; these say how the app
+# shows and takes them. The frontend converts (ui/src/utils/units.ts).
+DistanceUnit = Literal["km", "mi"]
+VolumeUnit = Literal["L", "gal_us", "gal_uk"]
+EfficiencyUnit = Literal["km_per_l", "l_per_100km", "mpg_us", "mpg_uk"]
+MAX_VEHICLE_NAME_LENGTH = 60
+
+
+class VehicleSettings(BaseModel):
+    """A vehicle's name and display units, as sent by the client (PUT /vehicle)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=MAX_VEHICLE_NAME_LENGTH)
+    distance_unit: DistanceUnit = "km"
+    volume_unit: VolumeUnit = "L"
+    efficiency_unit: EfficiencyUnit = "km_per_l"
+    # An ISO 4217 code; only a label, amounts are never converted
+    currency: str = Field(default="ILS", pattern=r"^[A-Z]{3}$")
+
+
+class VehicleOut(VehicleSettings):
+    """A stored vehicle (GET /vehicle)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+# How every account starts: what the app showed before vehicles existed
+DEFAULT_VEHICLE = VehicleSettings(name="My car")
+
+
 class AccountExport(BaseModel):
     """Everything stored about a user, as downloaded from /account/export."""
 
     exported_at: datetime
     account: AccountInfo
+    vehicle: VehicleOut
     entries: list[FuelEntryDB]

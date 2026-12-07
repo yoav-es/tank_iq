@@ -85,12 +85,85 @@
       </form>
     </div>
 
+    <!-- Your car: name, units and currency -->
+    <form
+      class="account__card panel rise"
+      style="--i: 2"
+      novalidate
+      aria-labelledby="car-title"
+      @submit.prevent="saveCar"
+    >
+      <h2 id="car-title" class="account__title">Your car</h2>
+      <p class="account__text">
+        The units and currency every page shows and every form takes. Changing them changes only how
+        your fill-ups are shown, not the fill-ups themselves. Amounts are not converted between
+        currencies.
+      </p>
+      <label class="field account__field">
+        <span class="field__label">Name</span>
+        <input
+          v-model="car.name"
+          class="input"
+          type="text"
+          maxlength="60"
+          required
+          :disabled="savingCar"
+        />
+      </label>
+      <div class="account__grid">
+        <label class="field">
+          <span class="field__label">Distance</span>
+          <select v-model="car.distance_unit" class="select" :disabled="savingCar">
+            <option v-for="o in DISTANCE_OPTIONS" :key="o.value" :value="o.value">
+              {{ o.label }}
+            </option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Fuel</span>
+          <select v-model="car.volume_unit" class="select" :disabled="savingCar">
+            <option v-for="o in VOLUME_OPTIONS" :key="o.value" :value="o.value">
+              {{ o.label }}
+            </option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Efficiency</span>
+          <select v-model="car.efficiency_unit" class="select" :disabled="savingCar">
+            <option v-for="o in EFFICIENCY_OPTIONS" :key="o.value" :value="o.value">
+              {{ o.label }}
+            </option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Currency</span>
+          <select v-model="car.currency" class="select" :disabled="savingCar">
+            <option v-for="code in currencyCodes" :key="code" :value="code">
+              {{ currencyLabel(code) }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <p v-if="carError" class="message message--error" role="alert">
+        <CircleAlert :size="18" aria-hidden="true" />{{ carError }}
+      </p>
+      <div>
+        <button
+          type="submit"
+          class="button button--primary"
+          :disabled="savingCar || !carChanged || !car.name.trim()"
+        >
+          {{ savingCar ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+    </form>
+
     <!-- Your data -->
-    <div class="account__card panel rise" style="--i: 2">
+    <div class="account__card panel rise" style="--i: 3">
       <h2 class="account__title">Your data</h2>
       <p class="account__text">
-        Download everything TankIQ stores about you (your account details and all your entries) as a
-        JSON file. For a spreadsheet, use Export CSV on the Log page.
+        Download everything TankIQ stores about you (your account details, your car and all your
+        entries) as a JSON file. For a spreadsheet, use Export CSV on the Log page.
       </p>
       <div>
         <button
@@ -107,7 +180,7 @@
     <!-- Change password -->
     <form
       class="account__card panel rise"
-      style="--i: 3"
+      style="--i: 4"
       novalidate
       aria-labelledby="password-title"
       @submit.prevent="submitPasswordChange"
@@ -165,7 +238,7 @@
     </form>
 
     <!-- Danger zone -->
-    <div class="account__card account__card--danger panel rise" style="--i: 4">
+    <div class="account__card account__card--danger panel rise" style="--i: 5">
       <h2 class="account__title">Danger zone</h2>
 
       <div class="account__danger-row">
@@ -247,7 +320,16 @@ import { CircleAlert, Info } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../stores/authStore';
 import { useFuelStore } from '../stores/fuelStore';
+import { useVehicleStore } from '../stores/vehicleStore';
 import { useToast } from '../composables/useToast';
+import type { VehicleSettings } from '../types/Vehicle';
+import {
+  CURRENCY_CODES,
+  DISTANCE_OPTIONS,
+  EFFICIENCY_OPTIONS,
+  VOLUME_OPTIONS,
+  currencyLabel,
+} from '../utils/units';
 import * as apiService from '../services/api-service';
 import { ApiError } from '../services/api-service';
 
@@ -268,6 +350,46 @@ function failureText(err: unknown, fallback: string): string {
     return 'Too many attempts. Please wait a minute and try again.';
   }
   return err instanceof ApiError ? err.message : fallback;
+}
+
+// -------------------- Your car --------------------
+const vehicleStore = useVehicleStore();
+
+/** The vehicle's current settings, as the form edits them */
+function savedCar(): VehicleSettings {
+  const v = vehicleStore.vehicle;
+  return {
+    name: v?.name ?? 'My car',
+    distance_unit: v?.distance_unit ?? 'km',
+    volume_unit: v?.volume_unit ?? 'L',
+    efficiency_unit: v?.efficiency_unit ?? 'km_per_l',
+    currency: v?.currency ?? 'ILS',
+  };
+}
+
+const car = ref<VehicleSettings>(savedCar());
+const savingCar = ref(false);
+const carError = ref('');
+const carChanged = computed(() => JSON.stringify(car.value) !== JSON.stringify(savedCar()));
+// A currency saved outside the list (through the API) still shows
+const currencyCodes = computed(() =>
+  CURRENCY_CODES.includes(car.value.currency)
+    ? CURRENCY_CODES
+    : [car.value.currency, ...CURRENCY_CODES],
+);
+
+async function saveCar(): Promise<void> {
+  carError.value = '';
+  savingCar.value = true;
+  try {
+    await vehicleStore.save({ ...car.value, name: car.value.name.trim() });
+    car.value = savedCar();
+    showToast('Saved: every page now uses these units', 'success');
+  } catch (err) {
+    carError.value = failureText(err, 'Could not save. Please try again.');
+  } finally {
+    savingCar.value = false;
+  }
 }
 
 // -------------------- Export --------------------
@@ -458,6 +580,13 @@ async function submitConfirm(): Promise<void> {
   font-size: var(--font-size-md);
   line-height: var(--line-height-normal);
   color: var(--color-muted);
+}
+
+/* Unit choices: two columns where there is room */
+.account__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
 }
 
 .account__details {

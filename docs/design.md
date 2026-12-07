@@ -268,6 +268,19 @@ Each step is its own version with screenshots before and after.
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.
 
+### Units and currency (D2, 2.11.0)
+
+A "Your car" card on the Account page: a name, and the units every page shows and every form takes. Distance in kilometres or miles; fuel in liters, US or UK gallons; efficiency as km/L, L/100 km or mpg (US or UK); and a currency from a list of 25.
+
+Decisions made while building it:
+- **Fill-ups are stored in km, liters and price per liter, always.** The vehicle only says how to show and take them, and the frontend converts at the edge (`ui/src/utils/units.ts`, the only file that does unit maths). Switching to miles rewrites nothing, so switching back is exact and the API, CSV files and statistics stay in one system.
+- **Comparisons stay on the stored km/L.** "Better than your average", best month, sorting by efficiency and the insights are all decided in km/L, where higher is always better; only the number shown changes. So L/100 km, where the lower number is the better one, came out right without special cases, and the Dashboard says "better than" or "worse than" instead of "below". This is the groundwork for electric cars (kWh/100 km).
+- **The currency is a label;** amounts are never converted (there are no exchange rates in a fuel log). Symbols are the short local ones ("$", "€", "₪"), not British English's "US$".
+- **A vehicle table, one per account for now.** Entries are not linked to it yet: that, and more than one car, is the next step. The table name and the `/vehicle` endpoint are already the right shape for it.
+- **The form takes values in the user's units** and converts on saving. Editing a fill-up shows it rounded to what the fields take (0.1 mi, 0.01 gal), so saving it unchanged in miles or gallons can move a stored value by that rounding; in km and liters nothing moves. Undo after a delete restores the stored values directly, without converting.
+- **The server's odometer messages use the user's distance unit** ("higher than 10,000 mi"); the input limits are converted for the browser's own checks.
+- **The demo's units are put back every day** with its data, so one visitor switching to miles does not leave it that way for the next.
+
 ### Installable app (C1, 2.10.0)
 
 TankIQ is a PWA: a web app manifest says what the installed app is called, which icons it uses and that it opens in its own window; a service worker keeps the app's files on the device so it opens at once. Built with `vite-plugin-pwa` (Workbox), which writes both at build time.

@@ -20,6 +20,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.models import (
+    DEFAULT_VEHICLE,
     MAX_DISTANCE_KM,
     BulkImportResult,
     BulkImportSkipped,
@@ -31,9 +32,11 @@ from app.models import (
     FuelEntryUpdate,
     OverallStats,
     TimePeriodStats,
+    VehicleOut,
+    VehicleSettings,
 )
-from app.repositories import FuelEntryRepository, PeriodTotals
-from app.tables import FuelEntry
+from app.repositories import FuelEntryRepository, PeriodTotals, VehicleRepository
+from app.tables import FuelEntry, Vehicle
 from app.utils import calculate_entry_stats, convert_entries_to_csv, get_overall_stats
 
 logger = logging.getLogger(__name__)
@@ -110,11 +113,56 @@ def _validation_reason(exc: ValidationError) -> str:
     return "; ".join(err["msg"].removeprefix("Value error, ") for err in exc.errors())
 
 
+KM_PER_MILE = 1.609344
+
+
+class VehicleService:
+    """The user's vehicle: its name, and the units and currency the app shows."""
+
+    def __init__(self, repository: VehicleRepository):
+        self.repository = repository
+
+    def get(self) -> VehicleOut:
+        """The vehicle; an account without one gets the default (km, litres, km/L, ILS)."""
+        return VehicleOut.model_validate(self._get_or_create())
+
+    def update(self, settings: VehicleSettings) -> VehicleOut:
+        vehicle = self._get_or_create()
+        for field, value in settings.model_dump().items():
+            setattr(vehicle, field, value)
+        logger.info("Updated vehicle %s.", vehicle.id)
+        return VehicleOut.model_validate(vehicle)
+
+    def reset(self) -> VehicleOut:
+        """Back to the default name, units and currency (the daily demo reset)."""
+        return self.update(DEFAULT_VEHICLE)
+
+    def distance_unit(self) -> str:
+        """km or mi, for messages; km while the account has no vehicle yet."""
+        vehicle = self.repository.get()
+        return vehicle.distance_unit if vehicle is not None else "km"
+
+    def _get_or_create(self) -> Vehicle:
+        vehicle = self.repository.get()
+        if vehicle is None:
+            vehicle = self.repository.add(Vehicle(**DEFAULT_VEHICLE.model_dump()))
+            logger.info("Created the default vehicle %s.", vehicle.id)
+        return vehicle
+
+
 class EntryService:
     """Use cases for fuel entries."""
 
-    def __init__(self, repository: FuelEntryRepository):
+    def __init__(self, repository: FuelEntryRepository, vehicle: VehicleService | None = None):
         self.repository = repository
+        # Only for messages: distances in them are given in the user's unit
+        self.vehicle = vehicle
+
+    def _distance_text(self, km: float) -> str:
+        """A distance for a message, in the user's unit: "10,000 km" or "6,214 mi"."""
+        if self.vehicle is not None and self.vehicle.distance_unit() == "mi":
+            return f"{km / KM_PER_MILE:,.0f} mi"
+        return f"{km:,.0f} km"
 
     # --- Single entries ---
 
@@ -159,12 +207,12 @@ class EntryService:
         after = self.repository.reading_after(day, entry_id)
         if before is not None and odometer <= before.odometer:
             raise EntryRuleError(
-                f"The odometer reading must be higher than {before.odometer:,.0f} km, "
+                f"The odometer reading must be higher than {self._distance_text(before.odometer)}, "
                 f"the reading on {before.date.isoformat()}."
             )
         if after is not None and odometer >= after.odometer:
             raise EntryRuleError(
-                f"The odometer reading must be lower than {after.odometer:,.0f} km, "
+                f"The odometer reading must be lower than {self._distance_text(after.odometer)}, "
                 f"the reading on {after.date.isoformat()}."
             )
 
@@ -177,7 +225,7 @@ class EntryService:
             distance = round(odometer - before.odometer, 1)
             if distance > MAX_DISTANCE_KM:
                 raise EntryRuleError(
-                    f"That is {distance:,.0f} km since the reading on "
+                    f"That is {self._distance_text(distance)} since the reading on "
                     f"{before.date.isoformat()}, more than one tank can go: a fill-up "
                     "may be missing. Enter the distance driven."
                 )

@@ -27,8 +27,13 @@ from sqlalchemy.orm import Session
 from app.auth import AuthService
 from app.config import get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
-from app.repositories import FuelEntryRepository, SessionRepository, UserRepository
-from app.services import EntryService
+from app.repositories import (
+    FuelEntryRepository,
+    SessionRepository,
+    UserRepository,
+    VehicleRepository,
+)
+from app.services import EntryService, VehicleService
 from app.tables import User
 
 DEMO_USERNAME = "demo"
@@ -90,7 +95,10 @@ def _auth_service(session: Session) -> AuthService:
 
 
 def reset_demo(session: Session, today: date | None = None) -> User:
-    """Create the demo account if missing, and replace its entries with the demo data."""
+    """
+    Create the demo account if missing, replace its entries with the demo data
+    and put its vehicle back to the default units.
+    """
     users = UserRepository(session)
     demo = users.find_demo()
     if demo is None:
@@ -105,6 +113,8 @@ def reset_demo(session: Session, today: date | None = None) -> User:
     result = entries.bulk_import(demo_entries(today or date.today()))
     if result.skipped:  # the generator is wrong; fail loudly rather than seed half the data
         raise RuntimeError(f"Demo data rejected: {result.skipped[0].error}")
+    # Visitors may have changed the units too
+    VehicleService(VehicleRepository(session, demo.id)).reset()
     print(f"Reset the demo data ({result.imported} entries).")
     return demo
 

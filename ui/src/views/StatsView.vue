@@ -56,15 +56,15 @@
       <dl class="stats__figures">
         <div class="stats__figure">
           <dt>Distance</dt>
-          <dd class="num">{{ formatDistance(selectedRow.total_distance) }}</dd>
+          <dd class="num">{{ u.distance(selectedRow.total_distance) }}</dd>
         </div>
         <div class="stats__figure">
           <dt>Efficiency</dt>
-          <dd class="num">{{ formatEfficiency(selectedRow.average_km_per_liter) }}</dd>
+          <dd class="num">{{ u.efficiency(selectedRow.average_km_per_liter, 2) }}</dd>
         </div>
         <div class="stats__figure">
           <dt>Spent on fuel</dt>
-          <dd class="num">{{ formatCurrency(selectedRow.total_cost, 'ILS', undefined, 0) }}</dd>
+          <dd class="num">{{ u.money(selectedRow.total_cost, 0) }}</dd>
         </div>
         <div class="stats__figure">
           <dt>Fill-ups</dt>
@@ -72,8 +72,8 @@
         </div>
       </dl>
       <p class="stats__sentence">
-        In {{ summaryBlock.period }} you drove {{ summaryBlock.totalDistance }} km at an average of
-        {{ summaryBlock.averageEfficiency }} km/L, and spent {{ summaryBlock.totalCost }} on fuel.
+        In {{ summaryBlock.period }} you drove {{ summaryBlock.totalDistance }} at an average of
+        {{ summaryBlock.averageEfficiency }}, and spent {{ summaryBlock.totalCost }} on fuel.
         {{ summaryBlock.comparison }}
       </p>
       <ul v-if="insights" class="stats__insights">
@@ -100,7 +100,9 @@
         <div class="stats__chart-head">
           <h2 id="efficiency-title" class="stats__card-title">{{ titles.efficiency }}</h2>
           <span class="stats__legend" aria-hidden="true">
-            <span class="stats__legend-item"> <span class="stats__legend-line"></span>km/L </span>
+            <span class="stats__legend-item">
+              <span class="stats__legend-line"></span>{{ u.label.efficiency }}
+            </span>
             <span class="stats__legend-item">
               <span class="stats__legend-line stats__legend-line--dashed"></span>Your average
             </span>
@@ -139,7 +141,9 @@
         aria-labelledby="spread-title"
       >
         <h2 id="spread-title" class="stats__card-title">How efficient your fill-ups were</h2>
-        <p class="stats__note">Every fill-up since you started, grouped by km/L.</p>
+        <p class="stats__note">
+          Every fill-up since you started, grouped by {{ u.label.efficiency }}.
+        </p>
         <div class="stats__chart">
           <canvas ref="spreadCanvas" role="img" :aria-label="descriptions.spread"></canvas>
         </div>
@@ -167,20 +171,16 @@ import {
   usePeriodLabels,
   useSummaryBlock,
 } from '../composables/useStats';
-import {
-  dateParts,
-  formatCurrency,
-  formatDistance,
-  formatEfficiency,
-  formatNumber,
-} from '../utils/format';
+import { dateParts, formatNumber } from '../utils/format';
+import { useUnits } from '../composables/useUnits';
 
 const store = useFuelStore();
 const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?? null);
 
 const viewMode = ref<'yearly' | 'monthly'>('yearly');
 const selectedPeriod = ref<string | null>(null);
-const currencyCode = ref('ILS');
+// Numbers in the user's units; comparisons stay on the stored km/L (utils/units.ts)
+const u = useUnits();
 
 // -------------------- Periods --------------------
 const { yearlyLabels, monthlyLabels } = usePeriodLabels(detailedStats);
@@ -207,7 +207,7 @@ const selectedRow = computed(() =>
 );
 
 // -------------------- Summary and insights --------------------
-const { summaryBlock } = useSummaryBlock(viewMode, selectedYearRow, selectedMonthRow, currencyCode);
+const { summaryBlock } = useSummaryBlock(viewMode, selectedYearRow, selectedMonthRow, u);
 
 /** Rows the selected period is compared with: every year, or the months of its year */
 const comparisonRows = computed(() => {
@@ -251,9 +251,9 @@ const points = computed(() => {
       .sort((a, b) => a.period_label.localeCompare(b.period_label))
       .map((m) => ({
         label: dateParts(`${m.period_label}-01`)?.month ?? m.period_label,
-        efficiency: m.average_km_per_liter,
+        efficiency: u.value.efficiencyValue(m.average_km_per_liter),
         cost: m.total_cost,
-        distance: m.total_distance,
+        distance: u.value.distanceValue(m.total_distance),
       }));
   }
   return store.entries
@@ -263,9 +263,9 @@ const points = computed(() => {
       const parts = dateParts(e.date);
       return {
         label: parts ? `${parts.day} ${parts.month}` : (e.date ?? ''),
-        efficiency: e.km_per_liter,
+        efficiency: u.value.efficiencyValue(e.km_per_liter),
         cost: e.total_cost,
-        distance: e.distance,
+        distance: u.value.distanceValue(e.distance),
       };
     });
 });
@@ -281,7 +281,7 @@ const titles = computed(() => {
 });
 
 const average = computed(() => store.overallStats?.average_km_per_liter ?? null);
-const spread = computed(() => computeEfficiencyHistogramBins(store.entries));
+const spread = computed(() => computeEfficiencyHistogramBins(store.entries, u.value));
 
 /** A chart's highest and lowest point, in words, for screen readers */
 function describe(title: string, values: number[], show: (value: number) => string): string {
@@ -299,22 +299,24 @@ const descriptions = computed(() => {
   const list = points.value;
   const bins = spread.value;
   const most = bins.counts.indexOf(Math.max(...bins.counts));
+  const f = u.value;
+  // Chart points are already in the user's units
   return {
     efficiency:
       describe(
         titles.value.efficiency,
         list.map((p) => p.efficiency),
-        (v) => formatEfficiency(v, 1),
-      ) + ` Your average is ${formatEfficiency(average.value, 1)}.`,
+        (v) => `${formatNumber(v, 1, 1)} ${f.label.efficiency}`,
+      ) + ` Your average is ${f.efficiency(average.value, 1)}.`,
     cost: describe(
       titles.value.cost,
       list.map((p) => p.cost),
-      (v) => formatCurrency(v, 'ILS', undefined, 0),
+      (v) => f.money(v, 0),
     ),
     distance: describe(
       titles.value.distance,
       list.map((p) => p.distance),
-      (v) => formatDistance(v),
+      (v) => `${formatNumber(v, 0)} ${f.label.distance}`,
     ),
     spread: bins.labels.length
       ? `How efficient your fill-ups were: most fill-ups (${bins.counts[most]}) were ${bins.labels[most]}.`
@@ -336,15 +338,20 @@ const charts: Record<'efficiency' | 'cost' | 'distance' | 'spread', ChartJS | nu
 
 function drawPeriodCharts(): void {
   const list = points.value;
+  const f = u.value;
   const labels = list.map((p) => p.label);
   const efficiency = list.map((p) => p.efficiency);
   // A month's fill-ups are separate points: bars; a year's months form a trend: a line
   const trend = viewMode.value === 'yearly';
   const efficiencySets: ChartData<'line' | 'bar'>['datasets'] = [
-    { ...buildDataset(trend ? 'line' : 'bar', efficiency, 'efficiency'), label: 'km/L' },
+    {
+      ...buildDataset(trend ? 'line' : 'bar', efficiency, 'efficiency'),
+      label: f.label.efficiency,
+    },
   ];
   if (average.value !== null) {
-    efficiencySets.push(buildReferenceLine(average.value, labels.length, 'Your average'));
+    const line = f.efficiencyValue(average.value);
+    efficiencySets.push(buildReferenceLine(line, labels.length, 'Your average'));
   }
   charts.efficiency = drawChart(
     charts.efficiency,
@@ -352,7 +359,7 @@ function drawPeriodCharts(): void {
     trend ? 'line' : 'bar',
     labels,
     efficiencySets,
-    chartOptions('km/L'),
+    chartOptions(f.label.efficiency),
   );
 
   const cost = list.map((p) => p.cost);
@@ -361,8 +368,8 @@ function drawPeriodCharts(): void {
     costCanvas.value,
     'bar',
     labels,
-    [{ ...buildDataset('bar', cost, 'cost'), label: '₪' }],
-    chartOptions('₪'),
+    [{ ...buildDataset('bar', cost, 'cost'), label: f.label.currency }],
+    chartOptions(f.label.currency),
   );
 
   const distance = list.map((p) => p.distance);
@@ -371,8 +378,8 @@ function drawPeriodCharts(): void {
     distanceCanvas.value,
     'bar',
     labels,
-    [{ ...buildDataset('bar', distance, 'distance'), label: 'km' }],
-    chartOptions('km'),
+    [{ ...buildDataset('bar', distance, 'distance'), label: f.label.distance }],
+    chartOptions(f.label.distance),
   );
 }
 

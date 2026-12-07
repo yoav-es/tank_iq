@@ -20,7 +20,8 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 - **Dark mode**, persisted between visits.
 - **Installable app** – on a phone or computer, install TankIQ from the browser: it gets its own icon and window and opens at once (the app's files are kept on the device; your data always comes from the server).
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
-- **Account page** – download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
+- **Units and currency** – kilometres or miles, liters or US or UK gallons, km/L, L/100 km or mpg, and your own currency, chosen on the Account page. Every page, form and chart follows; your fill-ups are stored the same way whatever you choose, so switching never changes them.
+- **Account page** – your car's name, units and currency; download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
 - **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
 - **Privacy notice** at `/privacy`, linked from every page: what is stored, why, where, for how long, and how to use your rights.
 - **REST API** with automatic OpenAPI docs at `/docs`.
@@ -255,13 +256,15 @@ All `/entries` and `/stats` routes require a signed-in user (otherwise `401`) an
 | `GET` | `/entries/export/` | CSV export, optional `start_date` / `end_date` (YYYY-MM-DD) |
 | `POST` | `/entries/bulk` | Import up to 1000 entries; invalid rows are skipped and reported |
 | `GET` | `/stats/` | Overall, monthly and yearly statistics |
+| `GET` | `/vehicle` | The user's vehicle: name, units and currency (created with km, litres, km/L and ILS if missing) |
+| `PUT` | `/vehicle` | Change the vehicle's name, units or currency; stored entries do not change |
 | `GET` | `/health` | Health check |
 | `POST` | `/auth/login` | Sign in with `{"login": username or email, "password": ...}`; sets the session cookie |
 | `POST` | `/auth/logout` | Sign out (ends the session on the server) |
 | `GET` | `/auth/me` | The signed-in user, or `401` |
 | `GET` | `/auth/demo` | `{"available": true}` when the demo sign-in is on |
 | `POST` | `/auth/demo` | Sign in to the demo account (`404` when the demo is off) |
-| `GET` | `/account/export` | Everything stored about the user (account details and all entries) as a JSON download |
+| `GET` | `/account/export` | Everything stored about the user (account details, vehicle and all entries) as a JSON download |
 | `POST` | `/account/email` | Change the email: `{"password": ..., "new_email": ...}` |
 | `POST` | `/account/password` | Change the password: `{"current_password": ..., "new_password": ...}`; signs out the user's other sessions |
 | `DELETE` | `/account` | Delete the account and all its entries; body `{"password": ...}` |
@@ -277,6 +280,8 @@ Example entry:
 Rate limits: nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
 
 Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up), odometer 0–2,000,000 km (optional), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
+
+**Units.** The API always speaks kilometres, litres and price per litre (and CSV files use them too), whatever units the user has chosen: the vehicle (`/vehicle`) only says how the app shows and takes numbers, and the frontend converts ([ui/src/utils/units.ts](ui/src/utils/units.ts)). Vehicle settings: `name` (1–60 characters), `distance_unit` `km` or `mi`, `volume_unit` `L`, `gal_us` or `gal_uk`, `efficiency_unit` `km_per_l`, `l_per_100km`, `mpg_us` or `mpg_uk`, and `currency` as an ISO 4217 code (`ILS`, `USD`...). The currency is a label: amounts are never converted.
 
 ### Security of sign-in
 

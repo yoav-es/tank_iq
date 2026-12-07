@@ -1,4 +1,5 @@
 // ui/src/composables/useChart.ts
+import type { UnitFormat } from '../utils/units';
 import { Chart as ChartJS } from 'chart.js/auto';
 import type { ChartOptions, ChartType, ChartData } from 'chart.js';
 import { markRaw } from 'vue';
@@ -202,35 +203,39 @@ export function drawChart(
 }
 
 /**
- * Compute histogram bins for fuel efficiency values.
- * - Bins are 2 km/L wide for readability.
+ * Compute histogram bins for fuel efficiency values, in the user's unit.
+ * - Bins are u.histogramStep wide (2 km/L, 1 L/100 km, 5 mpg) for readability.
  * - Returns empty arrays if no valid data.
  */
-export function computeEfficiencyHistogramBins(entries: { distance?: number; liters?: number }[]): {
+export function computeEfficiencyHistogramBins(
+  entries: { distance?: number; liters?: number }[],
+  u: UnitFormat,
+): {
   labels: string[];
   counts: number[];
 } {
   if (!entries?.length) return { labels: [], counts: [] };
 
+  const step = u.histogramStep;
   const efficiencies = entries
     .filter((e) => e.distance && e.liters)
-    .map((e) => e.distance! / e.liters!);
+    .map((e) => u.efficiencyValue(e.distance! / e.liters!));
 
   if (!efficiencies.length) return { labels: [], counts: [] };
 
-  const minEff = Math.floor(Math.min(...efficiencies) / 2) * 2;
-  let maxEff = Math.ceil(Math.max(...efficiencies) / 2) * 2;
+  const minEff = Math.floor(Math.min(...efficiencies) / step) * step;
+  let maxEff = Math.ceil(Math.max(...efficiencies) / step) * step;
 
   if (minEff === maxEff) {
-    maxEff = minEff + 2;
+    maxEff = minEff + step;
   }
 
   const labels: string[] = [];
   const counts: number[] = [];
 
-  for (let b = minEff; b < maxEff; b += 2) {
-    labels.push(`${b}–${b + 2} km/L`);
-    counts.push(efficiencies.filter((v) => v >= b && v < b + 2).length);
+  for (let b = minEff; b < maxEff; b += step) {
+    labels.push(`${b}–${b + step} ${u.label.efficiency}`);
+    counts.push(efficiencies.filter((v) => v >= b && v < b + step).length);
   }
 
   // If all bins are zero, avoid rendering an empty chart

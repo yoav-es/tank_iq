@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import type { User } from '../types/User';
 import * as apiService from '../services/api-service';
 import { useFuelStore } from './fuelStore';
+import { useVehicleStore } from './vehicleStore';
 
 interface AuthState {
   /** The signed-in user, or null. */
@@ -78,6 +79,7 @@ export const useAuthStore = defineStore('auth', {
       this.user = null;
       this.checked = true;
       useFuelStore().$reset();
+      useVehicleStore().$reset();
     },
   },
 });

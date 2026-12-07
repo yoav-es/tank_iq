@@ -9,6 +9,7 @@ import LoginView from '../views/LoginView.vue';
 import AccountView from '../views/AccountView.vue';
 import PrivacyView from '../views/PrivacyView.vue';
 import { useAuthStore } from '../stores/authStore';
+import { useVehicleStore } from '../stores/vehicleStore';
 import { HOME, safeRedirect } from '../utils/redirect';
 
 declare module 'vue-router' {
@@ -51,6 +52,8 @@ router.beforeEach(async (to) => {
   await auth.ensureChecked();
 
   if (to.name === 'Login' && auth.isSignedIn) return safeRedirect(to.query.redirect);
+  // The units every page shows numbers in, before the first page appears
+  if (auth.isSignedIn) await useVehicleStore().ensureLoaded();
   if (to.meta.public || auth.isSignedIn) return true;
   return { name: 'Login', query: to.fullPath === HOME ? {} : { redirect: to.fullPath } };
 });

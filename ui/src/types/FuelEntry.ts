@@ -1,4 +1,5 @@
 // ui/src/types/fuelEntry.ts
+import type { UnitFormat } from '../utils/units';
 
 /**
  * Base model shared across all fuel entry types.
@@ -95,6 +96,8 @@ export interface EntryListResponse {
 
 /**
  * What the fill-up form holds: numbers stay empty (null) until typed, instead of showing 0.
+ * They are in the user's units (miles, gallons, price per gallon...); formToInput
+ * converts them to the km, litres and price per litre the API takes.
  */
 export interface FuelEntryForm {
   date: string;
@@ -125,14 +128,22 @@ export function blankForm(): FuelEntryForm {
   };
 }
 
-/** A form filled in from a saved fill-up, for editing it. */
-export function formFromEntry(entry: FuelEntryBase): FuelEntryForm {
+/** Round to a number of decimals, without float noise like 612.5000000001. */
+const round = (value: number, decimals: number): number => Number(value.toFixed(decimals));
+
+/**
+ * A form filled in from a saved fill-up, for editing it, in the user's units.
+ * Values are rounded to what the fields take (odometer to whole units, distance
+ * to 0.1, the rest to 0.01): saving unchanged in miles or gallons can move a
+ * stored value by that rounding; in km and litres nothing changes.
+ */
+export function formFromEntry(entry: FuelEntryBase, u: UnitFormat): FuelEntryForm {
   return {
     date: entry.date ?? '',
-    odometer: entry.odometer ?? null,
-    distance: entry.distance,
-    liters: entry.liters,
-    price_per_liter: entry.price_per_liter,
+    odometer: entry.odometer == null ? null : round(u.distanceValue(entry.odometer), 0),
+    distance: round(u.distanceValue(entry.distance), 1),
+    liters: round(u.volumeValue(entry.liters), 2),
+    price_per_liter: round(u.priceValue(entry.price_per_liter), 2),
     notes: entry.notes ?? '',
   };
 }
@@ -143,16 +154,19 @@ function optionalNumber(value: number | null): number | null {
 }
 
 /**
- * The values to send to the server. An emptied liters or price field counts
- * as 0; an empty odometer or distance is left out (null).
+ * The values to send to the server, converted from the user's units to km,
+ * litres and price per litre. An emptied liters or price field counts as 0;
+ * an empty odometer or distance is left out (null).
  */
-export function formToInput(form: FuelEntryForm): FuelEntryInput {
+export function formToInput(form: FuelEntryForm, u: UnitFormat): FuelEntryInput {
+  const odometer = optionalNumber(form.odometer);
+  const distance = optionalNumber(form.distance);
   return {
     date: form.date,
-    odometer: optionalNumber(form.odometer),
-    distance: optionalNumber(form.distance),
-    liters: Number(form.liters) || 0,
-    price_per_liter: Number(form.price_per_liter) || 0,
+    odometer: odometer === null ? null : round(u.toKm(odometer), 1),
+    distance: distance === null ? null : round(u.toKm(distance), 2),
+    liters: round(u.toLiters(Number(form.liters) || 0), 3),
+    price_per_liter: round(u.toPerLiter(Number(form.price_per_liter) || 0), 4),
     notes: form.notes,
   };
 }

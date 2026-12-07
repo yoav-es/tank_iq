@@ -17,7 +17,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Query, Request, Response, status
 
 from app import __version__
-from app.dependencies import AuthServiceDep, CurrentUser, EntryServiceDep
+from app.dependencies import AuthServiceDep, CurrentUser, EntryServiceDep, VehicleServiceDep
 from app.models import (
     MAX_BULK_ENTRIES,
     BulkImportResult,
@@ -27,6 +27,8 @@ from app.models import (
     FuelEntryDB,
     FuelEntryUpdate,
     PasswordConfirmation,
+    VehicleOut,
+    VehicleSettings,
 )
 from app.rate_limit import (
     BULK_LIMIT,
@@ -149,3 +151,22 @@ def purge_all_entries(
     """Delete ALL of the user's entries; the password must be confirmed (403 if wrong)."""
     auth.confirm_password(user, confirmation.password)
     service.delete_all()
+
+
+@router.get("/vehicle", response_model=VehicleOut, tags=["Vehicle"])
+@limiter.limit(READ_LIMIT)
+def read_vehicle(request: Request, service: VehicleServiceDep) -> VehicleOut:
+    """
+    The user's vehicle: its name, and the units and currency the app shows.
+    Entries are always sent and stored in km, litres and price per litre.
+    """
+    return service.get()
+
+
+@router.put("/vehicle", response_model=VehicleOut, tags=["Vehicle"])
+@limiter.limit(WRITE_LIMIT)
+def update_vehicle(
+    request: Request, settings: VehicleSettings, service: VehicleServiceDep
+) -> VehicleOut:
+    """Change the vehicle's name, units or currency; stored entries do not change."""
+    return service.update(settings)

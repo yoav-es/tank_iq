@@ -14,7 +14,7 @@ from app.auth import AuthService
 from app.config import Settings, get_settings
 from app.repositories import SessionRepository, UserRepository
 from app.seed import DEMO_USERNAME, create_dev_accounts, demo_entries, reset_demo
-from app.tables import AuthSession, FuelEntry, User
+from app.tables import AuthSession, FuelEntry, User, Vehicle
 from tests.conftest import TEST_PASSWORD
 
 ENTRY = {"date": "2024-03-01", "liters": 40.0, "price_per_liter": 7.1, "distance": 640.0}
@@ -117,6 +117,7 @@ def test_change_password_checks_the_new_password(client):
 
 def test_delete_account_removes_the_user_entries_and_sessions(client, user, session):
     client.post("/entries/", json=ENTRY)
+    client.get("/vehicle")  # creates the vehicle
 
     response = client.request("DELETE", "/account", json={"password": TEST_PASSWORD})
 
@@ -125,6 +126,7 @@ def test_delete_account_removes_the_user_entries_and_sessions(client, user, sess
     assert session.get(User, user.id) is None
     assert _count(session, FuelEntry, user_id=user.id) == 0
     assert _count(session, AuthSession, user_id=user.id) == 0
+    assert _count(session, Vehicle, user_id=user.id) == 0
     assert client.get("/auth/me").status_code == 401
 
 
@@ -227,6 +229,19 @@ def test_reset_demo_restores_the_data(app, demo_user, anon_client, session):
     assert again.id == demo_user.id  # no second demo account
     assert _count(session, User, is_demo=True) == 1
     assert len(anon_client.get("/entries/").json()["entries"]) == original
+
+
+def test_reset_demo_puts_the_units_back(app, demo_user, anon_client):
+    """A visitor who switched the demo to miles does not leave it that way for the next."""
+    anon_client.post("/auth/demo")
+    anon_client.put("/vehicle", json={"name": "Visitor's car", "distance_unit": "mi"})
+
+    with app.state.session_factory.begin() as db_session:
+        reset_demo(db_session, today=date(2026, 1, 31))
+
+    vehicle = anon_client.get("/vehicle").json()
+    assert vehicle["name"] == "My car"
+    assert vehicle["distance_unit"] == "km"
 
 
 def test_reset_demo_does_not_touch_other_users(app, client, user, session):

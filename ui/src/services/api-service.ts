@@ -7,6 +7,7 @@ import type {
   DetailedStats,
 } from '../types/FuelEntry';
 import type { AccountExport, User } from '../types/User';
+import type { Vehicle, VehicleSettings } from '../types/Vehicle';
 
 /**
  * Base URL for API requests.
@@ -167,6 +168,15 @@ export const getDetailedStats = (signal?: AbortSignal): Promise<DetailedStats> =
 /** Delete all of the signed-in user's entries; the password must be confirmed (403 if wrong). */
 export const purgeEntries = (password: string): Promise<void> =>
   request<void>('/entries/', json('DELETE', { password }));
+
+// --- Vehicle ---
+
+/** The user's vehicle: name, display units and currency (created with defaults if missing). */
+export const getVehicle = (): Promise<Vehicle> => request<Vehicle>('/vehicle');
+
+/** Change the vehicle's name, units or currency; stored entries do not change. */
+export const updateVehicle = (settings: VehicleSettings): Promise<Vehicle> =>
+  request<Vehicle>('/vehicle', json('PUT', settings));
 
 // --- Account ---
 

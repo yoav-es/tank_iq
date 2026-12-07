@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.11.0] - 2026-12-07
+
+### Added
+- Units and currency (step D2): a "Your car" card on the Account page with a name and the units every page shows and every form takes: kilometres or miles; liters, US or UK gallons; km/L, L/100 km or mpg (US or UK); and the currency. Fill-ups are still stored in km, liters and price per liter: switching units never changes them.
+- `GET /vehicle` and `PUT /vehicle`; database migration 0008 adds the `vehicles` table (one per account for now, created with the previous units: km, liters, km/L, ILS). The account export includes it; deleting the account deletes it; the daily demo reset puts the demo's units back.
+- `ui/src/utils/units.ts`: every conversion between stored and shown values, and the unit names. Comparisons stay on the stored km/L, so in L/100 km the lower number counts as better.
+- Tests: the vehicle API (defaults, validation, per-user, entries unchanged, export, demo reset), odometer messages in miles, and browser tests with hand-worked values in US, UK and L/100 km units.
+
+### Changed
+- Dashboard: the latest period is "better than" or "worse than" your average (was "below").
+- Log: the sort option "Lowest efficiency" is now "Worst efficiency" (clear in L/100 km too).
+- Currency symbols are the short local ones ("$", not "US$").
+- Privacy notice: the car's name and the chosen units and currency are listed among the stored data.
+
+### Removed
+- `formatDistance` and `formatEfficiency` in `ui/src/utils/format.ts`, replaced by the units module.
+
 ## [2.10.3] - 2026-12-07
 
 ### Documentation

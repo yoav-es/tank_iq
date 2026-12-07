@@ -20,6 +20,7 @@ from app.dependencies import (
     CurrentUser,
     EntryServiceDep,
     SettingsDep,
+    VehicleServiceDep,
     clear_session_cookie,
 )
 from app.models import (
@@ -37,8 +38,10 @@ router = APIRouter(prefix="/account", tags=["Account"])
 
 @router.get("/export", response_model=AccountExport)
 @limiter.limit(EXPORT_LIMIT)
-def export_my_data(request: Request, user: CurrentUser, entries: EntryServiceDep) -> Response:
-    """Download everything stored about the user (account details and all entries) as JSON."""
+def export_my_data(
+    request: Request, user: CurrentUser, entries: EntryServiceDep, vehicle: VehicleServiceDep
+) -> Response:
+    """Download everything stored about the user (account, vehicle and all entries) as JSON."""
     now = utc_now()
     export = AccountExport(
         exported_at=now,
@@ -48,6 +51,7 @@ def export_my_data(request: Request, user: CurrentUser, entries: EntryServiceDep
             # SQLite returns times without a zone; they are stored in UTC
             created_at=user.created_at.replace(tzinfo=user.created_at.tzinfo or UTC),
         ),
+        vehicle=vehicle.get(),
         entries=entries.list_all(),
     )
     filename = f"tankiq-export-{user.username}-{now:%Y%m%d}.json"

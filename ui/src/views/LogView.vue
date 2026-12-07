@@ -90,8 +90,8 @@
               <tr>
                 <th scope="col" class="log__cell--text">Date</th>
                 <th scope="col">Distance</th>
-                <th scope="col">Liters</th>
-                <th scope="col">Price/L</th>
+                <th scope="col">{{ u.label.volumeName }}</th>
+                <th scope="col">Price/{{ u.label.volume }}</th>
                 <th scope="col">Total</th>
                 <th scope="col">Efficiency</th>
                 <th scope="col" class="log__cell--text">Notes</th>
@@ -107,16 +107,16 @@
                 <td class="log__cell--text log__cell--strong">
                   {{ formatShortDate(entry.date) }}
                   <span v-if="entry.odometer != null" class="log__odometer">
-                    at {{ formatDistance(entry.odometer, 0) }}
+                    at {{ u.distance(entry.odometer, 0) }}
                   </span>
                 </td>
-                <td>{{ formatDistance(entry.distance, 1) }}</td>
-                <td>{{ formatNumber(entry.liters, 2, 2) }}</td>
-                <td>{{ formatCurrency(entry.price_per_liter) }}</td>
-                <td class="log__cell--strong">{{ formatCurrency(entry.total_cost) }}</td>
+                <td>{{ u.distance(entry.distance, 1) }}</td>
+                <td>{{ formatNumber(u.volumeValue(entry.liters), 2, 2) }}</td>
+                <td>{{ u.price(entry.price_per_liter) }}</td>
+                <td class="log__cell--strong">{{ u.money(entry.total_cost) }}</td>
                 <td>
                   <span class="tag" :class="{ 'tag--good': isAboveAverage(entry) }">
-                    {{ formatEfficiency(entry.km_per_liter, 1) }}
+                    {{ u.efficiency(entry.km_per_liter, 1) }}
                     <span v-if="isAboveAverage(entry)" class="u-visually-hidden">
                       , better than your average
                     </span>
@@ -167,18 +167,16 @@
               <p class="log__card-line">
                 <span class="log__cell--strong">
                   <span class="u-visually-hidden">{{ formatShortDate(entry.date) }}: </span>
-                  {{ formatDistance(entry.distance, 1) }}
+                  {{ u.distance(entry.distance, 1) }}
                 </span>
-                <span class="log__cell--strong">{{ formatCurrency(entry.total_cost) }}</span>
+                <span class="log__cell--strong">{{ u.money(entry.total_cost) }}</span>
               </p>
               <p class="log__card-line log__card-line--sub">
-                <span>{{ formatNumber(entry.liters, 2, 2) }} L</span>
+                <span>{{ u.volume(entry.liters) }}</span>
                 <span :class="{ 'log__good-text': isAboveAverage(entry) }">
-                  {{ formatEfficiency(entry.km_per_liter, 1) }}
+                  {{ u.efficiency(entry.km_per_liter, 1) }}
                 </span>
-                <span v-if="entry.odometer != null">
-                  at {{ formatDistance(entry.odometer, 0) }}
-                </span>
+                <span v-if="entry.odometer != null"> at {{ u.distance(entry.odometer, 0) }} </span>
                 <span v-if="entry.notes" class="log__card-notes">{{ entry.notes }}</span>
               </p>
             </div>
@@ -227,6 +225,7 @@
     <p id="csv-format" class="log__hint">
       Import expects a CSV file with the columns
       <code>date,distance,liters,price_per_liter,notes</code>, in that order, with that header row.
+      CSV files always use kilometres, liters and price per liter, whatever units you show.
     </p>
 
     <!-- Edit a fill-up (and, on a phone, add one) -->
@@ -259,17 +258,11 @@ import { storeToRefs } from 'pinia';
 import { Download, Pencil, Plus, Search, Trash2, Upload } from 'lucide-vue-next';
 import FillUpFields from '../components/FillUpFields.vue';
 import { useToast } from '../composables/useToast';
+import { useUnits } from '../composables/useUnits';
 import { useFuelStore } from '../stores/fuelStore';
 import { useEntries, type SortField, type SortOrder } from '../composables/useEntries';
 import { parseCsvRows, toCsv, downloadCsv } from '../utils/csv';
-import {
-  dateParts,
-  formatCurrency,
-  formatDistance,
-  formatEfficiency,
-  formatNumber,
-  formatShortDate,
-} from '../utils/format';
+import { dateParts, formatNumber, formatShortDate } from '../utils/format';
 import {
   blankForm,
   formFromEntry,
@@ -281,6 +274,9 @@ import {
 // -------------------- Store --------------------
 const fuelStore = useFuelStore();
 const { entries, overallStats } = storeToRefs(fuelStore);
+
+// Numbers are shown and typed in the user's units (utils/units.ts)
+const u = useUnits();
 
 // -------------------- Messages --------------------
 const { showToast } = useToast();
@@ -305,7 +301,7 @@ const SORTS: Record<string, { label: string; field: SortField; order: SortOrder 
   newest: { label: 'Newest first', field: 'date', order: 'newest' },
   oldest: { label: 'Oldest first', field: 'date', order: 'oldest' },
   best: { label: 'Best efficiency', field: 'km_per_liter', order: 'newest' },
-  worst: { label: 'Lowest efficiency', field: 'km_per_liter', order: 'oldest' },
+  worst: { label: 'Worst efficiency', field: 'km_per_liter', order: 'oldest' },
   cost: { label: 'Highest cost', field: 'total_cost', order: 'newest' },
   distance: { label: 'Longest distance', field: 'distance', order: 'newest' },
 };
@@ -343,9 +339,9 @@ const saving = ref(false);
 async function addFillUp(form: FuelEntryForm): Promise<boolean> {
   saving.value = true;
   try {
-    const created = await fuelStore.addEntry(formToInput(form));
+    const created = await fuelStore.addEntry(formToInput(form, u.value));
     highlight(created.id);
-    showToast(`Fill-up added: ${formatEfficiency(created.km_per_liter, 1)}`, 'success');
+    showToast(`Fill-up added: ${u.value.efficiency(created.km_per_liter, 1)}`, 'success');
     return true;
   } catch (err) {
     console.error('Failed to add entry', err);
@@ -373,7 +369,7 @@ function openAdd(): void {
 
 function openEdit(entry: FuelEntryDB): void {
   editingEntry.value = entry;
-  dialogForm.value = formFromEntry(entry);
+  dialogForm.value = formFromEntry(entry, u.value);
   dialog.value?.showModal();
 }
 
@@ -389,7 +385,7 @@ async function onSaveDialog(): Promise<void> {
   }
   saving.value = true;
   try {
-    await fuelStore.updateExistingEntry(entry.id, formToInput(dialogForm.value));
+    await fuelStore.updateExistingEntry(entry.id, formToInput(dialogForm.value, u.value));
     dialog.value?.close();
     highlight(entry.id);
     showToast(`Fill-up of ${formatShortDate(dialogForm.value.date)} saved`, 'success');
@@ -410,7 +406,16 @@ async function onDeleteEntry(entry: FuelEntryDB): Promise<void> {
     await fuelStore.removeEntry(entry.id);
     showToast(`Fill-up of ${when} deleted`, 'success', async () => {
       try {
-        const restored = await fuelStore.addEntry(formToInput(formFromEntry(entry)));
+        // Straight from the deleted entry, already in km and litres: nothing is rounded
+        const { date, odometer, distance, liters, price_per_liter, notes } = entry;
+        const restored = await fuelStore.addEntry({
+          date,
+          odometer,
+          distance,
+          liters,
+          price_per_liter,
+          notes,
+        });
         highlight(restored.id);
         showToast(`Fill-up of ${when} restored`, 'success');
       } catch (err) {
