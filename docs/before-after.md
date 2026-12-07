@@ -4,7 +4,8 @@ TankIQ began as a working single-user fuel log: a FastAPI backend on a SQLite fi
 
 - **Before:** git tag [`baseline`](../../../tree/baseline), the project as it was before this work.
 - **Between:** git tag [`phase-1`](../../../tree/phase-1), after the first round of work: repository clean-up, configuration, migrations, CI, security headers and rate limits.
-- **After:** the current `develop` branch, after phase 2: accounts, PostgreSQL, privacy and backups.
+- **After:** git tag [`phase-2`](../../../tree/phase-2), after the second round: accounts, PostgreSQL, privacy and backups. The figures below were measured here.
+- **Since then:** git tag [`phase-3`](../../../tree/phase-3): the redesign, odometer entry, the installable app, and units and currency. It changed how the app looks and what it does, not the foundations measured below; see [design.md](design.md).
 
 Every number below can be reproduced from these tags (see [How the numbers were measured](#how-the-numbers-were-measured)).
 

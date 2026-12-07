@@ -266,7 +266,7 @@ Each step is its own version with screenshots before and after.
 | B4 | Statistics: period in the header, summary card with figures and insights, chart cards with descriptions | 2.7.0, done |
 | B5 | Account, Login and Privacy; shared messages, fields and notices | 2.8.0, done |
 
-The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.
+Phase 3 is finished (tag `phase-3`, 2.12.3). The steps below, odometer entry, the installable app, and units and currency, were built on this design. Offline mode (C2) is parked; see the end of this section.
 
 ### Units and currency (D2, 2.11.0)
 
@@ -308,3 +308,9 @@ Decisions made while building it:
 - **A typed distance wins** over the readings (for example after a trip-meter reset or a missed fill-up).
 - **CSV import and export keep their columns;** imported rows need a distance. The JSON account export includes the readings.
 - **Kilometres only for now:** units and currency per vehicle are step D2.
+
+### Parked: offline mode (C2)
+
+The installed app already opens without a network (its files are cached), but the fill-ups come from the server, so offline it shows no data and cannot add any. Offline mode would keep the last data loaded on the device and queue new fill-ups to send later, with a message when the server refuses one (the odometer checks run there).
+
+It is parked because it needs a fixed address. The phone treats every address as a separate app with its own storage, and the share script's address changes on each run, so a fill-up queued under one address would never reach the next. With TankIQ run locally, the server being off is also the usual reason the app is "offline", and no client-side queue fixes that. Offline mode is worth building together with hosting or a named tunnel on a domain.

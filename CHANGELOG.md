@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.12.3] - 2026-12-07
+
+### Changed
+- End of phase 3 (tag `phase-3`): `docs/design.md` marks it finished, and `docs/before-after.md` points "After" at the `phase-2` tag, where its figures were measured, with a line on what phase 3 added.
+
+### Added
+- A "Parked: offline mode (C2)" note in `docs/design.md`: what offline mode would do, and why it waits for a fixed address (hosting or a named tunnel).
+
 ## [2.12.2] - 2026-12-07
 
 ### Added
