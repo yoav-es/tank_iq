@@ -280,3 +280,14 @@ test('pages load without script errors', async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+test('Privacy: the contents list leads to each section, and the menu stays', async ({ page }) => {
+  await page.goto('/privacy');
+  const contents = page.getByRole('navigation', { name: 'On this page' });
+  await expect(contents.getByRole('link')).toHaveCount(9);
+  await contents.getByRole('link', { name: 'Your rights' }).click();
+  await expect(page).toHaveURL(/\/privacy#your-rights$/);
+  await expect(page.getByRole('heading', { name: 'Your rights' })).toBeInViewport();
+  // Signed in, the privacy notice keeps the app's menu (since 2.4.0)
+  await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeVisible();
+});

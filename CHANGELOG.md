@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.8.0] - 2026-12-07
+
+### Added
+- Sign-in page (design step B5): the TankIQ logo, name and a one-line description above the card, and the faded wheel behind it (also behind the privacy notice when signed out).
+- Privacy notice: an "On this page" list linking to each section.
+- One message area for the signed-in pages (`AppToast`, `useToast`): the Log's slide-in messages with Undo, now also used by Account.
+- Browser test: the privacy contents list leads to its sections, and the menu stays.
+
+### Changed
+- Account, Login and Privacy follow the design: the shared page header, cards with 18 px corners, fields with their label above, the danger zone title in red.
+- Every input and list is 44 px tall with 16 px text (`main.css`); labels above fields share one style (`.field`, `.field__label`).
+- Errors and notices under forms share one style with an icon (`.message`), on Login and Account.
+- Page titles no longer have an icon (Log and Account had one, the other pages did not); the menu shows the icons.
+- Account messages ("Password changed", "All entries were deleted") slide in at the top like the Log's.
+
+### Removed
+- `useFeedback` and the `.feedback`, `.field__separator` and `.headline__icon` styles, replaced by the above.
+
 ## [2.7.0] - 2026-12-07
 
 ### Added

@@ -3,6 +3,7 @@
   <div id="app">
     <!-- Signed out (sign-in page, or the privacy notice): the page on its own -->
     <div v-if="standalone" class="standalone">
+      <WheelBackground />
       <div class="standalone__bar"><ThemeToggle /></div>
       <main class="standalone__main">
         <router-view />
@@ -78,6 +79,9 @@
         </main>
       </div>
 
+      <!-- Messages after an action, with Undo where it applies -->
+      <AppToast />
+
       <!-- Phone: the menu at the bottom, within reach of the thumb -->
       <nav class="tabbar" aria-label="Main">
         <router-link
@@ -107,6 +111,7 @@ import {
   UserRound,
 } from 'lucide-vue-next';
 import AppMeta from './components/AppMeta.vue';
+import AppToast from './components/AppToast.vue';
 import ThemeToggle from './components/ThemeToggle.vue';
 import WheelBackground from './components/WheelBackground.vue';
 import { useAuthStore } from './stores/authStore';
@@ -329,6 +334,9 @@ const navItems = [
 
 /* Signed out: the sign-in page or the privacy notice on its own */
 .standalone {
+  position: relative;
+  isolation: isolate; /* the wheel sits behind the content, above the background */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-height: 100vh;

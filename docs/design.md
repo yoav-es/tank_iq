@@ -1,9 +1,9 @@
 # TankIQ: frontend design
 
-This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
+This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3, and the record of how it was built: each page below has screenshots of the result.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) the Log page (B2, version 2.5.0) the Dashboard (B3, version 2.6.0) and Statistics (B4, version 2.7.0).
+- **Status:** the redesign is built. Done: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) the Log page (B2, version 2.5.0) the Dashboard (B3, version 2.6.0) Statistics (B4, version 2.7.0) and Account, Login and Privacy (B5, version 2.8.0): every page now follows the design.
 
 ---
 
@@ -219,7 +219,22 @@ All of it is CSS transitions and keyframes plus one `requestAnimationFrame` coun
   - **A year is a line, a month is bars:** a year's months form a trend; a month's few fill-ups are separate events.
   - **The sentence and the insights agree.** Before, the sentence said "efficiency was higher than in an average year" while the insight below said "close to average": the sentence counted any difference, the insight allowed 10%. Within 10% the sentence now says "slightly higher".
   - **Every chart is described in words** for screen readers (highest and lowest point, and for efficiency your average).
-- **Account, Login and Privacy** follow the same system.
+- **Account, Login and Privacy (done, 2.8.0)** follow the same system.
+
+  ![The sign-in page: logo, name and a one-line description above the card, the wheel behind it](images/design/b5-login.png)
+
+  ![The sign-in page in dark mode](images/design/b5-login-dark.png)
+
+  ![The Account page: the same page header and cards as the other pages](images/design/b5-account.png)
+
+  ![The privacy notice with a list of its sections](images/design/b5-privacy.png)
+
+  Decisions made while building them:
+  - **One message area for the whole app:** the slide-in message from the Log (with Undo) is now shared, so Account confirms "Password changed" the same way, and a message survives moving to another page.
+  - **Every field is 44 px tall** with its label above it, on every page; 16 px text keeps phones from zooming in when a field is tapped.
+  - **Errors and notices** under a form share one style, with an icon, so they do not rely on colour alone.
+  - **Page titles have no icon:** the menu next to them already shows it, and only some pages had one.
+  - **The privacy notice got a list of its sections** and a clearer back link; its wording is unchanged.
 
 ---
 
@@ -249,6 +264,6 @@ Each step is its own version with screenshots before and after.
 | B2 | Log: form card, table with tags and icon buttons, cards on a phone, edit dialog, delete with Undo | 2.5.0, done |
 | B3 | Dashboard: key number tile with trend line, stat tiles, 12-month chart with average line, recent fill-ups, motion | 2.6.0, done |
 | B4 | Statistics: period in the header, summary card with figures and insights, chart cards with descriptions | 2.7.0, done |
-| B5 | Pages: Account, Login and Privacy | minor |
+| B5 | Account, Login and Privacy; shared messages, fields and notices | 2.8.0, done |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.

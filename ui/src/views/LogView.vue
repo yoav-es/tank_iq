@@ -4,9 +4,7 @@
     <!-- Title, count, CSV import and export -->
     <header class="page-header">
       <div class="page-header__title">
-        <h1 class="headline">
-          <NotebookPen class="headline__icon" :size="26" aria-hidden="true" />Log
-        </h1>
+        <h1 class="headline">Log</h1>
         <p class="page-header__sub">{{ countText }}</p>
       </div>
       <div class="page-header__actions log__header-actions">
@@ -246,38 +244,15 @@
         </div>
       </form>
     </dialog>
-
-    <!-- Messages: after adding, saving or deleting (with Undo), and errors -->
-    <div class="log__toast-region" role="status">
-      <transition name="toast">
-        <div v-if="toast" :key="toast.id" class="log__toast" :class="`log__toast--${toast.type}`">
-          <CircleCheck v-if="toast.type === 'success'" :size="20" aria-hidden="true" />
-          <CircleAlert v-else :size="20" aria-hidden="true" />
-          <span>{{ toast.text }}</span>
-          <button v-if="toast.undo" type="button" class="log__toast-undo" @click="onUndo">
-            Undo
-          </button>
-        </div>
-      </transition>
-    </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import {
-  CircleAlert,
-  CircleCheck,
-  Download,
-  NotebookPen,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  Upload,
-} from 'lucide-vue-next';
+import { Download, Pencil, Plus, Search, Trash2, Upload } from 'lucide-vue-next';
 import FillUpFields from '../components/FillUpFields.vue';
+import { useToast } from '../composables/useToast';
 import { useFuelStore } from '../stores/fuelStore';
 import { useEntries, type SortField, type SortOrder } from '../composables/useEntries';
 import { parseCsvRows, toCsv, downloadCsv } from '../utils/csv';
@@ -302,29 +277,7 @@ const fuelStore = useFuelStore();
 const { entries, overallStats } = storeToRefs(fuelStore);
 
 // -------------------- Messages --------------------
-interface Toast {
-  id: number;
-  text: string;
-  type: 'success' | 'error';
-  undo?: () => Promise<void>;
-}
-const toast = ref<Toast | null>(null);
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-
-/** Show a message; one with Undo stays longer, to leave time to use it. */
-function showToast(text: string, type: Toast['type'], undo?: Toast['undo']): void {
-  clearTimeout(toastTimer);
-  toast.value = { id: Date.now(), text, type, undo };
-  toastTimer = setTimeout(() => (toast.value = null), undo ? 8000 : 4000);
-}
-
-async function onUndo(): Promise<void> {
-  const undo = toast.value?.undo;
-  toast.value = null;
-  await undo?.();
-}
-
-onBeforeUnmount(() => clearTimeout(toastTimer));
+const { showToast } = useToast();
 
 // A new or restored fill-up glows briefly
 const highlightId = ref<number | null>(null);
@@ -919,76 +872,6 @@ function onExportCsv(): void {
   gap: var(--space-sm);
 }
 
-/* Messages */
-.log__toast-region {
-  position: fixed;
-  top: var(--space-lg);
-  right: var(--space-lg);
-  z-index: 20;
-}
-
-.log__toast {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 420px;
-  padding: 12px 12px 12px 16px;
-  border-radius: 14px;
-  background: var(--color-hero);
-  color: var(--color-hero-text);
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.45);
-  font-weight: 500;
-}
-
-.log__toast svg {
-  flex-shrink: 0;
-  color: var(--color-hero-sub);
-}
-
-.log__toast--error {
-  background: var(--color-danger);
-  color: var(--color-on-danger);
-}
-
-.log__toast--error svg {
-  color: inherit;
-}
-
-.log__toast-undo {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-hero-sub);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.log__toast-undo:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.log__toast-undo:focus-visible {
-  outline: 3px solid var(--color-hero-sub);
-  outline-offset: 1px;
-}
-
-.toast-enter-active,
-.toast-leave-active {
-  transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
-}
-
-.toast-enter-from,
-.toast-leave-to {
-  opacity: 0;
-  transform: translateY(-12px);
-}
-
 /* ==========================================================================
    Phone: cards instead of the table, the form in a dialog
    ========================================================================== */
@@ -1034,12 +917,6 @@ function onExportCsv(): void {
   .log__pagination {
     padding: 12px 0 0;
     border-top: 0;
-  }
-
-  .log__toast-region {
-    top: 72px;
-    left: var(--space-md);
-    right: var(--space-md);
   }
 }
 </style>

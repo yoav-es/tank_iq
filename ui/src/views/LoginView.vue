@@ -1,15 +1,22 @@
 <!-- ui/src/views/LoginView.vue -->
 <template>
   <section class="login">
-    <form class="login__card panel" novalidate @submit.prevent="submit">
-      <h1 class="login__title">Sign in to TankIQ</h1>
+    <!-- Name and what the app does -->
+    <div class="login__brand rise">
+      <span class="login__logo" aria-hidden="true"><Fuel :size="24" /></span>
+      <p class="login__name">Tank<span class="login__accent">IQ</span></p>
+      <p class="login__tagline">Log every fill-up. See what your car really uses.</p>
+    </div>
 
-      <p v-if="sessionExpired && !errorText" class="login__notice" role="status">
-        Your session has ended. Please sign in again.
+    <form class="login__card panel rise" style="--i: 1" novalidate @submit.prevent="submit">
+      <h1 class="login__title">Sign in</h1>
+
+      <p v-if="sessionExpired && !errorText" class="message message--info" role="status">
+        <Info :size="18" aria-hidden="true" />Your session has ended. Please sign in again.
       </p>
 
-      <label class="login__field">
-        <span>Username or email</span>
+      <label class="field">
+        <span class="field__label">Username or email</span>
         <input
           v-model.trim="loginName"
           class="input"
@@ -23,8 +30,8 @@
         />
       </label>
 
-      <label class="login__field">
-        <span>Password</span>
+      <label class="field">
+        <span class="field__label">Password</span>
         <input
           v-model="password"
           class="input"
@@ -38,13 +45,11 @@
       </label>
 
       <!-- role="alert": screen readers announce the error as soon as it appears -->
-      <p v-if="errorText" class="login__error" role="alert">{{ errorText }}</p>
+      <p v-if="errorText" class="message message--error" role="alert">
+        <CircleAlert :size="18" aria-hidden="true" />{{ errorText }}
+      </p>
 
-      <button
-        type="submit"
-        class="button button--secondary login__submit"
-        :disabled="submitting || !canSubmit"
-      >
+      <button type="submit" class="button button--secondary" :disabled="submitting || !canSubmit">
         {{ submitting ? 'Signing in…' : 'Sign in' }}
       </button>
 
@@ -54,7 +59,7 @@
         <div class="login__divider" aria-hidden="true"><span>or</span></div>
         <button
           type="button"
-          class="button button--primary login__submit"
+          class="button button--primary"
           :disabled="submitting"
           @click="tryDemo"
         >
@@ -68,6 +73,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { CircleAlert, Fuel, Info } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
 import { safeRedirect } from '../utils/redirect';
@@ -132,64 +138,67 @@ async function tryDemo(): Promise<void> {
 .login {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--space-lg);
+  gap: var(--space-lg);
+  padding: var(--space-lg) var(--space-md);
+}
+
+/* Logo, name and tagline above the card */
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  text-align: center;
+}
+
+.login__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-xs);
+  border-radius: 14px;
+  background: var(--color-hero);
+  color: var(--color-hero-sub);
+}
+
+.login__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.login__accent {
+  color: var(--color-accent-text);
+}
+
+.login__tagline {
+  margin: 0;
+  color: var(--color-muted);
 }
 
 .login__card {
-  width: min(100%, 22rem);
+  width: min(100%, 24rem);
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding: var(--space-lg);
+  padding: 28px;
+  border-radius: 18px;
 }
 
 .login__title {
   margin: 0;
   font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--color-text);
-}
-
-.login__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  font-size: var(--font-size-md);
-  color: var(--color-text);
-}
-
-.login__field .input {
-  height: 2.5rem;
-}
-
-.login__submit {
-  height: 2.5rem;
-  font-weight: 600;
-}
-
-.login__submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.login__error,
-.login__notice {
-  margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
-}
-
-.login__error {
-  color: var(--color-on-danger);
-  background: var(--color-danger);
-}
-
-.login__notice {
-  color: var(--color-text);
-  background: var(--color-raised);
-  border: 1px solid var(--color-line);
 }
 
 .login__divider {
@@ -197,7 +206,7 @@ async function tryDemo(): Promise<void> {
   align-items: center;
   gap: var(--space-sm);
   font-size: var(--font-size-sm);
-  opacity: 0.7;
+  color: var(--color-muted);
 }
 
 .login__divider::before,
@@ -210,8 +219,7 @@ async function tryDemo(): Promise<void> {
 .login__hint {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-text);
-  opacity: 0.7;
+  color: var(--color-muted);
   text-align: center;
 }
 </style>

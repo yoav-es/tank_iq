@@ -92,7 +92,7 @@ test('changing the password signs out other browsers but not this one', async ({
   await form.getByLabel('New password', { exact: true }).fill(newPassword);
   await form.getByLabel('Repeat new password').fill(newPassword);
   await form.getByRole('button', { name: 'Change password' }).click();
-  await expect(page.locator('.feedback--success')).toContainText('Password changed');
+  await expect(page.getByRole('status')).toContainText('Password changed');
   user.password = newPassword;
 
   await otherPage.goto('/dashboard');
@@ -113,7 +113,7 @@ test('deleting all entries asks for the password', async ({ page }) => {
 
   await dangerZone.getByLabel('Password').fill(user.password);
   await dangerZone.locator('form').getByRole('button', { name: 'Delete all entries' }).click();
-  await expect(page.locator('.feedback--success')).toContainText('All entries were deleted');
+  await expect(page.getByRole('status')).toContainText('All entries were deleted');
 
   const entries = (await (await page.request.get('/api/entries/')).json()) as {
     entries: unknown[];

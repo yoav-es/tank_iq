@@ -9,8 +9,10 @@
   when you change them.
 -->
 <template>
-  <article class="privacy panel">
-    <router-link to="/" class="privacy__back">← Back to TankIQ</router-link>
+  <article class="privacy panel rise">
+    <router-link to="/" class="privacy__back">
+      <ArrowLeft :size="16" aria-hidden="true" />Back to TankIQ
+    </router-link>
 
     <h1 class="privacy__title">Privacy notice</h1>
     <p class="privacy__updated">Last updated: {{ LAST_UPDATED }}</p>
@@ -21,7 +23,22 @@
       You can download or delete your data yourself at any time.
     </p>
 
-    <h2>Who is responsible</h2>
+    <nav class="privacy__toc" aria-label="On this page">
+      <p class="privacy__toc-title">On this page</p>
+      <ol>
+        <li><a href="#who-is-responsible">Who is responsible</a></li>
+        <li><a href="#what-is-stored-and-why">What is stored, and why</a></li>
+        <li><a href="#where-it-is-kept">Where it is kept</a></li>
+        <li><a href="#how-long-it-is-kept">How long it is kept</a></li>
+        <li><a href="#cookies-and-browser-storage">Cookies and browser storage</a></li>
+        <li><a href="#the-demo-account">The demo account</a></li>
+        <li><a href="#your-rights">Your rights</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#changes-to-this-notice">Changes to this notice</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="who-is-responsible">Who is responsible</h2>
     <p>
       This installation of TankIQ is run by its operator, who is responsible for your data (the
       "controller" under the GDPR). TankIQ is an open-source project; for privacy questions and
@@ -31,7 +48,7 @@
       need one.
     </p>
 
-    <h2>What is stored, and why</h2>
+    <h2 id="what-is-stored-and-why">What is stored, and why</h2>
     <div class="privacy__table-wrap">
       <table class="table privacy__table">
         <thead>
@@ -86,14 +103,14 @@
     </div>
     <p>Notes are free text: please do not write anything in them that you would not want stored.</p>
 
-    <h2>Where it is kept</h2>
+    <h2 id="where-it-is-kept">Where it is kept</h2>
     <p>
       In a database on the server that runs this installation, with backups on the same server. The
       pages load nothing from other websites (no external fonts, scripts or images), and no data is
       sent to anyone else.
     </p>
 
-    <h2>How long it is kept</h2>
+    <h2 id="how-long-it-is-kept">How long it is kept</h2>
     <ul>
       <li>
         <strong>Account and entries:</strong> until you delete them. Accounts not used for
@@ -115,7 +132,7 @@
       </li>
     </ul>
 
-    <h2>Cookies and browser storage</h2>
+    <h2 id="cookies-and-browser-storage">Cookies and browser storage</h2>
     <p>
       TankIQ sets one cookie, <code>tankiq_session</code>, which keeps you signed in. It is strictly
       necessary for the service, so it needs no consent banner; it cannot be read by page scripts
@@ -123,14 +140,14 @@
       never sent to the server. There are no other cookies.
     </p>
 
-    <h2>The demo account</h2>
+    <h2 id="the-demo-account">The demo account</h2>
     <p>
       "Try the demo" signs you in to an account shared by every visitor. Anything you enter there is
       visible to other visitors until the demo data is put back, once a day. Do not enter personal
       information in the demo.
     </p>
 
-    <h2>Your rights</h2>
+    <h2 id="your-rights">Your rights</h2>
     <ul>
       <li>
         <strong>See and take your data</strong> (access, portability):
@@ -153,7 +170,7 @@
       </li>
     </ul>
 
-    <h2>Security</h2>
+    <h2 id="security">Security</h2>
     <p>
       Passwords are stored only as Argon2id hashes. Sessions use a cookie that page scripts cannot
       read, and the database keeps only a hash of each session token. Every user sees only their own
@@ -161,12 +178,14 @@
       entries or the account asks for the password again.
     </p>
 
-    <h2>Changes to this notice</h2>
+    <h2 id="changes-to-this-notice">Changes to this notice</h2>
     <p>Changes are published on this page, with a new date at the top.</p>
   </article>
 </template>
 
 <script setup lang="ts">
+import { ArrowLeft } from 'lucide-vue-next';
+
 /** Where privacy questions and requests go. */
 const CONTACT_URL = 'https://github.com/yoav-es/tank_iq/issues';
 const LAST_UPDATED = '6 December 2026';
@@ -174,39 +193,76 @@ const LAST_UPDATED = '6 December 2026';
 
 <style scoped>
 .privacy {
-  width: min(100%, 50rem);
+  width: min(100%, 46rem);
   margin: 0 auto var(--space-xl);
-  padding: var(--space-lg) var(--space-xl);
+  padding: var(--space-xl) 40px;
+  border-radius: 18px;
   line-height: var(--line-height-relaxed);
 }
 
 .privacy__back {
-  font-size: var(--font-size-md);
-  color: var(--color-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-weight: 600;
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+
+.privacy__back:hover {
+  text-decoration: underline;
 }
 
 .privacy__title {
-  margin: var(--space-md) 0 0;
+  margin: var(--space-sm) 0 0;
+  font-size: var(--font-size-2xl);
+  letter-spacing: -0.02em;
   color: var(--color-text);
 }
 
 .privacy__updated {
-  margin: 0 0 var(--space-md);
+  margin: 0 0 var(--space-lg);
   font-size: var(--font-size-sm);
-  opacity: 0.7;
+  color: var(--color-muted);
 }
 
 .privacy__summary {
-  padding: var(--space-md);
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
   border-left: 4px solid var(--color-accent);
-  background: var(--color-raised);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
+  background: var(--color-tint);
+}
+
+/* Contents: the sections as links */
+.privacy__toc {
+  margin: var(--space-lg) 0;
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+
+.privacy__toc-title {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.privacy__toc ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 2px var(--space-lg);
+  margin: 0;
+  padding-left: 1.25rem;
 }
 
 .privacy h2 {
-  margin: var(--space-lg) 0 var(--space-sm);
+  margin: var(--space-xl) 0 var(--space-sm);
   font-size: var(--font-size-lg);
   color: var(--color-text);
+  scroll-margin-top: var(--space-lg);
 }
 
 .privacy ul {
@@ -218,20 +274,36 @@ const LAST_UPDATED = '6 December 2026';
 }
 
 .privacy a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .privacy__table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
 }
 
 .privacy__table {
+  margin: 0;
+  border-bottom: 0;
   font-size: var(--font-size-md);
   line-height: var(--line-height-normal);
 }
 
+.privacy__table th {
+  background: var(--color-raised);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
 .privacy__table td {
   vertical-align: top;
+}
+
+.privacy__table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 @media (max-width: 768px) {

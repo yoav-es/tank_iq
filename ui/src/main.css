@@ -231,29 +231,65 @@ h6 {
 }
 
 /* ==========================================================================
-   Separator
-   ========================================================================== */
-
-.field__separator {
-  border: none;
-  border-top: 2px solid var(--color-line);
-  margin: var(--space-md) 0;
-}
-
-/* ==========================================================================
    Inputs & selects
    ========================================================================== */
 
+/* 44 px tall, easy to hit with a thumb; 16 px text keeps phones from zooming in on focus */
 .input,
 .select {
   width: 100%;
-  height: 2rem;
-  font-size: var(--font-size-md);
+  height: 44px;
+  font-size: 1rem;
   color: var(--color-text);
   background-color: var(--color-surface);
   border: 1px solid var(--color-input-line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-xs) var(--space-sm);
+  border-radius: 10px;
+  padding: 0 12px;
+}
+
+/* A label above its field */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* A message in the page: an error under a form, or a notice */
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: var(--font-size-md);
+  line-height: 1.45;
+}
+
+.message svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.message--error {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.message--info {
+  background: var(--color-tint);
+  color: var(--color-text);
+}
+
+.message--info svg {
+  color: var(--color-accent-text);
 }
 .select option {
   background-color: var(--color-surface);
@@ -429,7 +465,7 @@ h6 {
 }
 
 /* ==========================================================================
-   Panel (Card / Feedback)
+   Panel (card)
    ========================================================================== */
 
 .panel {
@@ -438,30 +474,6 @@ h6 {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: var(--space-md);
-}
-
-.feedback {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: var(--z-toast);
-  font-weight: 500;
-}
-.feedback--success {
-  background-color: var(--color-success);
-  color: var(--color-on-success);
-}
-.feedback--error {
-  background-color: var(--color-danger);
-  color: var(--color-on-danger);
-}
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity var(--transition-slow);
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 
 /* ==========================================================================
@@ -478,10 +490,6 @@ h6 {
   line-height: var(--line-height-tight);
   color: var(--color-text);
   margin-bottom: var(--space-md);
-}
-.headline__icon {
-  flex-shrink: 0;
-  color: var(--color-accent-text);
 }
 
 /* Numbers line up in columns (all digits the same width) */

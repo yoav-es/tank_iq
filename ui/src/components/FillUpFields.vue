@@ -2,12 +2,12 @@
      The wrapper uses display: contents, so the parent's grid lays out the fields. -->
 <template>
   <div class="fill-up-fields">
-    <div class="fill-up-fields__field">
-      <label class="fill-up-fields__label" :for="`${idPrefix}-date`">Date</label>
+    <div class="field">
+      <label class="field__label" :for="`${idPrefix}-date`">Date</label>
       <input :id="`${idPrefix}-date`" v-model="form.date" type="date" required class="input" />
     </div>
-    <div class="fill-up-fields__field">
-      <label class="fill-up-fields__label" :for="`${idPrefix}-distance`">Distance (km)</label>
+    <div class="field">
+      <label class="field__label" :for="`${idPrefix}-distance`">Distance (km)</label>
       <input
         :id="`${idPrefix}-distance`"
         v-model.number="form.distance"
@@ -20,8 +20,8 @@
         class="input"
       />
     </div>
-    <div class="fill-up-fields__field">
-      <label class="fill-up-fields__label" :for="`${idPrefix}-liters`">Liters</label>
+    <div class="field">
+      <label class="field__label" :for="`${idPrefix}-liters`">Liters</label>
       <input
         :id="`${idPrefix}-liters`"
         v-model.number="form.liters"
@@ -34,8 +34,8 @@
         class="input"
       />
     </div>
-    <div class="fill-up-fields__field">
-      <label class="fill-up-fields__label" :for="`${idPrefix}-price`">Price per liter (₪)</label>
+    <div class="field">
+      <label class="field__label" :for="`${idPrefix}-price`">Price per liter (₪)</label>
       <input
         :id="`${idPrefix}-price`"
         v-model.number="form.price_per_liter"
@@ -48,8 +48,8 @@
         class="input"
       />
     </div>
-    <div class="fill-up-fields__field">
-      <label class="fill-up-fields__label" :for="`${idPrefix}-notes`">Notes (optional)</label>
+    <div class="field">
+      <label class="field__label" :for="`${idPrefix}-notes`">Notes (optional)</label>
       <input
         :id="`${idPrefix}-notes`"
         v-model="form.notes"
@@ -72,26 +72,5 @@ const form = defineModel<FuelEntryForm>({ required: true });
 <style scoped>
 .fill-up-fields {
   display: contents;
-}
-
-.fill-up-fields__field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.fill-up-fields__label {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-/* 44 px tall, easy to hit with a thumb at the pump */
-.fill-up-fields .input {
-  height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 1rem; /* 16 px or more keeps phones from zooming in on focus */
 }
 </style>

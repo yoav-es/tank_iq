@@ -1,29 +1,25 @@
 <!-- ui/src/views/AccountView.vue -->
 <template>
   <section class="account">
-    <h1 class="headline">
-      <UserRound class="headline__icon" :size="26" aria-hidden="true" />Account
-    </h1>
+    <header class="page-header rise">
+      <div class="page-header__title">
+        <h1 class="headline">Account</h1>
+        <p class="page-header__sub">Signed in as {{ user?.username }}</p>
+      </div>
+    </header>
 
-    <transition name="fade">
-      <p
-        v-if="feedbackMessage"
-        :class="['feedback', 'panel', `feedback--${feedbackType}`]"
-        role="status"
-      >
-        {{ feedbackMessage }}
-      </p>
-    </transition>
-
-    <p v-if="isDemo" class="account__demo panel">
-      You are signed in to the shared demo account, which every visitor uses. You can add, edit,
-      delete, import and export entries; the original demo data is put back once a day. Changing the
-      email or password, deleting all entries and deleting the account are turned off for this
-      account.
+    <p v-if="isDemo" class="message message--info account__demo">
+      <Info :size="18" aria-hidden="true" />
+      <span>
+        You are signed in to the shared demo account, which every visitor uses. You can add, edit,
+        delete, import and export entries; the original demo data is put back once a day. Changing
+        the email or password, deleting all entries and deleting the account are turned off for this
+        account.
+      </span>
     </p>
 
     <!-- Details -->
-    <div class="account__card panel">
+    <div class="account__card panel rise" style="--i: 1">
       <h2 class="account__title">Details</h2>
       <dl class="account__details">
         <dt>Username</dt>
@@ -43,8 +39,8 @@
         </button>
       </div>
       <form v-else class="account__confirm" novalidate @submit.prevent="submitEmailChange">
-        <label class="account__field">
-          <span>New email</span>
+        <label class="field account__field">
+          <span class="field__label">New email</span>
           <input
             ref="emailInput"
             v-model.trim="newEmail"
@@ -55,8 +51,8 @@
             :disabled="changingEmail"
           />
         </label>
-        <label class="account__field">
-          <span>Password</span>
+        <label class="field account__field">
+          <span class="field__label">Password</span>
           <input
             v-model="emailPassword"
             class="input"
@@ -66,7 +62,9 @@
             :disabled="changingEmail"
           />
         </label>
-        <p v-if="emailError" class="account__error" role="alert">{{ emailError }}</p>
+        <p v-if="emailError" class="message message--error" role="alert">
+          <CircleAlert :size="18" aria-hidden="true" />{{ emailError }}
+        </p>
         <div class="account__actions">
           <button
             type="submit"
@@ -88,7 +86,7 @@
     </div>
 
     <!-- Your data -->
-    <div class="account__card panel">
+    <div class="account__card panel rise" style="--i: 2">
       <h2 class="account__title">Your data</h2>
       <p class="account__text">
         Download everything TankIQ stores about you (your account details and all your entries) as a
@@ -108,7 +106,8 @@
 
     <!-- Change password -->
     <form
-      class="account__card panel"
+      class="account__card panel rise"
+      style="--i: 3"
       novalidate
       aria-labelledby="password-title"
       @submit.prevent="submitPasswordChange"
@@ -118,8 +117,8 @@
         At least {{ MIN_PASSWORD_LENGTH }} characters; a few words make a strong, memorable
         password. Other browsers signed in to this account will be signed out.
       </p>
-      <label class="account__field">
-        <span>Current password</span>
+      <label class="field account__field">
+        <span class="field__label">Current password</span>
         <input
           v-model="currentPassword"
           class="input"
@@ -129,8 +128,8 @@
           :disabled="isDemo || changingPassword"
         />
       </label>
-      <label class="account__field">
-        <span>New password</span>
+      <label class="field account__field">
+        <span class="field__label">New password</span>
         <input
           v-model="newPassword"
           class="input"
@@ -140,8 +139,8 @@
           :disabled="isDemo || changingPassword"
         />
       </label>
-      <label class="account__field">
-        <span>Repeat new password</span>
+      <label class="field account__field">
+        <span class="field__label">Repeat new password</span>
         <input
           v-model="repeatPassword"
           class="input"
@@ -151,7 +150,9 @@
           :disabled="isDemo || changingPassword"
         />
       </label>
-      <p v-if="passwordError" class="account__error" role="alert">{{ passwordError }}</p>
+      <p v-if="passwordError" class="message message--error" role="alert">
+        <CircleAlert :size="18" aria-hidden="true" />{{ passwordError }}
+      </p>
       <div>
         <button
           type="submit"
@@ -164,7 +165,7 @@
     </form>
 
     <!-- Danger zone -->
-    <div class="account__card account__card--danger panel">
+    <div class="account__card account__card--danger panel rise" style="--i: 4">
       <h2 class="account__title">Danger zone</h2>
 
       <div class="account__danger-row">
@@ -202,8 +203,8 @@
         <p class="account__text">
           <strong>{{ confirmText }}</strong> This cannot be undone. Enter your password to confirm.
         </p>
-        <label class="account__field">
-          <span>Password</span>
+        <label class="field account__field">
+          <span class="field__label">Password</span>
           <input
             ref="confirmInput"
             v-model="confirmPassword"
@@ -214,7 +215,9 @@
             :disabled="deleting"
           />
         </label>
-        <p v-if="confirmError" class="account__error" role="alert">{{ confirmError }}</p>
+        <p v-if="confirmError" class="message message--error" role="alert">
+          <CircleAlert :size="18" aria-hidden="true" />{{ confirmError }}
+        </p>
         <div class="account__actions">
           <button
             type="submit"
@@ -240,11 +243,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { UserRound } from 'lucide-vue-next';
+import { CircleAlert, Info } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../stores/authStore';
 import { useFuelStore } from '../stores/fuelStore';
-import { useFeedback } from '../composables/useFeedback';
+import { useToast } from '../composables/useToast';
 import * as apiService from '../services/api-service';
 import { ApiError } from '../services/api-service';
 
@@ -255,7 +258,7 @@ const router = useRouter();
 const auth = useAuthStore();
 const fuelStore = useFuelStore();
 const { user } = storeToRefs(auth);
-const { feedbackMessage, feedbackType, showFeedback } = useFeedback();
+const { showToast } = useToast();
 
 const isDemo = computed(() => user.value?.is_demo ?? false);
 
@@ -282,7 +285,7 @@ async function downloadMyData(): Promise<void> {
     link.click();
     URL.revokeObjectURL(url);
   } catch (err) {
-    showFeedback(failureText(err, 'Could not download your data.'), 'error');
+    showToast(failureText(err, 'Could not download your data.'), 'error');
   } finally {
     exporting.value = false;
   }
@@ -311,7 +314,7 @@ async function submitEmailChange(): Promise<void> {
   try {
     auth.user = await apiService.changeEmail(emailPassword.value, newEmail.value);
     editingEmail.value = false;
-    showFeedback('Email changed.', 'success');
+    showToast('Email changed.', 'success');
   } catch (err) {
     emailError.value =
       err instanceof ApiError && err.status === 403
@@ -347,7 +350,7 @@ async function submitPasswordChange(): Promise<void> {
   changingPassword.value = true;
   try {
     await apiService.changePassword(currentPassword.value, newPassword.value);
-    showFeedback('Password changed. Other browsers have been signed out.', 'success');
+    showToast('Password changed. Other browsers have been signed out.', 'success');
     newPassword.value = '';
     repeatPassword.value = '';
   } catch (err) {
@@ -406,7 +409,7 @@ async function submitConfirm(): Promise<void> {
     }
     await fuelStore.clearAllEntries(confirmPassword.value);
     cancelConfirm();
-    showFeedback('All entries were deleted.', 'success');
+    showToast('All entries were deleted.', 'success');
   } catch (err) {
     confirmError.value =
       err instanceof ApiError && err.status === 403
@@ -423,14 +426,16 @@ async function submitConfirm(): Promise<void> {
 .account {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  max-width: 40rem;
+  gap: var(--space-lg);
+  max-width: 46rem;
 }
 
 .account__card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: 18px;
 }
 
 .account__card--danger {
@@ -440,41 +445,42 @@ async function submitConfirm(): Promise<void> {
 .account__title {
   margin: 0;
   font-size: var(--font-size-lg);
+  font-weight: 600;
   color: var(--color-text);
+}
+
+.account__card--danger .account__title {
+  color: var(--color-danger);
 }
 
 .account__text {
   margin: 0;
   font-size: var(--font-size-md);
   line-height: var(--line-height-normal);
+  color: var(--color-muted);
 }
 
 .account__details {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--space-xs) var(--space-md);
+  gap: var(--space-sm) var(--space-lg);
   margin: 0;
 }
 
 .account__details dt {
+  font-size: var(--font-size-sm);
   font-weight: 600;
+  color: var(--color-muted);
 }
 
 .account__details dd {
   margin: 0;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .account__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  max-width: 22rem;
-  font-size: var(--font-size-md);
-}
-
-.account__field .input {
-  height: 2.25rem;
+  max-width: 24rem;
 }
 
 .account__danger-row {
@@ -482,40 +488,34 @@ async function submitConfirm(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: var(--space-sm) 0;
+  padding-top: var(--space-md);
   border-top: 1px solid var(--color-line);
 }
 
 .account__confirm {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
   padding: var(--space-md);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: var(--color-raised);
 }
 
 .account__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 
-.account__error {
-  margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
-  color: var(--color-on-danger);
-  background: var(--color-danger);
-}
-
-.account__demo {
-  margin: 0;
-  border-color: var(--color-accent);
-  line-height: var(--line-height-normal);
-}
-
 @media (max-width: 768px) {
+  .account {
+    gap: var(--space-md);
+  }
+
+  .account__card {
+    padding: var(--space-md);
+  }
+
   .account__danger-row {
     flex-direction: column;
     align-items: flex-start;
