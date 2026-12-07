@@ -1,10 +1,38 @@
 # TankIQ – Fuel Logging System
 
-TankIQ tracks every fill-up of your car and turns them into insight: fuel efficiency (km/L), cost over time, and how each month or year compares to your average.
+TankIQ tracks every fill-up of your car and turns them into insight: fuel efficiency, cost over time, and how each month or year compares to your average. It works in kilometres or miles, liters or gallons, and installs on a phone like an app.
 
 I built it to replace the Excel files I used to track my car, after trying a fuel-tracking app that lacked features I needed.
 
-**Stack:** FastAPI · SQLAlchemy · PostgreSQL · Pydantic · Vue 3 · TypeScript · Pinia · Chart.js · Docker · Nginx
+<p>
+  <img src="docs/images/design/b3-laptop.png" alt="The Dashboard: the latest month's efficiency on a deep-teal tile, distance, spending and average price, and a 12-month efficiency chart" width="68%">
+  <img src="docs/images/design/b3-phone.png" alt="The Dashboard on a phone, with the menu at the bottom" width="25%">
+</p>
+
+**Stack:** FastAPI · SQLAlchemy · PostgreSQL · Pydantic · Alembic · Vue 3 · TypeScript · Pinia · Chart.js · Docker · Nginx · Playwright
+
+## Try it
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker with Compose), running.
+
+```bash
+git clone https://github.com/yoav-es/tank_iq.git
+cd tank_iq
+./start.sh                                               # macOS, Linux, Git Bash
+powershell -ExecutionPolicy Bypass -File .\start.ps1     # Windows PowerShell
+```
+
+The script creates the settings file with a random database password, builds and starts everything (a few minutes the first time), and opens <http://localhost>. Press **Try the demo** to look around with three years of sample data: nothing to set up, no account to create. Stop with `docker compose down`.
+
+## What this project shows
+
+- **A layered backend** – routes ([app/api.py](app/api.py)) only translate HTTP; rules live in a service layer ([app/services.py](app/services.py)); all SQL is in repositories scoped to the signed-in user ([app/repositories.py](app/repositories.py)), so one user can never reach another's data; everything is wired by dependency injection ([app/dependencies.py](app/dependencies.py)).
+- **A database that changes safely** – Alembic migrations ([migrations/versions/](migrations/versions/)) with a test that fails when a table changes without one; new columns never rewrite existing data.
+- **Security and privacy by design** – server-side sessions with hashed tokens, Argon2id passwords, CSRF origin checks, rate limits in nginx and the API, a strict content security policy, masked IP addresses in logs, data export and account deletion, and a [privacy notice](ui/src/views/PrivacyView.vue).
+- **Careful domain logic** – fuel stored in one system and converted only at the screen ([ui/src/utils/units.ts](ui/src/utils/units.ts)), so L/100 km (where lower is better) needed no special cases; distances worked out from odometer readings, checked against each other.
+- **Tests at every level** – about 190 backend tests (pytest) and 55 browser test runs (Playwright) that drive the real app in Docker, including accessibility scans and hand-worked unit conversions.
+- **CI on every push** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) – lint, formatting, types, both test suites (the backend's also on PostgreSQL), the Docker build with smoke and browser tests, a dependency audit and an image scan.
+- **An interface designed on purpose** – the [design document](docs/design.md) records the review of the old design, the options and the decisions, with before-and-after screenshots; light and dark themes, keyboard and screen-reader support, an installable PWA.
 
 ---
 
@@ -118,14 +146,14 @@ flowchart TB
 
 ## Quick start (Docker)
 
-Requires Docker with Compose.
+Requires Docker with Compose. The start scripts do everything below in one step (see [Try it](#try-it)); by hand:
 
 ```bash
 cp .env.example .env             # then set POSTGRES_PASSWORD, e.g. to the output of: openssl rand -hex 32
 docker compose up -d --build
 ```
 
-`.env` holds the database password and is kept out of git; Compose refuses to start without it.
+`.env` holds the database password and is kept out of git; Compose refuses to start without it. The project name is fixed to `tank_iq` (see `docker-compose.yml`), so a second copy on the same machine shares its database volume: give it another name with `COMPOSE_PROJECT_NAME=other-name`.
 
 - App: <http://localhost>
 - API docs: <http://localhost:8000/docs>

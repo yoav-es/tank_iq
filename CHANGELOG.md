@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.12.0] - 2026-12-07
+
+### Added
+- One-command start from a fresh clone: `start.sh` (macOS, Linux, Git Bash) and `start.ps1` (Windows PowerShell). They check that Docker is installed and running, create `.env` with a random database password the first time (keeping it on later runs), build and start everything, and open the app; `--no-browser` / `-NoBrowser` skips the last step. Tested from a fresh clone, from no `.env`, and run twice.
+- README: a short pitch with screenshots, a "Try it" section with the start scripts, and "What this project shows", linking to the code behind each point.
+
+### Documentation
+- Quick start: the fixed project name means a second copy on one machine shares the database volume; `COMPOSE_PROJECT_NAME` gives it its own.
+
 ## [2.11.0] - 2026-12-07
 
 ### Added
