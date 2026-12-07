@@ -42,7 +42,7 @@
 
       <button
         type="submit"
-        class="button button--primary login__submit"
+        class="button button--secondary login__submit"
         :disabled="submitting || !canSubmit"
       >
         {{ submitting ? 'Signing in…' : 'Sign in' }}
@@ -54,7 +54,7 @@
         <div class="login__divider" aria-hidden="true"><span>or</span></div>
         <button
           type="button"
-          class="button button--secondary login__submit"
+          class="button button--primary login__submit"
           :disabled="submitting"
           @click="tryDemo"
         >

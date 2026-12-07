@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.2.1] - 2026-12-07
+
+### Changed
+- Sign-in page: "Try the demo" is the main (solid) button, since most visitors come to try the app; "Sign in" is outlined.
+
 ## [2.2.0] - 2026-12-07
 
 ### Changed
