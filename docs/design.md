@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up; implementation starts with version 2.1.0.
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0).
 
 ---
 
@@ -192,7 +192,7 @@ Each step is its own version with screenshots before and after.
 
 | Step | What | Version |
 |---|---|---|
-| A2 | Colour tokens for both themes in `main.css`; no fixed colours left in components | 2.1.0 |
+| A2 | Colour tokens for both themes in `main.css`; no fixed colours left in components (print styles keep black ink) | 2.1.0, done |
 | A3 | Button system, focus states, theme switch button | 2.2.0 |
 | A4 | Type, number formatting, an icon set instead of emoji | patch |
 | A5 | Accessibility check in CI | patch |

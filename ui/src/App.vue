@@ -133,15 +133,15 @@ const navItems = [
 
 /* Sidebar */
 .sidebar {
-  background: var(--color-sidebar-bg);
+  background: var(--color-surface);
   padding: var(--space-md);
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-line);
   display: flex;
   flex-direction: column;
 }
 
 .sidebar__title {
-  color: var(--color-secondary);
+  color: var(--color-accent);
   margin-bottom: var(--space-md);
 }
 
@@ -174,20 +174,20 @@ const navItems = [
 }
 
 .sidebar__link:hover {
-  background-color: var(--color-surface);
+  background-color: var(--color-raised);
 }
 
 /* :hover too, or hovering the current page's link would replace its highlight */
 .sidebar__link--active,
 .sidebar__link--active:hover {
-  background-color: var(--color-secondary);
-  color: var(--color-text-strong); /* fixed: use defined token */
+  background-color: var(--color-tint);
+  color: var(--color-accent-text);
   font-weight: 600;
 }
 
 /* Content */
 .content {
-  background: var(--color-content);
+  background: var(--color-bg);
   padding: var(--space-lg);
   overflow-y: auto;
   display: flex;
@@ -207,12 +207,12 @@ const navItems = [
   gap: var(--space-sm);
   padding-top: var(--space-md);
   padding-bottom: var(--space-xl); /* stay clear of the fixed footer */
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-line);
 }
 
 .sidebar__user {
   font-weight: 600;
-  color: var(--color-text-strong);
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -238,9 +238,9 @@ const navItems = [
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--color-footer-bg);
+  background: var(--color-raised);
   color: var(--color-text);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-line);
 
   display: flex;
   justify-content: center;
@@ -272,7 +272,8 @@ const navItems = [
 }
 
 .footer__button:hover {
-  background-color: var(--color-secondary-hover);
+  background-color: var(--color-accent-hover);
+  color: var(--color-on-accent);
   transform: translateY(-1px);
 }
 
@@ -287,7 +288,7 @@ const navItems = [
     height: auto;
     position: relative;
     border-right: none;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-line);
   }
 }
 </style>

@@ -148,7 +148,7 @@ async function tryDemo(): Promise<void> {
 .login__title {
   margin: 0;
   font-size: var(--font-size-xl);
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 
 .login__field {
@@ -182,14 +182,14 @@ async function tryDemo(): Promise<void> {
 }
 
 .login__error {
-  color: #fff;
+  color: var(--color-on-danger);
   background: var(--color-danger);
 }
 
 .login__notice {
   color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
 }
 
 .login__divider {
@@ -204,7 +204,7 @@ async function tryDemo(): Promise<void> {
 .login__divider::after {
   content: '';
   flex: 1;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-line);
 }
 
 .login__hint {

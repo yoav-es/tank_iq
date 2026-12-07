@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.1.0] - 2026-12-07
+
+### Changed
+- New colours, step A2 of the redesign in `docs/design.md`: one main colour (teal) instead of green and blue, on greys with a hint of green, in light and dark mode. The design tokens in `ui/src/main.css` now have names that say what they are for (`--color-bg`, `--color-surface`, `--color-raised`, `--color-line`, `--color-input-line`, `--color-muted`, `--color-accent`, `--color-on-accent`, `--color-accent-text`, `--color-tint`, chart colours and more), each with its contrast noted. Every text colour reaches 4.5:1 (WCAG AA) in both themes; the old white on green and blue buttons reached 2.5:1 and 3.7:1.
+- Charts take their colours from the theme (efficiency, cost, distance and a neutral grey) and change with it when switching between light and dark.
+- Field borders are dark enough to see (3:1); in dark mode, card borders and fields were nearly invisible.
+- Button labels, error messages and the active menu item use the text colour made for their background, so they keep their contrast in dark mode.
+- Tables no longer have stripes; rows highlight on hover.
+
+### Fixed
+- Two components used colour tokens that did not exist (`--color-on-primary`, `--color-input-bg`).
+
 ## [2.0.7] - 2026-12-07
 
 ### Added

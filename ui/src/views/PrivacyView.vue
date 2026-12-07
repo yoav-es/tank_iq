@@ -182,12 +182,12 @@ const LAST_UPDATED = '6 December 2026';
 
 .privacy__back {
   font-size: var(--font-size-md);
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .privacy__title {
   margin: var(--space-md) 0 0;
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 
 .privacy__updated {
@@ -198,15 +198,15 @@ const LAST_UPDATED = '6 December 2026';
 
 .privacy__summary {
   padding: var(--space-md);
-  border-left: 4px solid var(--color-secondary);
-  background: var(--color-surface);
+  border-left: 4px solid var(--color-accent);
+  background: var(--color-raised);
   border-radius: var(--radius-sm);
 }
 
 .privacy h2 {
   margin: var(--space-lg) 0 var(--space-sm);
   font-size: var(--font-size-lg);
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 
 .privacy ul {
@@ -218,7 +218,7 @@ const LAST_UPDATED = '6 December 2026';
 }
 
 .privacy a {
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .privacy__table-wrap {

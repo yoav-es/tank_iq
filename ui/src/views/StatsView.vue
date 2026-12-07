@@ -275,7 +275,7 @@ function drawYearly(ds: DetailedStats) {
     'line',
     labels,
     effData,
-    buildDataset('line', effData, '#10B981'),
+    buildDataset('line', effData, 'efficiency'),
     buildOptions('month', 'Efficiency (km/L)', `Efficiency in ${selectedPeriod.value}`),
   );
 
@@ -286,7 +286,7 @@ function drawYearly(ds: DetailedStats) {
     'bar',
     labels,
     costData,
-    buildDataset('bar', costData, '#3B82F6'),
+    buildDataset('bar', costData, 'cost'),
     buildOptions('month', 'Total Cost', `Fuel Cost in ${selectedPeriod.value}`),
   );
 
@@ -297,7 +297,7 @@ function drawYearly(ds: DetailedStats) {
     'bar',
     labels,
     distData,
-    buildDataset('bar', distData, '#F59E0B'),
+    buildDataset('bar', distData, 'distance'),
     buildOptions('month', 'Distance (km)', `Distance in ${selectedPeriod.value}`),
   );
 }
@@ -324,7 +324,7 @@ function drawMonthly() {
     'bar',
     labels,
     effData,
-    buildDataset('bar', effData, '#10B981'),
+    buildDataset('bar', effData, 'efficiency'),
     buildOptions('month', 'Efficiency (km/L)', `Entries in ${selectedPeriod.value}`),
   );
 
@@ -334,7 +334,7 @@ function drawMonthly() {
     'bar',
     labels,
     costData,
-    buildDataset('bar', costData, '#3B82F6'),
+    buildDataset('bar', costData, 'cost'),
     buildOptions('month', 'Cost', `Entries in ${selectedPeriod.value}`),
   );
 
@@ -344,7 +344,7 @@ function drawMonthly() {
     'bar',
     labels,
     distData,
-    buildDataset('bar', distData, '#F59E0B'),
+    buildDataset('bar', distData, 'distance'),
     buildOptions('month', 'Distance (km)', `Entries in ${selectedPeriod.value}`),
   );
 }
@@ -440,10 +440,10 @@ onUnmounted(() => {
    ========================================================================== */
 
 .report__block {
-  background: var(--color-card);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: var(--space-md);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-sm);
   margin-top: var(--space-lg);
   margin-bottom: var(--space-lg);
   width: 100%;
@@ -460,7 +460,7 @@ onUnmounted(() => {
   font-size: 1.4rem;
   font-weight: 600;
   margin-bottom: var(--space-sm);
-  color: var(--color-text-strong);
+  color: var(--color-text);
   border-bottom: 2px solid var(--color-accent);
   padding-bottom: var(--space-xs);
 }
@@ -470,7 +470,7 @@ onUnmounted(() => {
    ========================================================================== */
 
 .report__list {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   list-style: disc;
   padding-left: var(--space-md);
@@ -496,11 +496,10 @@ onUnmounted(() => {
 .report__chart-canvas {
   width: 100%;
   height: 300px; /* fixed height */
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
-  background: var(--color-input-bg);
+  background: var(--color-surface);
   padding: var(--space-xs);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 /* ==========================================================================
@@ -511,7 +510,7 @@ onUnmounted(() => {
   width: 100%;
   border-collapse: collapse;
   margin: var(--space-lg) 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -519,8 +518,8 @@ onUnmounted(() => {
 .report__table-head th {
   text-align: left;
   font-weight: 600;
-  color: var(--color-text-strong);
-  background: var(--color-row-light);
+  color: var(--color-text);
+  background: var(--color-surface);
   font-size: var(--font-size-sm);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -529,20 +528,20 @@ onUnmounted(() => {
 .report__table th,
 .report__table td {
   padding: var(--space-xs);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-line);
   color: var(--color-text);
 }
 
 .report__table tbody tr:nth-child(odd) {
-  background-color: var(--color-row-light);
+  background-color: var(--color-surface);
 }
 
 .report__table tbody tr:nth-child(even) {
-  background-color: var(--color-row-dark);
+  background-color: var(--color-surface);
 }
 
 .report__table tbody tr:hover {
-  background-color: var(--color-row-hover);
+  background-color: var(--color-raised);
   transition: background-color var(--transition-fast);
 }
 
@@ -559,9 +558,9 @@ onUnmounted(() => {
   height: 36px; /* consistent height */
   padding: 0.5rem 1rem; /* balanced padding */
   border-radius: var(--radius-sm); /* rounded corners like dashboard */
-  background: var(--color-surface); /* same as dashboard inactive */
+  background: var(--color-raised); /* same as dashboard inactive */
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
   cursor: pointer;
   font-size: var(--font-size-md);
   font-weight: 500;
@@ -569,9 +568,9 @@ onUnmounted(() => {
 
 /* Active toggle button */
 .btn-primary {
-  background: var(--color-primary); /* same as dashboard active */
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  background: var(--color-accent); /* same as dashboard active */
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
 }
 
 /* Period label + select aligned with buttons */
@@ -595,7 +594,7 @@ onUnmounted(() => {
   height: 36px; /* same as buttons */
   background: var(--color-surface);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-line);
   font-size: var(--font-size-md);
   padding: 0.4rem 0.6rem;
   border-radius: var(--radius-md); /* match button shape */
@@ -603,7 +602,7 @@ onUnmounted(() => {
   align-items: center; /* centers text inside select */
 }
 .period-select:focus {
-  border-color: var(--color-primary);
+  border-color: var(--color-accent);
 }
 
 /* ==========================================================================

@@ -84,23 +84,39 @@ export function getDistanceData(stats: Stat[]): number[] {
 }
 
 /**
- * Build a dataset for bar or line charts.
+ * What a chart series shows; each has its own colour token in main.css
+ * (--color-chart-<name>), with a light and a dark value.
+ */
+export type ChartColor = 'efficiency' | 'cost' | 'distance' | 'neutral';
+
+type Dataset = ChartData<'bar' | 'line'>['datasets'][0];
+/** A dataset that remembers its colour token, so a theme switch can re-colour it. */
+type ColoredDataset = Dataset & { colorToken?: ChartColor };
+
+/** Set a dataset's colours from the current theme. */
+function colorDataset(dataset: ColoredDataset): void {
+  if (!dataset.colorToken) return;
+  const color = cssVar(`--color-chart-${dataset.colorToken}`, '#5f6563');
+  if ((dataset as { fill?: unknown }).fill) {
+    // Line: coloured line, shaded area under it
+    (dataset as { borderColor?: string }).borderColor = color;
+    dataset.backgroundColor = cssVar('--color-chart-fill', 'rgba(95, 101, 99, 0.15)');
+  } else {
+    dataset.backgroundColor = color;
+  }
+}
+
+/**
+ * Build a dataset for bar or line charts, coloured from the theme.
  * - Line charts include a shaded area under the line.
  */
-export function buildDataset(
-  type: 'bar' | 'line',
-  data: number[],
-  color: string,
-): ChartData<'bar' | 'line'>['datasets'][0] {
-  return type === 'bar'
-    ? { data, backgroundColor: color }
-    : {
-        data,
-        borderColor: color,
-        backgroundColor: 'rgba(16, 185, 129, 0.2)', // shaded area under line
-        tension: 0.3,
-        fill: true,
-      };
+export function buildDataset(type: 'bar' | 'line', data: number[], color: ChartColor): Dataset {
+  const dataset: ColoredDataset =
+    type === 'bar'
+      ? { data, colorToken: color }
+      : { data, colorToken: color, tension: 0.3, fill: true };
+  colorDataset(dataset);
+  return dataset;
 }
 
 /**
@@ -126,8 +142,8 @@ function cssVar(name: string, fallback: string): string {
  */
 function themeColors(): { text: string; grid: string } {
   return {
-    text: cssVar('--color-text', '#111827'),
-    grid: cssVar('--color-border', '#d1d5db'),
+    text: cssVar('--color-text', '#1a211e'),
+    grid: cssVar('--color-line', '#dfe3e2'),
   };
 }
 
@@ -151,6 +167,7 @@ function applyThemeColors(chart: ChartJS): void {
     if (scale.ticks) scale.ticks.color = text;
     if (scale.grid) scale.grid.color = grid;
   }
+  chart.data.datasets.forEach((dataset) => colorDataset(dataset as ColoredDataset));
   chart.update('none');
 }
 
@@ -309,7 +326,7 @@ export function buildGlobalEfficiencyHistogram(
   if (!chart) {
     return new ChartJS(canvas, {
       type: 'bar',
-      data: { labels, datasets: [{ data: counts, backgroundColor: '#607D8B' }] },
+      data: { labels, datasets: [buildDataset('bar', counts, 'neutral')] },
       options: buildOptions(null, 'Count', 'Fuel Efficiency Distribution'),
     });
   } else {

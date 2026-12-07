@@ -127,7 +127,7 @@ onMounted(async () => {
       const stats = getStats(fuelStore.detailedStats, viewMode.value);
       const labels = getLabels(viewMode.value, stats);
       const data = getData(stats);
-      const dataset = buildDataset('line', data, '#10B981');
+      const dataset = buildDataset('line', data, 'efficiency');
       const options = buildOptions(viewMode.value, 'Efficiency (km/L)', 'Average Fuel Efficiency');
 
       chartInstance.value = initOrUpdateChart(
@@ -163,7 +163,7 @@ watch(viewMode, async () => {
       const stats = getStats(fuelStore.detailedStats, viewMode.value);
       const labels = getLabels(viewMode.value, stats);
       const data = getData(stats);
-      const dataset = buildDataset('line', data, '#10B981');
+      const dataset = buildDataset('line', data, 'efficiency');
       const options = buildOptions(viewMode.value, 'Efficiency (km/L)', 'Average Fuel Efficiency');
 
       chartInstance.value = initOrUpdateChart(
@@ -201,7 +201,7 @@ watch(viewMode, async () => {
 
 /* Inactive toggle buttons */
 .dashboard__toggle-buttons button:not(.button--primary) {
-  background: var(--color-surface);
+  background: var(--color-raised);
   color: var(--color-text);
 }
 
@@ -222,7 +222,7 @@ watch(viewMode, async () => {
   margin-bottom: var(--space-sm);
   font-size: var(--font-size-md);
   font-weight: 600;
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 
 .dashboard__graph-card canvas {
@@ -241,7 +241,7 @@ watch(viewMode, async () => {
 /* Stat card tweaks */
 .dashboard__stat-card {
   text-align: center;
-  background: var(--color-card);
+  background: var(--color-surface);
   font-weight: 700;
   max-width: 28rem; /* wider */
   max-height: 5rem; /* taller */
@@ -255,7 +255,7 @@ watch(viewMode, async () => {
 .dashboard__stat-card h3 {
   margin: 0 0 var(--space-xs);
   font-size: var(--font-size-lg); /* larger heading */
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 
 .dashboard__stat-card p {

@@ -2,34 +2,47 @@
 
 /* ==========================================================================
    Design tokens (light theme defaults)
+   Teal on green-tinted greys, based on Radix Colors; see docs/design.md.
+   Every text colour reaches 4.5:1 against the background it is used on,
+   field borders and chart colours 3:1 (contrast noted after each pair).
    ========================================================================== */
 
 :root {
-  --color-primary: #3b82f6;
-  --color-primary-hover: #2563eb;
-  --color-secondary: #10b981;
-  --color-secondary-hover: #059669;
+  /* Surfaces */
+  --color-bg: #f4f7f6; /* page */
+  --color-surface: #ffffff; /* cards, sidebar, fields */
+  --color-raised: #eef1f0; /* hover, table header, inactive toggles */
+  --color-line: #dfe3e2; /* card borders, dividers (decorative) */
+  --color-input-line: #868e8b; /* field borders: 3.4:1 on surface */
 
-  --color-background: #f9fafb;
-  --color-content: #ffffff;
-  --color-surface: #f3f4f6;
-  --color-card: #ffffff;
-  --color-sidebar-bg: #f3f4f6;
-  --color-footer-bg: #e5e7eb;
+  /* Text */
+  --color-text: #1a211e; /* 15.2:1 on bg */
+  --color-muted: #5f6563; /* 5.5:1 on bg, 5.2:1 on raised */
 
-  --color-text: #111827;
-  --color-text-strong: #000000;
-  --color-accent: #3b82f6;
-  --color-border: #d1d5db;
+  /* Teal */
+  --color-accent: #0b7a6d; /* main buttons, chart line */
+  --color-accent-hover: #096a5f;
+  --color-on-accent: #ffffff; /* 5.2:1 on accent */
+  --color-accent-text: #00695c; /* links, active item: 6.1:1 on bg, 6.0:1 on tint */
+  --color-tint: #e0f8f3; /* selected item, chart fill */
+  --color-hero: #0d3d38; /* deep teal: key numbers, logo, messages */
+  --color-hero-text: #ffffff; /* 12.1:1 on hero */
+  --color-hero-sub: #a8e6da; /* 8.6:1 on hero */
+  --color-ring: rgba(11, 122, 109, 0.35); /* focus ring */
 
-  --color-success: #16a34a;
-  --color-success-hover: #15803d;
-  --color-danger: #dc2626;
-  --color-danger-hover: #b91c1c;
+  /* Status */
+  --color-success: #0b7a6d;
+  --color-on-success: #ffffff;
+  --color-danger: #ce2c31; /* 5.2:1 on surface */
+  --color-danger-hover: #b42328;
+  --color-on-danger: #ffffff; /* 5.2:1 on danger */
 
-  --color-row-light: #f9fafb;
-  --color-row-dark: #f3f4f6;
-  --color-row-hover: #e5e7eb;
+  /* Charts: each at least 3:1 on surface */
+  --color-chart-efficiency: #0b7a6d;
+  --color-chart-cost: #0d74ce;
+  --color-chart-distance: #ab6400;
+  --color-chart-neutral: #5f6563;
+  --color-chart-fill: rgba(11, 122, 109, 0.15);
 
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
@@ -53,12 +66,14 @@
   --radius-sm: 4px;
   --radius-lg: 10px;
 
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 1px 2px rgba(16, 40, 36, 0.06), 0 2px 8px -2px rgba(16, 40, 36, 0.08);
 
   --z-toast: 1000;
 
   --transition-fast: 0.2s ease;
   --transition-slow: 0.5s ease;
+
+  color-scheme: light;
 }
 
 /* ==========================================================================
@@ -66,22 +81,40 @@
    ========================================================================== */
 
 html.dark {
-  --color-background: #111827;
-  --color-content: #374151;
-  --color-surface: #1f2937;
-  --color-card: #2d3748;
-  --color-sidebar-bg: #1f2937;
-  --color-footer-bg: #646d7b;
+  --color-bg: #101211;
+  --color-surface: #171918;
+  --color-raised: #202221;
+  --color-line: #2b2f2d;
+  --color-input-line: #6a716e; /* 3.5:1 on surface */
 
-  --color-text: #f9fafb;
-  --color-text-strong: #ffffff;
-  --color-border: #2d3748;
+  --color-text: #eceeed; /* 16.1:1 on bg */
+  --color-muted: #adb5b2; /* 8.4:1 on surface, 7.6:1 on raised */
 
-  --color-row-light: #1f2937;
-  --color-row-dark: #2d3748;
-  --color-row-hover: #374151;
+  --color-accent: #2bc4ad;
+  --color-accent-hover: #4fd3bd;
+  --color-on-accent: #0d2d2a; /* 6.7:1 on accent */
+  --color-accent-text: #0bd8b6; /* 7.8:1 on tint */
+  --color-tint: #10302b;
+  --color-hero: #0f3b35;
+  --color-hero-text: #eceeed; /* 10.6:1 on hero */
+  --color-hero-sub: #7ee0cd; /* 7.9:1 on hero */
+  --color-ring: rgba(43, 196, 173, 0.45);
 
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --color-success: #2bc4ad;
+  --color-on-success: #0d2d2a;
+  --color-danger: #ff9592; /* 8.4:1 on surface */
+  --color-danger-hover: #ffb3b0;
+  --color-on-danger: #3b0d0f; /* 8.0:1 on danger */
+
+  --color-chart-efficiency: #2bc4ad;
+  --color-chart-cost: #70b8ff;
+  --color-chart-distance: #ffca16;
+  --color-chart-neutral: #adb5b2;
+  --color-chart-fill: rgba(43, 196, 173, 0.18);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
 }
 
 /* ==========================================================================
@@ -102,7 +135,7 @@ body {
   margin: 0;
   font-family: var(--font-base);
   color: var(--color-text);
-  background-color: var(--color-background);
+  background-color: var(--color-bg);
 }
 
 h1,
@@ -111,7 +144,7 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--color-text-strong);
+  color: var(--color-text);
   margin: 0 0 var(--space-sm);
 }
 
@@ -148,13 +181,13 @@ h6 {
   white-space: nowrap;
 }
 .u-border {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
 }
 .u-border-b {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-line);
 }
 .u-border-strong {
-  border-bottom: 2px solid var(--color-border);
+  border-bottom: 2px solid var(--color-line);
 }
 .u-radius-sm {
   border-radius: var(--radius-sm);
@@ -176,7 +209,7 @@ h6 {
 }
 .text-strong {
   font-weight: 600;
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 .u-font-sm {
   font-size: var(--font-size-sm);
@@ -188,7 +221,7 @@ h6 {
 
 .field__separator {
   border: none;
-  border-top: 2px solid var(--color-border);
+  border-top: 2px solid var(--color-line);
   margin: var(--space-md) 0;
 }
 
@@ -203,7 +236,7 @@ h6 {
   font-size: var(--font-size-md);
   color: var(--color-text);
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-line);
   border-radius: var(--radius-sm);
   padding: var(--space-xs) var(--space-sm);
 }
@@ -232,39 +265,41 @@ h6 {
   font-size: var(--font-size-md);
   font-weight: 500;
   line-height: 1.2;
-  color: #fff;
+  color: var(--color-on-accent);
   transition: background-color var(--transition-fast);
 }
 .button:focus {
-  outline: 2px solid var(--color-primary);
+  outline: 3px solid var(--color-ring);
   outline-offset: 2px;
 }
 .button--primary {
-  background-color: var(--color-primary);
+  background-color: var(--color-accent);
 }
 .button--secondary {
-  background-color: var(--color-secondary);
+  background-color: var(--color-accent);
 }
 .button--success {
   background-color: var(--color-success);
 }
 .button--danger {
   background-color: var(--color-danger);
+  color: var(--color-on-danger);
 }
 .button--primary:hover {
-  background-color: var(--color-primary-hover);
+  background-color: var(--color-accent-hover);
 }
 .button--secondary:hover {
-  background-color: var(--color-secondary-hover);
+  background-color: var(--color-accent-hover);
 }
 .button--success:hover {
-  background-color: var(--color-success-hover);
+  background-color: var(--color-accent-hover);
 }
 .button--danger:hover {
   background-color: var(--color-danger-hover);
 }
 .button--disabled {
-  background-color: var(--color-border);
+  background-color: var(--color-raised);
+  color: var(--color-muted);
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -277,27 +312,21 @@ h6 {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: var(--space-xs);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-content);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
 }
 .table th {
   text-align: left;
   font-weight: 600;
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 .table th,
 .table td {
   padding: var(--space-sm);
-  border-bottom: 1px solid var(--color-border);
-}
-.table tbody tr:nth-child(odd) {
-  background-color: var(--color-row-light);
-}
-.table tbody tr:nth-child(even) {
-  background-color: var(--color-row-dark);
+  border-bottom: 1px solid var(--color-line);
 }
 .table tbody tr:hover {
-  background-color: var(--color-row-hover);
+  background-color: var(--color-raised);
   transition: background-color var(--transition-fast);
 }
 
@@ -306,8 +335,8 @@ h6 {
    ========================================================================== */
 
 .panel {
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: var(--space-md);
@@ -322,11 +351,11 @@ h6 {
 }
 .feedback--success {
   background-color: var(--color-success);
-  color: #fff;
+  color: var(--color-on-success);
 }
 .feedback--error {
   background-color: var(--color-danger);
-  color: #fff;
+  color: var(--color-on-danger);
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -344,8 +373,8 @@ h6 {
 .headline {
   font-size: var(--font-size-xl);
   font-weight: 600;
-  color: var(--color-text-strong);
-  border-bottom: 2px solid var(--color-border);
+  color: var(--color-text);
+  border-bottom: 2px solid var(--color-line);
   padding-bottom: var(--space-sm);
   margin-bottom: var(--space-sm);
 }

@@ -400,7 +400,7 @@ function onExportCsv(): void {
   flex-direction: column;
   gap: var(--space-sm);
   width: 100%;
-  border-bottom: 2px solid var(--color-border);
+  border-bottom: 2px solid var(--color-line);
   padding-bottom: var(--space-sm);
   margin-bottom: var(--space-sm);
 }
@@ -480,8 +480,8 @@ function onExportCsv(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  background-color: var(--color-card); /* ✅ match other views/cards */
-  border: 1px solid var(--color-border);
+  background-color: var(--color-surface); /* ✅ match other views/cards */
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   padding: var(--space-md);
 }

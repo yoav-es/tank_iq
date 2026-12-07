@@ -437,7 +437,7 @@ async function submitConfirm(): Promise<void> {
 .account__title {
   margin: 0;
   font-size: var(--font-size-lg);
-  color: var(--color-text-strong);
+  color: var(--color-text);
 }
 
 .account__text {
@@ -480,7 +480,7 @@ async function submitConfirm(): Promise<void> {
   justify-content: space-between;
   gap: var(--space-md);
   padding: var(--space-sm) 0;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-line);
 }
 
 .account__confirm {
@@ -489,7 +489,7 @@ async function submitConfirm(): Promise<void> {
   gap: var(--space-sm);
   padding: var(--space-md);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-raised);
 }
 
 .account__actions {
@@ -502,13 +502,13 @@ async function submitConfirm(): Promise<void> {
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-md);
-  color: #fff;
+  color: var(--color-on-danger);
   background: var(--color-danger);
 }
 
 .account__demo {
   margin: 0;
-  border-color: var(--color-primary);
+  border-color: var(--color-accent);
   line-height: var(--line-height-normal);
 }
 
