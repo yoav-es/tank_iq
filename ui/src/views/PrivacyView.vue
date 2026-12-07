@@ -140,6 +140,11 @@
       and is not sent to other websites. Your dark-mode choice is saved in your browser only and
       never sent to the server. There are no other cookies.
     </p>
+    <p>
+      To open quickly and to be installable as an app, TankIQ keeps its own files (the page, its
+      code, fonts and icons) in your browser. These contain nothing about you; your fill-ups are
+      always loaded from the server and are not kept on the device.
+    </p>
 
     <h2 id="the-demo-account">The demo account</h2>
     <p>

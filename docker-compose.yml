@@ -39,6 +39,9 @@ services:
       TANKIQ_DEMO_LOGIN: ${TANKIQ_DEMO_LOGIN:-on}
       # API rate limits; only the browser tests turn them off (see ui/playwright.config.ts)
       TANKIQ_RATE_LIMIT: ${TANKIQ_RATE_LIMIT:-on}
+      # Other addresses the app is opened at (e.g. the tunnel's https://….trycloudflare.com):
+      # sign-in and changes from them are refused as cross-site otherwise
+      TANKIQ_TRUSTED_ORIGINS: ${TANKIQ_TRUSTED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     depends_on:
       db:
         condition: service_healthy      # start only once PostgreSQL accepts connections
@@ -116,6 +119,20 @@ services:
       retries: 10
     # No ports: only the backend reaches the database, over Docker's internal network.
     restart: unless-stopped
+    logging: *logging
+
+  tunnel:
+    # Optional, for trying the app on a phone (installing it needs HTTPS): a
+    # temporary https://….trycloudflare.com address that forwards to this
+    # computer, with no account needed. Anyone with the address can reach the
+    # app while it runs. Starts only when asked for:
+    #   docker compose --profile tunnel up tunnel    (the address is in its output)
+    # Stop it with Ctrl+C. See "Install it on a phone" in the README.
+    image: cloudflare/cloudflared:2026.12.0
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://frontend:8080
+    depends_on:
+      - frontend
     logging: *logging
 
 volumes:

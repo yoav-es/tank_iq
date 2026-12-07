@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.10.0] - 2026-12-07
+
+### Added
+- Installable app (step C1): a web app manifest and a service worker (`vite-plugin-pwa`). Browsers offer to install TankIQ with its own icon and window; the app's files are kept on the device so it opens at once. API calls are never cached.
+- App icons drawn from the logo (`ui/scripts/make-icons.mjs`): 192 and 512 px, maskable for Android, and an iPhone home-screen icon; theme colour and description in the page head.
+- Optional `tunnel` service (`docker compose --profile tunnel up tunnel`): a temporary HTTPS address for trying the app on a phone. `TANKIQ_TRUSTED_ORIGINS` is passed to the backend from `.env`, so sign-in works from that address.
+- Browser tests: the manifest and its icons, the service worker taking over while the API still goes to the server, cache and security headers, and Chromium's own installability check.
+
+### Changed
+- nginx: `no-cache` for `index.html`, the service worker and the manifest (served as `application/manifest+json`); a year of caching for the hashed files in `/assets/`. The security headers stay on all of them.
+- Privacy notice: the app's own files are kept in the browser; they contain nothing about the user.
+
+### Security
+- `glob` under `workbox-build` is pinned to a fixed version (npm `overrides`), so `npm audit` reports nothing.
+
 ## [2.9.0] - 2026-12-07
 
 ### Added

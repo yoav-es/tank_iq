@@ -268,6 +268,19 @@ Each step is its own version with screenshots before and after.
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.
 
+### Installable app (C1, 2.10.0)
+
+TankIQ is a PWA: a web app manifest says what the installed app is called, which icons it uses and that it opens in its own window; a service worker keeps the app's files on the device so it opens at once. Built with `vite-plugin-pwa` (Workbox), which writes both at build time.
+
+Decisions made while building it:
+- **Only the app's own files are cached, never the API.** The numbers on screen always come from the server, so an installed app cannot show an old log or let two devices disagree. Using it offline would be step C2.
+- **A new version takes over at the next page load** (`autoUpdate`, `skipWaiting`, `clientsClaim`). There is one JavaScript file, not one per page, so a page that stays open never asks for a file the new version deleted. No "reload to update" prompt.
+- **The service worker is registered from a file, not an inline script,** because the content security policy allows only scripts from this site. The policy itself did not change: `default-src 'self'` already covers the manifest and the worker.
+- **nginx sends `no-cache` for `index.html`, the service worker and the manifest,** so a new version is found on the next visit, and a year of caching for the hashed files in `/assets/`. It uses `expires` rather than `add_header`, which in a location block would drop the security headers.
+- **Icons are drawn from the logo by a script** (`ui/scripts/make-icons.mjs`): the fuel pump in white on deep teal, at 192 and 512 px, a maskable one with the pump inside the area Android never crops, and a 180 px one for the iPhone home screen. The status bar takes the same deep teal.
+- **Fonts: only the Latin subsets are stored ahead;** the other alphabets load only if a page needs them.
+- **For trying it on a phone,** an opt-in `tunnel` service gives a temporary HTTPS address, and `TANKIQ_TRUSTED_ORIGINS` can now be set from `.env` so sign-in works from that address.
+
 ### Odometer entry (D1, 2.9.0)
 
 An optional "Odometer (km)" field before the distance, in the new fill-up card and the edit dialog. With a reading, the distance may stay empty (its placeholder then says "Automatic"); the server works it out as this reading minus the latest earlier one. The Log shows the reading in small text under the date ("at 84,620 km"), and on a phone in the card's second line.

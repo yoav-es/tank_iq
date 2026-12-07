@@ -18,6 +18,7 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 - **Dashboard** – the latest month's (or year's) efficiency compared with your average, distance, spending and average price, a chart of the last 12 months (or every year) with your average as a dashed line, and the three latest fill-ups.
 - **Statistics** – a report for any year or month: distance, efficiency, spending and fill-ups, a summary in plain language with insights ("you drove a lot more than usual"), efficiency, cost and distance charts described in words for screen readers, and how efficient all your fill-ups were.
 - **Dark mode**, persisted between visits.
+- **Installable app** – on a phone or computer, install TankIQ from the browser: it gets its own icon and window and opens at once (the app's files are kept on the device; your data always comes from the server).
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
 - **Account page** – download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
 - **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
@@ -137,6 +138,16 @@ docker compose exec backend python -m app.cli create-user --username alice --ema
 ```
 
 Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with about three years of sample data and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
+
+### Install it on a phone
+
+TankIQ is a PWA (progressive web app): the browser can install it like an app. Browsers only install from an HTTPS address (or `localhost`), so a phone needs one that reaches this computer. The optional `tunnel` service makes a temporary one with [Cloudflare's quick tunnels](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) (no account, nothing to install):
+
+1. `docker compose --profile tunnel up tunnel` and copy the `https://….trycloudflare.com` address it prints.
+2. Trust that address for sign-in, in a second terminal: `TANKIQ_TRUSTED_ORIGINS=https://….trycloudflare.com docker compose up -d backend` (PowerShell: `$env:TANKIQ_TRUSTED_ORIGINS="https://….trycloudflare.com"; docker compose up -d backend`).
+3. Open the address on the phone and sign in. **Android (Chrome):** menu ⋮ → *Install app* (or *Add to home screen*). **iPhone (Safari):** Share → *Add to Home Screen*.
+
+Anyone with the address can reach the app while the tunnel runs; stop it with Ctrl+C, and run `docker compose up -d backend` without the variable afterwards. The address changes every time, and the installed app only works while this computer and the tunnel are on: for everyday use, deploy TankIQ to a server with HTTPS.
 
 To fill your own account with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
 
