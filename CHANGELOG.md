@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.12.4] - 2026-12-07
+
+### Fixed
+- A browser test that failed now and then in CI: the units tests send several API calls in a row, and nginx's burst limit (10 requests a second, bursts of 20, on in the tests too) sometimes answered 429. A new `paced()` helper in `ui/e2e/helpers.ts` waits a second and sends the request again when that happens (up to three times); the units tests and the shared API sign-in use it.
+
 ## [2.12.3] - 2026-12-07
 
 ### Changed

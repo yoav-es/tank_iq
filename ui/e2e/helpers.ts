@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext, APIResponse, Page } from '@playwright/test';
 
 /** The repository root (this file is in ui/e2e). */
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -49,11 +49,27 @@ export function createUser(label: string): TestUser {
   return user;
 }
 
+/**
+ * Send an API request, and when nginx answers 429 (too many requests), wait a
+ * second and send it again (up to three times). nginx allows 10 requests a
+ * second in bursts of 20 (nginx.conf) and stays on in the tests, so a test
+ * that sends several calls right after a page load can go over it.
+ */
+export async function paced(send: () => Promise<APIResponse>): Promise<APIResponse> {
+  for (let attempt = 1; ; attempt++) {
+    const response = await send();
+    if (response.status() !== 429 || attempt === 3) return response;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
 /** Sign in through the API; the cookie lands in the request's browser context. */
 export async function signInByApi(request: APIRequestContext, user: TestUser): Promise<void> {
-  const response = await request.post('/api/auth/login', {
-    data: { login: user.username, password: user.password },
-  });
+  const response = await paced(() =>
+    request.post('/api/auth/login', {
+      data: { login: user.username, password: user.password },
+    }),
+  );
   if (!response.ok()) throw new Error(`Sign-in failed for ${user.username}: ${response.status()}`);
 }
 

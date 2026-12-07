@@ -5,7 +5,7 @@
 //   miles: 62.1 mi;  US gallons: 2.64 gal, 7.57 per gallon, 23.5 mpg;
 //   UK gallons: 28.2 mpg;  litres per 100 km: 10.0 L/100 km
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
-import { createUser, deleteUser, signInByApi, type TestUser } from './helpers';
+import { createUser, deleteUser, paced, signInByApi, type TestUser } from './helpers';
 
 let user: TestUser;
 
@@ -18,27 +18,33 @@ const METRIC = {
 };
 
 async function setVehicle(request: APIRequestContext, changes: Partial<typeof METRIC>) {
-  const response = await request.put('/api/vehicle', { data: { ...METRIC, ...changes } });
+  const response = await paced(() =>
+    request.put('/api/vehicle', { data: { ...METRIC, ...changes } }),
+  );
   expect(response.ok()).toBe(true);
 }
 
 async function addEntry(request: APIRequestContext, data: Record<string, unknown>) {
-  const response = await request.post('/api/entries/', {
-    data: { date: '2025-06-01', liters: 10, price_per_liter: 2, distance: 100, ...data },
-  });
+  const response = await paced(() =>
+    request.post('/api/entries/', {
+      data: { date: '2025-06-01', liters: 10, price_per_liter: 2, distance: 100, ...data },
+    }),
+  );
   expect(response.ok()).toBe(true);
 }
 
 async function entries(request: APIRequestContext) {
-  const response = await request.get('/api/entries/');
+  const response = await paced(() => request.get('/api/entries/'));
   return (await response.json()).entries as Record<string, number | string | null>[];
 }
 
 /** Start every test with no entries and the metric units */
 async function reset(page: Page) {
   await signInByApi(page.request, user);
-  // One request for all entries: nginx allows short bursts of about 20 requests
-  const purge = await page.request.delete('/api/entries/', { data: { password: user.password } });
+  // One request for all entries, and paced: nginx allows short bursts of about 20 requests
+  const purge = await paced(() =>
+    page.request.delete('/api/entries/', { data: { password: user.password } }),
+  );
   expect(purge.ok()).toBe(true);
   await setVehicle(page.request, {});
 }
