@@ -1,20 +1,25 @@
 <!-- ui/src/App.vue -->
 <template>
   <div id="app">
-    <!-- Sign-in page: on its own, without the navigation -->
-    <main v-if="$route.meta.public" class="content content--standalone">
-      <router-view />
-    </main>
+    <!-- Signed out (sign-in page, or the privacy notice): the page on its own -->
+    <div v-if="standalone" class="standalone">
+      <div class="standalone__bar"><ThemeToggle /></div>
+      <main class="standalone__main">
+        <router-view />
+      </main>
+      <AppMeta class="standalone__meta" />
+    </div>
 
     <div v-else class="app-layout">
-      <!-- Sidebar -->
+      <!-- Laptop: the sidebar -->
       <aside class="sidebar">
-        <h2 class="sidebar__title">
-          <span class="sidebar__logo" aria-hidden="true"><Fuel :size="18" /></span>{{ appTitle }}
-        </h2>
-        <nav>
+        <p class="brand sidebar__title">
+          <span class="brand__logo" aria-hidden="true"><Fuel :size="18" /></span>
+          <span>Tank<span class="brand__accent">IQ</span></span>
+        </p>
+        <nav aria-label="Main">
           <ul class="sidebar__list">
-            <li v-for="item in navItems" :key="item.to" class="sidebar__item">
+            <li v-for="item in navItems" :key="item.to">
               <router-link :to="item.to" class="sidebar__link" active-class="sidebar__link--active">
                 <component :is="item.icon" class="sidebar__icon" :size="18" aria-hidden="true" />
                 <span>{{ item.label }}</span>
@@ -23,66 +28,97 @@
           </ul>
         </nav>
 
-        <!-- Signed-in user -->
-        <div v-if="auth.user" class="sidebar__account">
-          <span class="sidebar__user" :title="auth.user.email">{{ auth.user.username }}</span>
-          <span v-if="auth.user.is_demo" class="sidebar__demo">Demo, reset daily</span>
+        <!-- Signed-in user, sign out, version and privacy -->
+        <div class="sidebar__account">
+          <div v-if="auth.user" class="sidebar__who">
+            <span class="sidebar__avatar" aria-hidden="true">{{ initial }}</span>
+            <div class="sidebar__names">
+              <span class="sidebar__user" :title="auth.user.email">{{ auth.user.username }}</span>
+              <span v-if="auth.user.is_demo" class="sidebar__demo">Demo, reset daily</span>
+            </div>
+          </div>
           <button
             type="button"
-            class="button button--secondary sidebar__signout"
+            class="button button--secondary button--small"
             :disabled="signingOut"
             @click="signOut"
           >
             Sign out
           </button>
+          <AppMeta />
         </div>
       </aside>
 
-      <!-- Main Content -->
-      <main class="content" :class="{ 'content--no-scroll': $route.name === 'Dashboard' }">
-        <router-view />
-      </main>
-    </div>
+      <!-- Phone: a top bar instead of the sidebar -->
+      <header class="topbar">
+        <p class="brand">
+          <span class="brand__logo" aria-hidden="true"><Fuel :size="16" /></span>
+          <span>Tank<span class="brand__accent">IQ</span></span>
+        </p>
+        <ThemeToggle />
+        <button
+          type="button"
+          class="topbar__signout"
+          aria-label="Sign out"
+          title="Sign out"
+          :disabled="signingOut"
+          @click="signOut"
+        >
+          <LogOut :size="18" aria-hidden="true" />
+        </button>
+      </header>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <span class="footer__brand">TankIQ by Yoav‑ES || Version {{ appVersion }} || </span>
-      <router-link to="/privacy" class="footer__link">Privacy</router-link>
-      <button
-        type="button"
-        class="button button--secondary button--small footer__button"
-        @click="layoutStore.toggleDarkMode()"
-      >
-        <!-- Sun in dark mode (switch to light), moon in light mode -->
-        <Sun v-if="layoutStore.darkMode" :size="16" aria-hidden="true" />
-        <Moon v-else :size="16" aria-hidden="true" />
-        {{ layoutStore.darkMode ? 'Light Mode' : 'Dark Mode' }}
-      </button>
-    </footer>
+      <!-- Content, with the wheel behind it -->
+      <div class="main">
+        <WheelBackground />
+        <main class="content">
+          <div class="content__theme"><ThemeToggle /></div>
+          <router-view />
+          <AppMeta class="content__meta" />
+        </main>
+      </div>
+
+      <!-- Phone: the menu at the bottom, within reach of the thumb -->
+      <nav class="tabbar" aria-label="Main">
+        <router-link
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="tabbar__link"
+          active-class="tabbar__link--active"
+        >
+          <component :is="item.icon" :size="22" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </router-link>
+      </nav>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
   ChartColumn,
   Fuel,
   LayoutDashboard,
-  Moon,
+  LogOut,
   NotebookPen,
-  Sun,
   UserRound,
 } from 'lucide-vue-next';
-import { useLayoutStore } from './stores/layoutStore';
+import AppMeta from './components/AppMeta.vue';
+import ThemeToggle from './components/ThemeToggle.vue';
+import WheelBackground from './components/WheelBackground.vue';
 import { useAuthStore } from './stores/authStore';
 
-const appTitle = 'TankIQ';
-const appVersion = __APP_VERSION__;
-const layoutStore = useLayoutStore();
 const auth = useAuthStore();
+const route = useRoute();
 const router = useRouter();
 const signingOut = ref(false);
+
+// The sign-in page always stands alone; the privacy notice does when nobody is signed in
+const standalone = computed(() => route.name === 'Login' || (!!route.meta.public && !auth.user));
+const initial = computed(() => auth.user?.username.charAt(0).toUpperCase() ?? '');
 
 async function signOut(): Promise<void> {
   signingOut.value = true;
@@ -97,98 +133,90 @@ async function signOut(): Promise<void> {
   }
 }
 
-// Sidebar navigation items
+// Navigation items, shared by the sidebar and the phone menu
 const navItems = [
-  {
-    to: '/dashboard',
-    icon: LayoutDashboard,
-    label: 'Dashboard',
-  },
-  {
-    to: '/stats',
-    icon: ChartColumn,
-    label: 'Statistics',
-  },
-  {
-    to: '/log',
-    icon: NotebookPen,
-    label: 'Log',
-  },
-  {
-    to: '/account',
-    icon: UserRound,
-    label: 'Account',
-  },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/stats', icon: ChartColumn, label: 'Statistics' },
+  { to: '/log', icon: NotebookPen, label: 'Log' },
+  { to: '/account', icon: UserRound, label: 'Account' },
 ];
 </script>
 
 <style scoped>
 /* ==========================================================================
    App layout (scoped to App.vue)
+   Laptop: sidebar | content. Phone (768 px and less): top bar, content, menu bar.
    ========================================================================== */
-#app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
 .app-layout {
-  flex: 1;
   display: grid;
-  grid-template-columns: clamp(100px, 12vw, 160px) 1fr;
-  min-height: 0;
+  grid-template-columns: 220px minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh; /* phones: the visible height, without the browser's bars */
 }
 
-/* Sidebar */
-.sidebar {
-  background: var(--color-surface);
-  padding: var(--space-md);
-  border-right: 1px solid var(--color-line);
-  display: flex;
-  flex-direction: column;
-}
-
-.sidebar__title {
+/* Logo and name, in the sidebar and the phone top bar */
+.brand {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 10px;
+  margin: 0;
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--font-size-xl);
   letter-spacing: -0.01em;
   color: var(--color-text);
-  margin-bottom: var(--space-md);
+}
+
+.brand__accent {
+  color: var(--color-accent-text);
 }
 
 /* Deep-teal square behind the fuel pump */
-.sidebar__logo {
+.brand__logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--color-hero);
   color: var(--color-hero-sub);
 }
 
+/* Sidebar */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg) var(--space-md);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-line);
+  overflow-y: auto;
+}
+
+.sidebar__title {
+  padding: 0 var(--space-sm);
+}
+
 .sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.sidebar__item {
-  margin-bottom: var(--space-md);
-}
-
 .sidebar__link {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
   text-decoration: none;
-  color: var(--color-text);
+  color: var(--color-muted);
+  font-weight: 500;
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast);
@@ -201,6 +229,7 @@ const navItems = [
 
 .sidebar__link:hover {
   background-color: var(--color-raised);
+  color: var(--color-text);
 }
 
 /* :hover too, or hovering the current page's link would replace its highlight */
@@ -209,31 +238,44 @@ const navItems = [
   background-color: var(--color-tint);
   color: var(--color-accent-text);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
-/* Content */
-.content {
-  background: var(--color-bg);
-  padding: var(--space-lg);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: var(--space-xl); /* use token instead of hard-coded 48px */
-}
-
-.content--standalone {
-  min-height: 100vh;
-}
-
-/* Signed-in user, at the bottom of the sidebar */
 .sidebar__account {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding-top: var(--space-md);
-  padding-bottom: var(--space-xl); /* stay clear of the fixed footer */
+  gap: 12px;
+  padding: var(--space-md) var(--space-sm) 0;
   border-top: 1px solid var(--color-line);
+}
+
+.sidebar__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sidebar__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-tint);
+  color: var(--color-accent-text);
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+}
+
+.sidebar__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .sidebar__user {
@@ -246,64 +288,161 @@ const navItems = [
 
 .sidebar__demo {
   font-size: var(--font-size-xs);
-  opacity: 0.8;
+  color: var(--color-muted);
 }
 
-.sidebar__signout {
-  font-size: var(--font-size-sm);
-  padding: var(--space-xs) var(--space-sm);
+/* Content area: the wheel sits behind the content, above the background */
+.main {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 0;
+  background: var(--color-bg);
 }
 
-.content--no-scroll {
-  overflow-y: hidden;
-}
-
-/* Footer */
-.footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--color-raised);
-  color: var(--color-text);
-  border-top: 1px solid var(--color-line);
-
+.content {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
   display: flex;
-  justify-content: center;
-  gap: var(--space-md);
-  align-items: center;
-  padding: 0 var(--space-md);
-  font-size: var(--font-size-sm);
-  box-shadow: var(--shadow-sm); /* use token */
+  flex-direction: column;
+  padding: var(--space-xl) 40px var(--space-xl);
 }
 
-.footer__brand {
-  font-weight: 500;
-  color: var(--color-text);
-  opacity: 0.8;
+/* Theme switch at the top right of the page, in line with the page title */
+.content__theme {
+  position: absolute;
+  top: var(--space-lg);
+  right: var(--space-lg);
+  z-index: 1;
 }
 
-.footer__link {
-  color: var(--color-text);
-  font-weight: 500;
+/* Only on phones; on a laptop the sidebar shows this */
+.content__meta {
+  display: none;
 }
 
-.footer__button {
-  font-size: var(--font-size-sm);
+.topbar,
+.tabbar {
+  display: none;
 }
 
-/* Responsive */
+/* Signed out: the sign-in page or the privacy notice on its own */
+.standalone {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.standalone__bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-md) var(--space-md) 0;
+}
+
+.standalone__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.standalone__meta {
+  padding: var(--space-md);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Phone
+   ========================================================================== */
 @media (max-width: 768px) {
   .app-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
-  .sidebar {
-    width: 100%;
-    height: auto;
-    position: relative;
-    border-right: none;
+  .sidebar,
+  .content__theme {
+    display: none;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: 12px var(--space-md);
+    background: var(--color-bg);
     border-bottom: 1px solid var(--color-line);
+  }
+
+  .topbar .brand {
+    flex: 1;
+  }
+
+  .topbar__signout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+
+  .topbar__signout:hover {
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+
+  .topbar__signout:focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  .content {
+    padding: var(--space-md);
+  }
+
+  .content__meta {
+    display: block;
+    margin-top: auto;
+    padding-top: var(--space-lg);
+    text-align: center;
+  }
+
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 6px var(--space-sm);
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .tabbar__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    border-radius: var(--radius-lg);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-muted);
+    text-decoration: none;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+
+  .tabbar__link--active {
+    background: var(--color-tint);
+    color: var(--color-accent-text);
+    font-weight: 600;
   }
 }
 </style>

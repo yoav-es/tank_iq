@@ -331,7 +331,7 @@ TankIQ uses [semantic versioning](https://semver.org/), and every commit carries
 python scripts/bump_version.py 2.1.0   # updates pyproject.toml, app/__init__.py, ui/package.json and its lock file
 ```
 
-The running version is shown in the app's footer and at `/api/health`.
+The running version is shown at the bottom of the app's sidebar (on a phone, at the end of each page) and at `/api/health`.
 
 ## Code style
 

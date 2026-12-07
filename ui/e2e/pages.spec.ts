@@ -124,23 +124,49 @@ test('the Monthly / Yearly switch tells screen readers which view is on', async 
   await expect(monthly).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('Layout on a phone: the menu is at the bottom, the theme button and sign out at the top', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/log');
+  await expect(page.locator('.sidebar')).toBeHidden();
+
+  // The menu bar sits at the bottom of the screen and leads to each page
+  const menu = page.locator('nav.tabbar');
+  await expect(menu).toBeVisible();
+  const box = await menu.boundingBox();
+  expect(box!.y + box!.height).toBeCloseTo(844, 0);
+  await menu.getByRole('link', { name: 'Statistics' }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+  await expect(menu.getByRole('link', { name: 'Statistics' })).toHaveClass(/tabbar__link--active/);
+
+  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Privacy' })).toBeAttached();
+});
+
+test('the background wheel is hidden from screen readers', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page.locator('svg.wheel')).toHaveAttribute('aria-hidden', 'true');
+});
+
 test('dark mode stays on after a reload', async ({ page }) => {
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Dark Mode' }).click();
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
-  await page.getByRole('button', { name: 'Light Mode' }).click();
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
 
-test('the footer shows the version from package.json', async ({ page }) => {
+test('the sidebar shows the version from package.json', async ({ page }) => {
   const { version } = JSON.parse(
     readFileSync(path.join(REPO_ROOT, 'ui', 'package.json'), 'utf8'),
   ) as { version: string };
   await page.goto('/dashboard');
-  await expect(page.locator('footer')).toContainText(`Version ${version}`);
+  await expect(page.locator('.sidebar')).toContainText(`Version ${version}`);
 });
 
 test('pages load without script errors', async ({ page }) => {

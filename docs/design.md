@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0) and the automated accessibility check (A5, version 2.3.1).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) and the layout with a phone menu (B1, version 2.4.0).
 
 ---
 
@@ -150,7 +150,7 @@ Contrast is measured against the background the colour is used on.
 | Danger | Solid red | Only the last step of something that cannot be undone |
 | Disabled | Grey with a dashed border | Never looks like a pale primary button |
 
-Every button is at least 44 px tall (the usual touch target on phones; 40 px in table rows and the footer, still well above the 24 px WCAG 2.2 asks for) and has visible hover, press and keyboard-focus states. A choice between views, such as Monthly and Yearly, is a segmented control rather than a row of buttons.
+Every button is at least 44 px tall (the usual touch target on phones; 40 px in table rows and the sidebar, still well above the 24 px WCAG 2.2 asks for) and has visible hover, press and keyboard-focus states. A choice between views, such as Monthly and Yearly, is a segmented control rather than a row of buttons.
 
 ### Motion
 
@@ -169,7 +169,13 @@ All of it is CSS transitions and keyframes plus one `requestAnimationFrame` coun
 
 ## 6. Pages
 
-- **Layout:** sidebar on a laptop; on a phone, a **menu bar at the bottom** so the content comes first. The footer is removed: the version and the Privacy link move to the bottom of the sidebar, and the theme switch becomes a sun/moon button in the page header.
+- **Layout (done, 2.4.0):** sidebar on a laptop; on a phone, a **menu bar at the bottom** so the content comes first. The footer is removed: the version and the Privacy link move to the bottom of the sidebar, and the theme switch becomes a sun/moon button in the page header.
+
+  ![The new layout on a laptop: sidebar with the signed-in user, version and Privacy link at the bottom; the theme button at the top right; the faded wheel behind the content](images/design/b1-laptop.png)
+
+  ![The new layout on a phone: logo, theme button and Sign out at the top, the menu at the bottom](images/design/b1-phone.png)
+
+  On a phone the top bar holds the logo, the theme button and Sign out, and the version and Privacy link sit at the end of each page. The sign-in page has its own theme button and the Privacy link, which used to be in the footer. A signed-in user who opens the privacy notice now keeps the menu.
 - **Dashboard:** a greeting, the average efficiency on a deep-teal tile with a small trend line, three stat tiles (number large, label small), the efficiency chart with your average as a dashed line, and the three latest fill-ups.
 - **Log:** the new fill-up form in one card with a large Add fill-up button; a table with numbers aligned right, efficiency as a tag (teal when better than your average) and quiet Edit and Delete icons. On a phone, cards instead of the table.
 - **Deleting:** no confirmation box for a single fill-up; it is deleted at once with an **Undo** message. Red and a confirmation stay for what cannot be undone (deleting all entries or the account).
@@ -199,6 +205,7 @@ Each step is its own version with screenshots before and after.
 | A3 | Button system, focus states, theme switch button | 2.2.0, done |
 | A4 | Type, number formatting, an icon set instead of emoji | 2.3.0, done |
 | A5 | Accessibility check in CI | 2.3.1, done |
-| B1–B5 | Pages: layout and phone menu, Log, Dashboard, Statistics, Account, Login and Privacy | one version each |
+| B1 | Layout: sidebar, phone menu at the bottom, theme button, wheel background; footer removed | 2.4.0, done |
+| B2–B5 | Pages: Log, Dashboard, Statistics, Account, Login and Privacy | one version each |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.

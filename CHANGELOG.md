@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.4.0] - 2026-12-07
+
+### Added
+- Phone layout (design step B1): a menu bar at the bottom with the four pages, and a top bar with the logo, the theme button and Sign out, so the page content comes first instead of the whole sidebar.
+- A faded teal wheel behind the content, in both themes; decorative only, hidden from screen readers.
+- Browser tests: the phone layout (menu at the bottom, links work, theme button and Sign out at the top) and the hidden wheel.
+
+### Changed
+- The footer is removed. The version, author and Privacy link are at the bottom of the sidebar (on a phone, at the end of each page, and on the sign-in page below the form).
+- The theme switch is a sun/moon icon button at the top right of each page, named "Switch to dark mode" or "Switch to light mode" for screen readers.
+- The sidebar is wider (220 px) and follows the mockup: TankIQ with "IQ" in teal, quieter links with a teal bar on the current page, the signed-in user with an initial.
+- A signed-in user who opens the privacy notice keeps the menu.
+- The Dashboard scrolls like the other pages; at some window sizes its bottom tiles were cut off.
+
 ## [2.3.1] - 2026-12-07
 
 ### Added

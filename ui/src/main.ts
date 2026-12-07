@@ -32,7 +32,7 @@ setUnauthorizedHandler(() => {
 
 // Show the app only once the first page is decided. The router guard first
 // asks the server who is signed in; mounting earlier would briefly draw the
-// signed-in layout (sidebar, footer) before switching to the sign-in page.
+// signed-in layout (sidebar, menus) before switching to the sign-in page.
 // Mount even if that first navigation fails, so an unexpected error shows a
 // page (and a console message) instead of leaving the screen on "Loading".
 router
