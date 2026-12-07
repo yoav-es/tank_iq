@@ -4,17 +4,6 @@
 
 const LOCALE = 'en-GB';
 
-/**
- * Format a date string into DD/MM/YYYY format.
- * Example: "2025-11-28" → "28/11/2025"
- */
-export function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(LOCALE); // en-GB gives DD/MM/YYYY
-}
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
@@ -75,12 +64,4 @@ export function formatCurrency(
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
-}
-
-/**
- * Format a percentage.
- */
-export function formatPercentage(value?: number | null, decimals = 2): string {
-  if (isMissing(value)) return '';
-  return `${(value * 100).toFixed(decimals)}%`;
 }
