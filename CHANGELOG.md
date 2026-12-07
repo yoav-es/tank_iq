@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.6.0] - 2026-12-07
+
+### Added
+- Dashboard key number (design step B3): the latest month's average efficiency (or the latest year's) on a deep-teal tile, with a small trend line of the last 12 periods and a note in words: "0.7 km/L better than your average", or against the year before.
+- Recent fill-ups: the three latest, with their efficiency tag, and View all leading to the Log.
+- A greeting ("Good afternoon") with the number of fill-ups and since when, and an Add fill-up button.
+- The chart's dashed "Your average" line and a legend; the chart is described in words for screen readers.
+- Motion: cards rise in one after another, numbers count up, the trend line draws itself; all off with the system setting for less motion.
+- Browser tests: the key tile in both views, the chart description, the recent fill-ups and View all.
+
+### Changed
+- The Dashboard chart shows the last 12 months instead of every month since the first fill-up (the full history is on Statistics); dates read "Nov 2025".
+- Three stat tiles with a note each: distance driven (since when), spent on fuel (a month on average), average price (and the latest month's). The "Best month" and "Trips logged" tiles are gone.
+- The efficiency tag and the page header are shared styles (`.tag`, `.page-header` in `main.css`), used by the Log and the Dashboard.
+- The accessibility check waits for animations to finish before it measures contrast.
+
 ## [2.5.0] - 2026-12-07
 
 ### Added

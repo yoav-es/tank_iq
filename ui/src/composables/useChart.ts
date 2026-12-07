@@ -19,6 +19,7 @@ export type Mode = 'month' | 'year';
 export interface Stat {
   period_label: string; // e.g. "2025-11" or "2025"
   average_km_per_liter?: number; // efficiency
+  average_cost_per_liter?: number; // price per liter
   total_cost?: number; // aggregated cost per period
   total_distance?: number; // aggregated distance per period
 }
@@ -94,7 +95,7 @@ export type ChartColor = 'efficiency' | 'cost' | 'distance' | 'neutral';
 
 type Dataset = ChartData<'bar' | 'line'>['datasets'][0];
 /** A dataset that remembers its colour token, so a theme switch can re-colour it. */
-type ColoredDataset = Dataset & { colorToken?: ChartColor };
+type ColoredDataset = Dataset & { colorToken?: ChartColor; dashed?: boolean };
 
 /** Set a dataset's colours from the current theme. */
 function colorDataset(dataset: ColoredDataset): void {
@@ -104,6 +105,9 @@ function colorDataset(dataset: ColoredDataset): void {
     // Line: coloured line, shaded area under it
     (dataset as { borderColor?: string }).borderColor = color;
     dataset.backgroundColor = cssVar('--color-chart-fill', 'rgba(95, 101, 99, 0.15)');
+  } else if (dataset.dashed) {
+    // Reference line: coloured line, no area
+    (dataset as { borderColor?: string }).borderColor = color;
   } else {
     dataset.backgroundColor = color;
   }
@@ -118,6 +122,26 @@ export function buildDataset(type: 'bar' | 'line', data: number[], color: ChartC
     type === 'bar'
       ? { data, colorToken: color }
       : { data, colorToken: color, tension: 0.3, fill: true };
+  colorDataset(dataset);
+  return dataset;
+}
+
+/**
+ * A flat dashed line at one value, such as "your average", drawn under the data.
+ */
+export function buildReferenceLine(value: number, length: number, label: string): Dataset {
+  const dataset: ColoredDataset = {
+    type: 'line',
+    label,
+    data: Array(length).fill(value),
+    colorToken: 'neutral',
+    dashed: true,
+    borderDash: [6, 6],
+    borderWidth: 1.5,
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    fill: false,
+  };
   colorDataset(dataset);
   return dataset;
 }

@@ -31,6 +31,10 @@ async function useTheme(page: Page, theme: (typeof THEMES)[number]): Promise<voi
 
 /** Scan the page; on failure, list each rule with the elements that break it. */
 async function expectNoViolations(page: Page): Promise<void> {
+  // Cards fade in: scan once they are fully drawn, or half-faded text would fail contrast
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  );
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const report = violations.map(
     (v) =>

@@ -70,12 +70,12 @@ test('Log: add, edit, delete and undo a fill-up', async ({ page }) => {
 test('Log: efficiency better than the average is marked, in words too', async ({ page }) => {
   await page.goto('/log');
   await page.getByLabel('Sort by').selectOption({ label: 'Best efficiency' });
-  const best = page.locator('tbody tr').first().locator('.log__tag');
-  await expect(best).toHaveClass(/log__tag--good/);
+  const best = page.locator('tbody tr').first().locator('.tag');
+  await expect(best).toHaveClass(/tag--good/);
   await expect(best).toContainText('better than your average');
 
   await page.getByLabel('Sort by').selectOption({ label: 'Lowest efficiency' });
-  await expect(page.locator('tbody tr').first().locator('.log__tag')).not.toHaveClass(/good/);
+  await expect(page.locator('tbody tr').first().locator('.tag')).not.toHaveClass(/good/);
 });
 
 test('Log on a phone: cards instead of the table, and the form opens in a dialog', async ({
@@ -130,10 +130,43 @@ test('Regression: every sidebar icon keeps its size next to its label', async ({
 
 test('Dashboard numbers are formatted for reading', async ({ page }) => {
   await page.goto('/dashboard');
-  const tiles = page.locator('.dashboard__stat-card');
-  await expect(tiles.filter({ hasText: 'Total Distance' })).toContainText(/\d{1,3}(,\d{3})+ km/);
-  await expect(tiles.filter({ hasText: 'Total Cost' })).toContainText(/₪\d{1,3}(,\d{3})+$/);
-  await expect(tiles.filter({ hasText: 'Avg Cost/L' })).toContainText(/₪\d+\.\d{2}\/L/);
+  const tile = (label: string) => page.locator('.dashboard__tile').filter({ hasText: label });
+  await expect(tile('Distance driven')).toContainText(/78,974\s*km/);
+  await expect(tile('Spent on fuel')).toContainText(/₪\d{1,3}(,\d{3})+/);
+  await expect(tile('Average price')).toContainText(/₪\d+\.\d{2}\s*per L/);
+});
+
+test('Dashboard: the latest month on the key tile, compared with your average', async ({
+  page,
+}) => {
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /^Good (morning|afternoon|evening)$/,
+  );
+  await expect(page.getByText('108 fill-ups since November 2017')).toBeVisible();
+
+  const hero = page.locator('.dashboard__hero');
+  await expect(hero).toContainText('Average efficiency, November 2025');
+  await expect(hero).toContainText(/km\/L (better than|below) your average|Same as your average/);
+
+  await page.getByRole('button', { name: 'Yearly' }).click();
+  await expect(hero).toContainText('Average efficiency, 2025');
+  await expect(hero).toContainText(/2024/);
+  await expect(page.getByRole('heading', { name: 'Fuel efficiency by year' })).toBeVisible();
+});
+
+test('Dashboard: the chart is described in words, and the three latest fill-ups are listed', async ({
+  page,
+}) => {
+  await page.goto('/dashboard');
+  const chart = page.getByRole('img', { name: /^Fuel efficiency, last 12 months/ });
+  await expect(chart).toHaveAttribute('aria-label', /Your average is \d+\.\d km\/L/);
+
+  const recent = page.getByRole('region', { name: 'Recent fill-ups' }).getByRole('listitem');
+  await expect(recent).toHaveCount(3);
+  await expect(recent.first()).toContainText('14 Nov 2025');
+  await page.getByRole('link', { name: 'View all' }).click();
+  await expect(page).toHaveURL(/\/log$/);
 });
 
 test('pages load nothing from other websites (fonts and icons are bundled)', async ({

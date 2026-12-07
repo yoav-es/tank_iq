@@ -2,14 +2,14 @@
 <template>
   <section class="log">
     <!-- Title, count, CSV import and export -->
-    <header class="log__header">
-      <div class="log__heading">
+    <header class="page-header">
+      <div class="page-header__title">
         <h1 class="headline">
           <NotebookPen class="headline__icon" :size="26" aria-hidden="true" />Log
         </h1>
-        <p class="log__count">{{ countText }}</p>
+        <p class="page-header__sub">{{ countText }}</p>
       </div>
-      <div class="log__header-actions">
+      <div class="page-header__actions log__header-actions">
         <button
           type="button"
           class="button button--secondary"
@@ -114,7 +114,7 @@
                 <td>{{ formatCurrency(entry.price_per_liter) }}</td>
                 <td class="log__cell--strong">{{ formatCurrency(entry.total_cost) }}</td>
                 <td>
-                  <span class="log__tag" :class="{ 'log__tag--good': isAboveAverage(entry) }">
+                  <span class="tag" :class="{ 'tag--good': isAboveAverage(entry) }">
                     {{ formatEfficiency(entry.km_per_liter, 1) }}
                     <span v-if="isAboveAverage(entry)" class="u-visually-hidden">
                       , better than your average
@@ -540,30 +540,6 @@ function onExportCsv(): void {
   gap: var(--space-lg);
 }
 
-/* Header: title and count on the left, CSV buttons on the right */
-.log__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-right: 60px; /* room for the theme button the layout puts at the top right */
-}
-
-.log__heading {
-  flex: 1 1 240px;
-}
-
-.log__count {
-  margin: 2px 0 0;
-  color: var(--color-muted);
-}
-
-.log__header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
 .log__header-actions .button {
   gap: var(--space-sm);
 }
@@ -749,23 +725,6 @@ function onExportCsv(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Efficiency tag: teal when better than the average, grey otherwise; the number is always shown */
-.log__tag {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.log__tag--good {
-  background: var(--color-tint);
-  color: var(--color-accent-text);
 }
 
 .log__actions {
@@ -1036,10 +995,6 @@ function onExportCsv(): void {
 @media (max-width: 768px) {
   .log {
     gap: var(--space-md);
-  }
-
-  .log__header {
-    margin-right: 0; /* the theme button is in the top bar */
   }
 
   .log__new,

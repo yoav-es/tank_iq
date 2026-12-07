@@ -494,10 +494,79 @@ h6 {
    Less motion for people who ask their system for it
    ========================================================================== */
 
+/* ==========================================================================
+   Page header: title and a line under it on the left, actions on the right
+   ========================================================================== */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-right: 60px; /* room for the theme button the layout puts at the top right */
+}
+
+.page-header__title {
+  flex: 1 1 240px;
+}
+
+.page-header__sub {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    margin-right: 0; /* the theme button is in the top bar */
+  }
+}
+
+/* ==========================================================================
+   Efficiency tag: teal when better than the average, grey otherwise.
+   The number is always shown, so colour is not the only signal.
+   ========================================================================== */
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-raised);
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag--good {
+  background: var(--color-tint);
+  color: var(--color-accent-text);
+}
+
+/* ==========================================================================
+   Motion: cards rise in one after another (--i is the card's place in line)
+   ========================================================================== */
+.rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

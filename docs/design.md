@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) and the Log page (B2, version 2.5.0).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) the Log page (B2, version 2.5.0) and the Dashboard (B3, version 2.6.0).
 
 ---
 
@@ -176,7 +176,20 @@ All of it is CSS transitions and keyframes plus one `requestAnimationFrame` coun
   ![The new layout on a phone: logo, theme button and Sign out at the top, the menu at the bottom](images/design/b1-phone.png)
 
   On a phone the top bar holds the logo, the theme button and Sign out, and the version and Privacy link sit at the end of each page. The sign-in page has its own theme button and the Privacy link, which used to be in the footer. A signed-in user who opens the privacy notice now keeps the menu.
-- **Dashboard:** a greeting, the average efficiency on a deep-teal tile with a small trend line, three stat tiles (number large, label small), the efficiency chart with your average as a dashed line, and the three latest fill-ups.
+- **Dashboard (done, 2.6.0):** a greeting, the average efficiency on a deep-teal tile with a small trend line, three stat tiles (number large, label small), the efficiency chart with your average as a dashed line, and the three latest fill-ups.
+
+  ![The Dashboard on a laptop: greeting, the latest month's efficiency on a deep-teal tile, three stat tiles, the chart of the last 12 months with a dashed average line, and the three latest fill-ups](images/design/b3-laptop.png)
+
+  ![The same in dark mode](images/design/b3-laptop-dark.png)
+
+  ![The Dashboard on a phone](images/design/b3-phone.png)
+
+  Decisions made while building it:
+  - **The key number is the latest month** (or year), compared in words with your average (or the year before): "0.7 km/L better than your average". An arrow shows the direction, but the words carry the meaning.
+  - **The chart shows the last 12 months**, not every month since the first fill-up: about 100 points did not fit, and the full history is on the Statistics page. The yearly view still shows every year.
+  - **The chart is described in words** for screen readers: period, highest, lowest, latest and your average.
+  - **Tiles say something about the number:** "since November 2017", "₪331 a month on average", "₪7.02 in November 2025". "Best month" and "Trips logged" were dropped as tiles; the number of fill-ups is in the line under the greeting.
+  - **Motion:** the cards rise in one after another, the numbers count up, the small trend line draws itself. All of it is off for people who ask their system for less motion, and the accessibility check waits for it to finish before measuring contrast.
 - **Log (done, 2.5.0):** the new fill-up form in one card with a large Add fill-up button; a table with numbers aligned right, efficiency as a tag (teal when better than your average) and quiet Edit and Delete icons. On a phone, cards instead of the table.
 
   ![The Log on a laptop: the New fill-up card, then search, sort and the table with efficiency tags and pencil and bin icons](images/design/b2-laptop.png)
@@ -220,6 +233,7 @@ Each step is its own version with screenshots before and after.
 | A5 | Accessibility check in CI | 2.3.1, done |
 | B1 | Layout: sidebar, phone menu at the bottom, theme button, wheel background; footer removed | 2.4.0, done |
 | B2 | Log: form card, table with tags and icon buttons, cards on a phone, edit dialog, delete with Undo | 2.5.0, done |
-| B3–B5 | Pages: Dashboard, Statistics, Account, Login and Privacy | one version each |
+| B3 | Dashboard: key number tile with trend line, stat tiles, 12-month chart with average line, recent fill-ups, motion | 2.6.0, done |
+| B4–B5 | Pages: Statistics, Account, Login and Privacy | one version each |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.
