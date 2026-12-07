@@ -106,6 +106,9 @@
               >
                 <td class="log__cell--text log__cell--strong">
                   {{ formatShortDate(entry.date) }}
+                  <span v-if="entry.odometer != null" class="log__odometer">
+                    at {{ formatDistance(entry.odometer, 0) }}
+                  </span>
                 </td>
                 <td>{{ formatDistance(entry.distance, 1) }}</td>
                 <td>{{ formatNumber(entry.liters, 2, 2) }}</td>
@@ -172,6 +175,9 @@
                 <span>{{ formatNumber(entry.liters, 2, 2) }} L</span>
                 <span :class="{ 'log__good-text': isAboveAverage(entry) }">
                   {{ formatEfficiency(entry.km_per_liter, 1) }}
+                </span>
+                <span v-if="entry.odometer != null">
+                  at {{ formatDistance(entry.odometer, 0) }}
                 </span>
                 <span v-if="entry.notes" class="log__card-notes">{{ entry.notes }}</span>
               </p>
@@ -534,6 +540,14 @@ function onExportCsv(): void {
   border-radius: var(--radius-md);
   background: var(--color-tint);
   color: var(--color-accent-text);
+}
+
+.log__odometer {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-muted);
+  white-space: nowrap;
 }
 
 .log__new-grid {

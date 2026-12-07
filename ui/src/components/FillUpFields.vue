@@ -7,6 +7,20 @@
       <input :id="`${idPrefix}-date`" v-model="form.date" type="date" required class="input" />
     </div>
     <div class="field">
+      <label class="field__label" :for="`${idPrefix}-odometer`">Odometer (km)</label>
+      <input
+        :id="`${idPrefix}-odometer`"
+        v-model.number="form.odometer"
+        type="number"
+        step="1"
+        min="0"
+        max="2000000"
+        inputmode="numeric"
+        placeholder="Optional"
+        class="input"
+      />
+    </div>
+    <div class="field">
       <label class="field__label" :for="`${idPrefix}-distance`">Distance (km)</label>
       <input
         :id="`${idPrefix}-distance`"
@@ -16,7 +30,8 @@
         min="0"
         max="5000"
         inputmode="decimal"
-        required
+        :required="!hasOdometer"
+        :placeholder="hasOdometer ? 'Automatic' : undefined"
         class="input"
       />
     </div>
@@ -63,10 +78,17 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { FuelEntryForm } from '../types/FuelEntry';
 
 defineProps<{ idPrefix: string }>();
 const form = defineModel<FuelEntryForm>({ required: true });
+
+// With an odometer reading the distance may stay empty: the server works it
+// out from the previous reading (and says so when there is none).
+const hasOdometer = computed(
+  () => form.value.odometer !== null && (form.value.odometer as unknown) !== '',
+);
 </script>
 
 <style scoped>

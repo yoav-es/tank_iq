@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.9.0] - 2026-12-07
+
+### Added
+- Odometer entry (step D1): an optional odometer reading per fill-up. With a reading, the distance may be left empty: the server works it out from the latest earlier reading. The Log shows the reading under the date.
+- Readings must go up with the date; a lower or repeated reading, a first reading without a distance, or a gap of more than 5,000 km (a fill-up is probably missing) is refused with an explanation (`422`).
+- Database migration 0007: a nullable `odometer` column on `fuel_entries`; existing entries have none.
+
+### Changed
+- Privacy notice: fuel entries now list the odometer reading among the stored data.
+- The distance limit message points to the odometer field instead of saying not to enter the reading.
+
+### Notes
+- A worked-out distance is stored once: editing or deleting another fill-up does not change it. CSV import and export keep their columns; bulk import needs a distance in every row and stores readings without checking them against other rows.
+
 ## [2.8.0] - 2026-12-07
 
 ### Added

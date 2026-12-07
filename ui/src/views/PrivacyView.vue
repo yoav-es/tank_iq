@@ -69,7 +69,8 @@
           </tr>
           <tr>
             <td>
-              <strong>Fuel entries:</strong> date, litres, price per litre, distance and your notes
+              <strong>Fuel entries:</strong> date, litres, price per litre, distance, odometer
+              reading (if you enter one) and your notes
             </td>
             <td>This is the service: your log and its statistics</td>
             <td>Providing the service (Art. 6(1)(b))</td>

@@ -36,7 +36,7 @@ from app.config import Settings, get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
 from app.dependencies import clear_session_cookie
 from app.rate_limit import limiter
-from app.services import EntryNotFoundError
+from app.services import EntryNotFoundError, EntryRuleError
 
 logging.basicConfig(
     level=logging.INFO,
@@ -183,6 +183,10 @@ def _add_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(EntryNotFoundError)
     async def entry_not_found_handler(request: Request, exc: EntryNotFoundError):
         return JSONResponse(status_code=404, content={"detail": "Entry not found"})
+
+    @app.exception_handler(EntryRuleError)
+    async def entry_rule_handler(request: Request, exc: EntryRuleError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     @app.exception_handler(RateLimitExceeded)
     async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):

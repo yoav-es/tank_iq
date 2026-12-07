@@ -267,3 +267,16 @@ Each step is its own version with screenshots before and after.
 | B5 | Account, Login and Privacy; shared messages, fields and notices | 2.8.0, done |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.
+
+### Odometer entry (D1, 2.9.0)
+
+An optional "Odometer (km)" field before the distance, in the new fill-up card and the edit dialog. With a reading, the distance may stay empty (its placeholder then says "Automatic"); the server works it out as this reading minus the latest earlier one. The Log shows the reading in small text under the date ("at 84,620 km"), and on a phone in the card's second line.
+
+Decisions made while building it:
+- **The server works the distance out, not the browser,** so the rule lives in one place and any client gets the same answer. It sees all readings; the page only sees what it has loaded.
+- **Readings must go up with the date.** A reading lower than an earlier one, or higher than a later one, is refused with both readings named. Two fill-ups on the same day are ordered by when they were added.
+- **The first reading needs a distance:** there is nothing before it to subtract. A gap of more than one tank's range (5,000 km) asks for the distance too, because a fill-up is probably missing.
+- **A distance is worked out once, when saved.** Editing or deleting another fill-up later does not change it: no stored number changes without the user touching that fill-up.
+- **A typed distance wins** over the readings (for example after a trip-meter reset or a missed fill-up).
+- **CSV import and export keep their columns;** imported rows need a distance. The JSON account export includes the readings.
+- **Kilometres only for now:** units and currency per vehicle are step D2.

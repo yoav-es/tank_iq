@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 MAX_LITERS = 200.0  # largest common passenger-car/van tanks are ~100 L
 MAX_PRICE_PER_LITER = 1000.0  # covers prices per litre in all major currencies
 MAX_DISTANCE_KM = 5000.0  # far beyond any single tank's range
+MAX_ODOMETER_KM = 2_000_000.0  # well past the highest readings of real cars
 MAX_NOTES_LENGTH = 500
 
 # Exactly YYYY-MM-DD. date.fromisoformat alone also accepts "20241101" and other
@@ -36,6 +37,8 @@ class FuelEntryFields(BaseModel):
     price_per_liter: float
     distance: float
     notes: str | None = None
+    # The odometer reading at this fill-up (km), when the user gave one
+    odometer: float | None = None
 
 
 # --- 1b. Validated Input Base ---
@@ -49,6 +52,10 @@ class FuelEntryBase(FuelEntryFields):
     # Reject NaN and Infinity: Python's JSON parser accepts them, they pass every
     # range check (all comparisons with NaN are False) and break storage and stats.
     model_config = ConfigDict(allow_inf_nan=False)
+
+    # Optional on input: when it is left out, the service works it out from the
+    # odometer reading and the previous one (see EntryService).
+    distance: float | None = None
 
     @field_validator("date")
     @classmethod
@@ -95,17 +102,34 @@ class FuelEntryBase(FuelEntryFields):
 
     @field_validator("distance")
     @classmethod
-    def validate_distance(cls, value: float) -> float:
+    def validate_distance(cls, value: float | None) -> float | None:
         """
         Ensure distance is non-negative and within one tank's possible range.
         """
+        if value is None:
+            return value
         if value < 0:
             raise ValueError("Value must be non-negative.")
         if value > MAX_DISTANCE_KM:
             raise ValueError(
                 f"Distance cannot exceed {MAX_DISTANCE_KM:g} km "
-                "(enter the distance since the last fill-up, not the odometer reading)."
+                "(enter the distance since the last fill-up; the odometer reading "
+                "has its own field)."
             )
+        return value
+
+    @field_validator("odometer")
+    @classmethod
+    def validate_odometer(cls, value: float | None) -> float | None:
+        """
+        Ensure an odometer reading is non-negative and realistic.
+        """
+        if value is None:
+            return value
+        if value < 0:
+            raise ValueError("Value must be non-negative.")
+        if value > MAX_ODOMETER_KM:
+            raise ValueError(f"The odometer reading cannot exceed {MAX_ODOMETER_KM:,.0f} km.")
         return value
 
     @field_validator("notes")

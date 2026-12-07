@@ -14,13 +14,18 @@ export interface FuelEntryBase {
   distance: number;
   /** Optional notes for the entry */
   notes?: string | null;
+  /** Odometer reading at this fill-up in km, when one was given */
+  odometer?: number | null;
 }
 
 /**
  * Input model used for creating or updating entries.
- * Direct alias of FuelEntryBase.
+ * The distance may be left out (null) when an odometer reading is given:
+ * the server works it out from the previous reading.
  */
-export type FuelEntryInput = FuelEntryBase;
+export interface FuelEntryInput extends Omit<FuelEntryBase, 'distance'> {
+  distance: number | null;
+}
 
 /**
  * Database/output model including calculated fields.
@@ -93,6 +98,7 @@ export interface EntryListResponse {
  */
 export interface FuelEntryForm {
   date: string;
+  odometer: number | null;
   distance: number | null;
   liters: number | null;
   price_per_liter: number | null;
@@ -109,13 +115,21 @@ export function todayIso(): string {
 
 /** An empty form for a new fill-up, dated today (it is usually logged at the pump). */
 export function blankForm(): FuelEntryForm {
-  return { date: todayIso(), distance: null, liters: null, price_per_liter: null, notes: '' };
+  return {
+    date: todayIso(),
+    odometer: null,
+    distance: null,
+    liters: null,
+    price_per_liter: null,
+    notes: '',
+  };
 }
 
 /** A form filled in from a saved fill-up, for editing it. */
 export function formFromEntry(entry: FuelEntryBase): FuelEntryForm {
   return {
     date: entry.date ?? '',
+    odometer: entry.odometer ?? null,
     distance: entry.distance,
     liters: entry.liters,
     price_per_liter: entry.price_per_liter,
@@ -123,11 +137,20 @@ export function formFromEntry(entry: FuelEntryBase): FuelEntryForm {
   };
 }
 
-/** The values to send to the server. An emptied number field counts as 0. */
+/** An optional number field's value: empty (v-model.number gives '' once cleared) is null. */
+function optionalNumber(value: number | null): number | null {
+  return value === null || (value as unknown) === '' ? null : Number(value);
+}
+
+/**
+ * The values to send to the server. An emptied liters or price field counts
+ * as 0; an empty odometer or distance is left out (null).
+ */
 export function formToInput(form: FuelEntryForm): FuelEntryInput {
   return {
     date: form.date,
-    distance: Number(form.distance) || 0,
+    odometer: optionalNumber(form.odometer),
+    distance: optionalNumber(form.distance),
     liters: Number(form.liters) || 0,
     price_per_liter: Number(form.price_per_liter) || 0,
     notes: form.notes,

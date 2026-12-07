@@ -54,6 +54,7 @@ class FuelEntry(Base):
     price_per_liter: Mapped[float] = mapped_column(Float, nullable=False)
     distance: Mapped[float] = mapped_column(Float, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    odometer: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     def __repr__(self) -> str:
         return f"FuelEntry(id={self.id}, user_id={self.user_id}, date={self.date})"

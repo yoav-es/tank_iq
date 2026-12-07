@@ -20,6 +20,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.models import (
+    MAX_DISTANCE_KM,
     BulkImportResult,
     BulkImportSkipped,
     DetailedStats,
@@ -46,6 +47,13 @@ class EntryNotFoundError(Exception):
         self.entry_id = entry_id
 
 
+class EntryRuleError(Exception):
+    """
+    An entry breaks a rule that depends on the user's other entries, such as
+    odometer readings going up with the date (reported to clients as 422).
+    """
+
+
 # --- Conversions between storage (ORM) and API (Pydantic) shapes ---
 
 
@@ -57,6 +65,7 @@ def _to_row(data: FuelEntryBase) -> dict[str, Any]:
         "price_per_liter": data.price_per_liter,
         "distance": data.distance,
         "notes": data.notes,
+        "odometer": data.odometer,
     }
 
 
@@ -69,6 +78,7 @@ def _to_dict(entry: FuelEntry) -> dict[str, Any]:
         "price_per_liter": entry.price_per_liter,
         "distance": entry.distance,
         "notes": entry.notes,
+        "odometer": entry.odometer,
     }
 
 
@@ -109,7 +119,7 @@ class EntryService:
     # --- Single entries ---
 
     def create(self, data: FuelEntryCreate) -> FuelEntryDB:
-        entry = self.repository.add(FuelEntry(**_to_row(data)))
+        entry = self.repository.add(FuelEntry(**self._checked_row(data)))
         logger.info("Created entry %s.", entry.id)
         return _to_api(entry)
 
@@ -118,7 +128,7 @@ class EntryService:
 
     def update(self, entry_id: int, data: FuelEntryUpdate) -> FuelEntryDB:
         entry = self._get_or_raise(entry_id)
-        for field, value in _to_row(data).items():
+        for field, value in self._checked_row(data, entry_id).items():
             setattr(entry, field, value)
         logger.info("Updated entry %s.", entry_id)
         return _to_api(entry)
@@ -126,6 +136,53 @@ class EntryService:
     def delete(self, entry_id: int) -> None:
         self.repository.delete(self._get_or_raise(entry_id))
         logger.info("Deleted entry %s.", entry_id)
+
+    def _checked_row(self, data: FuelEntryBase, entry_id: int | None = None) -> dict[str, Any]:
+        """
+        Column values for an entry, checked against the user's other odometer
+        readings, with the distance worked out from the readings when it was
+        left out.
+
+        Readings must go up with the date. A distance is worked out once, when
+        the entry is saved: editing or deleting another fill-up later does not
+        change it.
+        """
+        row = _to_row(data)
+        odometer = row["odometer"]
+        if odometer is None:
+            if row["distance"] is None:
+                raise EntryRuleError("Enter the distance driven, or an odometer reading.")
+            return row
+
+        day = row["date"]
+        before = self.repository.reading_before(day, entry_id)
+        after = self.repository.reading_after(day, entry_id)
+        if before is not None and odometer <= before.odometer:
+            raise EntryRuleError(
+                f"The odometer reading must be higher than {before.odometer:,.0f} km, "
+                f"the reading on {before.date.isoformat()}."
+            )
+        if after is not None and odometer >= after.odometer:
+            raise EntryRuleError(
+                f"The odometer reading must be lower than {after.odometer:,.0f} km, "
+                f"the reading on {after.date.isoformat()}."
+            )
+
+        if row["distance"] is None:
+            if before is None:
+                raise EntryRuleError(
+                    "Enter the distance driven: there is no earlier odometer reading "
+                    "to work it out from."
+                )
+            distance = round(odometer - before.odometer, 1)
+            if distance > MAX_DISTANCE_KM:
+                raise EntryRuleError(
+                    f"That is {distance:,.0f} km since the reading on "
+                    f"{before.date.isoformat()}, more than one tank can go: a fill-up "
+                    "may be missing. Enter the distance driven."
+                )
+            row["distance"] = distance
+        return row
 
     def _get_or_raise(self, entry_id: int) -> FuelEntry:
         entry = self.repository.get(entry_id)
@@ -140,14 +197,22 @@ class EntryService:
         Validate each row on its own: valid rows are imported together, invalid
         rows are skipped and reported with their position and reason, so one bad
         line in a CSV file does not block the rest.
+
+        Imported rows need their distance: an odometer reading is stored as
+        given, without working out distances or checking it against other rows.
         """
         valid: list[FuelEntry] = []
         skipped: list[BulkImportSkipped] = []
         for index, row in enumerate(rows):
             try:
-                valid.append(FuelEntry(**_to_row(FuelEntryCreate.model_validate(row))))
+                data = FuelEntryCreate.model_validate(row)
             except ValidationError as exc:
                 skipped.append(BulkImportSkipped(index=index, error=_validation_reason(exc)))
+                continue
+            if data.distance is None:
+                skipped.append(BulkImportSkipped(index=index, error="Distance is required."))
+                continue
+            valid.append(FuelEntry(**_to_row(data)))
 
         imported = self.repository.add_many(valid)
         logger.info("Bulk import: %d imported, %d skipped.", imported, len(skipped))

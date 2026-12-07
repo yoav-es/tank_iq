@@ -14,7 +14,7 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 
 ## Features
 
-- **Log** – add, edit and delete fill-ups (with Undo); search notes, sort by date, efficiency, cost or distance, page through results; on a phone, one card per fill-up; bulk import and export as CSV.
+- **Log** – add, edit and delete fill-ups (with Undo); enter the odometer reading and the distance is worked out for you; search notes, sort by date, efficiency, cost or distance, page through results; on a phone, one card per fill-up; bulk import and export as CSV.
 - **Dashboard** – the latest month's (or year's) efficiency compared with your average, distance, spending and average price, a chart of the last 12 months (or every year) with your average as a dashed line, and the three latest fill-ups.
 - **Statistics** – a report for any year or month: distance, efficiency, spending and fill-ups, a summary in plain language with insights ("you drove a lot more than usual"), efficiency, cost and distance charts described in words for screen readers, and how efficient all your fill-ups were.
 - **Dark mode**, persisted between visits.
@@ -243,6 +243,8 @@ All `/entries` and `/stats` routes require a signed-in user (otherwise `401`) an
 | `POST` | `/account/password` | Change the password: `{"current_password": ..., "new_password": ...}`; signs out the user's other sessions |
 | `DELETE` | `/account` | Delete the account and all its entries; body `{"password": ...}` |
 
+`distance` may be left out when `odometer` is given: the server then works it out from the latest earlier reading. Readings must go up with the date; a reading that does not, a first reading without a distance, or a gap of more than 5,000 km returns `422` with an explanation. A worked-out distance is stored like a typed one: editing or deleting another fill-up later does not change it. Bulk import stores readings as given and needs a distance in every row.
+
 Example entry:
 
 ```json
@@ -251,7 +253,7 @@ Example entry:
 
 Rate limits: nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
 
-Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up, not the odometer), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
+Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up), odometer 0–2,000,000 km (optional), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
 
 ### Security of sign-in
 

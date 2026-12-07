@@ -21,7 +21,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import delete, extract, func, or_, select
+from sqlalchemy import and_, delete, extract, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.tables import AuthSession, FuelEntry, User
@@ -82,6 +82,33 @@ class FuelEntryRepository:
             query = query.where(FuelEntry.date <= end_date)
         query = query.order_by(FuelEntry.date.desc(), FuelEntry.id.desc())
         return self.session.scalars(query).all()
+
+    def reading_before(self, day: date, entry_id: int | None = None) -> FuelEntry | None:
+        """
+        This user's latest entry with an odometer reading before a fill-up on
+        `day`. Fill-ups on the same day count as earlier when their id is lower
+        (or always, for a new fill-up, which has no id yet). The entry itself
+        never counts, also when its date is being changed.
+        """
+        same_day = FuelEntry.date == day
+        query = select(FuelEntry).where(self._owned(), FuelEntry.odometer.is_not(None))
+        if entry_id is not None:
+            same_day = and_(same_day, FuelEntry.id < entry_id)
+            query = query.where(FuelEntry.id != entry_id)
+        query = query.where(or_(FuelEntry.date < day, same_day)).order_by(
+            FuelEntry.date.desc(), FuelEntry.id.desc()
+        )
+        return self.session.scalars(query).first()
+
+    def reading_after(self, day: date, entry_id: int | None = None) -> FuelEntry | None:
+        """This user's earliest entry with an odometer reading after a fill-up on `day`."""
+        later = FuelEntry.date > day
+        query = select(FuelEntry).where(self._owned(), FuelEntry.odometer.is_not(None))
+        if entry_id is not None:
+            later = or_(later, and_(FuelEntry.date == day, FuelEntry.id > entry_id))
+            query = query.where(FuelEntry.id != entry_id)
+        query = query.where(later).order_by(FuelEntry.date, FuelEntry.id)
+        return self.session.scalars(query).first()
 
     def delete(self, entry: FuelEntry) -> None:
         """Remove one entry."""

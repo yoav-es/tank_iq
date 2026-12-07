@@ -67,7 +67,7 @@ export function parseCsvRows(rows: string[]): FuelEntryInput[] {
       const fields = parseCsvRow(row);
       const [date, distance, liters, pricePerLiter, ...notesParts] = fields;
       const notesRaw = notesParts.length ? notesParts.join(',') : '';
-      const entry: FuelEntryInput = {
+      const entry: FuelEntryInput & { distance: number } = {
         date: (date ?? '').trim(),
         distance: Number((distance ?? '').trim()),
         liters: Number((liters ?? '').trim()),

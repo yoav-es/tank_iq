@@ -67,6 +67,41 @@ test('Log: add, edit, delete and undo a fill-up', async ({ page }) => {
   await expect(page.getByRole('row', { name: /e2e fill-up/ })).toHaveCount(0);
 });
 
+test('Log: with odometer readings, the distance is worked out from the previous one', async ({
+  page,
+}) => {
+  await page.goto('/log');
+  const form = page.getByRole('form', { name: 'New fill-up' });
+  const addFillUp = async (date: string, odometer: string, distance: string, notes: string) => {
+    await form.getByLabel('Date').fill(date);
+    await form.getByLabel('Odometer (km)').fill(odometer);
+    await form.getByLabel('Distance (km)').fill(distance);
+    await form.getByLabel('Liters').fill('40');
+    await form.getByLabel('Price per liter (₪)').fill('7');
+    await form.getByLabel('Notes (optional)').fill(notes);
+    await form.getByRole('button', { name: 'Add fill-up' }).click();
+  };
+
+  // The first reading needs a distance: there is nothing before it to subtract
+  await addFillUp('2025-12-10', '84000', '', 'e2e odometer first');
+  await expect(page.getByRole('status')).toContainText('no earlier odometer reading');
+  await form.getByLabel('Distance (km)').fill('500');
+  await form.getByRole('button', { name: 'Add fill-up' }).click();
+  await expect(page.getByRole('row', { name: /e2e odometer first/ })).toContainText('at 84,000 km');
+
+  // The next one: distance left empty, worked out as 84,620 - 84,000
+  await addFillUp('2025-12-20', '84620', '', 'e2e odometer second');
+  const second = page.getByRole('row', { name: /e2e odometer second/ });
+  await expect(second).toContainText(/\b620(\.0)? km/);
+  await expect(second).toContainText('at 84,620 km');
+
+  for (const notes of ['second', 'first']) {
+    const row = page.getByRole('row', { name: new RegExp(`e2e odometer ${notes}`) });
+    await row.getByRole('button', { name: /Delete fill-up/ }).click();
+    await expect(row).toHaveCount(0);
+  }
+});
+
 test('Log: efficiency better than the average is marked, in words too', async ({ page }) => {
   await page.goto('/log');
   await page.getByLabel('Sort by').selectOption({ label: 'Best efficiency' });
