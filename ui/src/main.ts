@@ -6,6 +6,9 @@ import router from './router';
 import { useLayoutStore } from './stores/layoutStore';
 import { useAuthStore } from './stores/authStore';
 import { setUnauthorizedHandler } from './services/api-service';
+// Fonts are bundled with the app, so no visitor's browser contacts a font service
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/space-grotesk/700.css';
 import './main.css';
 
 const app = createApp(App);
@@ -14,7 +17,7 @@ const pinia = createPinia();
 app.use(pinia);
 app.use(router);
 
-// ✅ Apply persisted layout state safely
+// Apply the saved theme
 useLayoutStore(pinia).init();
 
 // When the API says the session is gone (expired, or signed out in another

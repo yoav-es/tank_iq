@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.3.0] - 2026-12-07
+
+### Added
+- Fonts: Inter for all text and Space Grotesk for the TankIQ name, bundled with the app (`@fontsource`), so no visitor's browser contacts a font service. The browser downloads only the parts of the font it needs.
+- Icons from Lucide (`lucide-vue-next`, only the icons used are bundled) in the sidebar, page titles and theme button, instead of the same 📊 emoji on every page; a deep-teal logo square with a fuel pump.
+- Browser tests: Dashboard numbers are formatted, and pages load nothing from other websites.
+
+### Changed
+- Typography, step A4 of the redesign in `docs/design.md`: larger, bolder page titles without the underline, numbers in tables and tiles with equal-width digits so columns line up, charts in the same font.
+- Numbers are formatted for reading: "74,023 km" instead of "74023.0 km", "₪34,270" instead of "34270.00 ₪", "₪7.48/L", and in the Log "₪280.20" and "₪7.09". The shekel sign no longer shows as a box, and the Statistics summary no longer has a stray space before the amount.
+- The Statistics page title says "Statistics", like the menu.
+
 ## [2.2.1] - 2026-12-07
 
 ### Changed

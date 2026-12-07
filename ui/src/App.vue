@@ -9,21 +9,14 @@
     <div v-else class="app-layout">
       <!-- Sidebar -->
       <aside class="sidebar">
-        <h2 class="sidebar__title">{{ appTitle }}</h2>
+        <h2 class="sidebar__title">
+          <span class="sidebar__logo" aria-hidden="true"><Fuel :size="18" /></span>{{ appTitle }}
+        </h2>
         <nav>
           <ul class="sidebar__list">
             <li v-for="item in navItems" :key="item.to" class="sidebar__item">
               <router-link :to="item.to" class="sidebar__link" active-class="sidebar__link--active">
-                <svg
-                  class="sidebar__icon"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path :d="item.iconPath" />
-                </svg>
+                <component :is="item.icon" class="sidebar__icon" :size="18" aria-hidden="true" />
                 <span>{{ item.label }}</span>
               </router-link>
             </li>
@@ -61,36 +54,8 @@
         @click="layoutStore.toggleDarkMode()"
       >
         <!-- Sun in dark mode (switch to light), moon in light mode -->
-        <svg
-          v-if="layoutStore.darkMode"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-          />
-        </svg>
-        <svg
-          v-else
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-        </svg>
+        <Sun v-if="layoutStore.darkMode" :size="16" aria-hidden="true" />
+        <Moon v-else :size="16" aria-hidden="true" />
         {{ layoutStore.darkMode ? 'Light Mode' : 'Dark Mode' }}
       </button>
     </footer>
@@ -100,6 +65,15 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import {
+  ChartColumn,
+  Fuel,
+  LayoutDashboard,
+  Moon,
+  NotebookPen,
+  Sun,
+  UserRound,
+} from 'lucide-vue-next';
 import { useLayoutStore } from './stores/layoutStore';
 import { useAuthStore } from './stores/authStore';
 
@@ -127,24 +101,23 @@ async function signOut(): Promise<void> {
 const navItems = [
   {
     to: '/dashboard',
+    icon: LayoutDashboard,
     label: 'Dashboard',
-    iconPath: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8v-10h-8v10zm0-18v6h8V3h-8z',
   },
   {
     to: '/stats',
+    icon: ChartColumn,
     label: 'Statistics',
-    iconPath: 'M3 17h2v-7H3v7zm4 0h2V7H7v10zm4 0h2v-4h-2v4zm4 0h2V4h-2v13zm4 0h2v-9h-2v9z',
   },
   {
     to: '/log',
+    icon: NotebookPen,
     label: 'Log',
-    iconPath: 'M3 5v14h18V5H3zm16 12H5V7h14v10z',
   },
   {
     to: '/account',
+    icon: UserRound,
     label: 'Account',
-    iconPath:
-      'M12 12c2.7 0 4.8-2.2 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z',
   },
 ];
 </script>
@@ -176,8 +149,26 @@ const navItems = [
 }
 
 .sidebar__title {
-  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  letter-spacing: -0.01em;
+  color: var(--color-text);
   margin-bottom: var(--space-md);
+}
+
+/* Deep-teal square behind the fuel pump */
+.sidebar__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--color-hero);
+  color: var(--color-hero-sub);
 }
 
 .sidebar__list {

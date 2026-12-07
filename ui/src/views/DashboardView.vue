@@ -3,7 +3,9 @@
 <template>
   <section class="dashboard">
     <!-- Headline -->
-    <h1 class="headline headline--compact">📊 Dashboard</h1>
+    <h1 class="headline headline--compact">
+      <LayoutDashboard class="headline__icon" :size="26" aria-hidden="true" />Dashboard
+    </h1>
 
     <!-- Toggle Buttons -->
     <div class="segmented dashboard__toggle-buttons" role="group" aria-label="Period">
@@ -41,39 +43,50 @@
     <div class="dashboard__cards-grid">
       <div class="panel dashboard__stat-card">
         <h3>Current Avg</h3>
-        <p>{{ fuelStore.overallStats?.average_km_per_liter?.toFixed(2) ?? '—' }} km/L</p>
+        <p class="num">
+          {{ formatEfficiency(fuelStore.overallStats?.average_km_per_liter) || '—' }}
+        </p>
       </div>
 
       <div class="panel dashboard__stat-card">
         <h3>Best {{ viewMode === 'month' ? 'Month' : 'Year' }}</h3>
-        <p>
+        <p class="num">
           {{
-            viewMode === 'month'
-              ? (fuelStore.detailedStats?.overall_stats.best_month_efficiency?.toFixed(2) ?? '—')
-              : (fuelStore.detailedStats?.overall_stats.best_year_efficiency?.toFixed(2) ?? '—')
+            formatEfficiency(
+              viewMode === 'month'
+                ? fuelStore.detailedStats?.overall_stats.best_month_efficiency
+                : fuelStore.detailedStats?.overall_stats.best_year_efficiency,
+            ) || '—'
           }}
-          km/L
         </p>
       </div>
 
       <div class="panel dashboard__stat-card">
         <h3>Total Distance</h3>
-        <p>{{ fuelStore.overallStats?.total_distance?.toFixed(1) ?? '—' }} km</p>
+        <p class="num">{{ formatDistance(fuelStore.overallStats?.total_distance) || '—' }}</p>
       </div>
 
       <div class="panel dashboard__stat-card">
         <h3>Total Cost</h3>
-        <p>{{ fuelStore.overallStats?.total_cost?.toFixed(2) ?? '—' }} ₪</p>
+        <p class="num">
+          {{ formatCurrency(fuelStore.overallStats?.total_cost, 'ILS', undefined, 0) || '—' }}
+        </p>
       </div>
 
       <div class="panel dashboard__stat-card">
         <h3>Trips Logged</h3>
-        <p>{{ fuelStore.overallStats?.entry_count ?? '—' }}</p>
+        <p class="num">{{ formatNumber(fuelStore.overallStats?.entry_count, 0) || '—' }}</p>
       </div>
 
       <div class="panel dashboard__stat-card">
         <h3>Avg Cost/L</h3>
-        <p>{{ fuelStore.overallStats?.average_cost_per_liter?.toFixed(2) ?? '—' }} ₪/L</p>
+        <p class="num">
+          {{
+            fuelStore.overallStats?.average_cost_per_liter != null
+              ? `${formatCurrency(fuelStore.overallStats.average_cost_per_liter)}/L`
+              : '—'
+          }}
+        </p>
       </div>
     </div>
   </section>
@@ -83,6 +96,8 @@
 import { ref, shallowRef, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import type { Chart } from 'chart.js';
 import { useFuelStore } from '../stores/fuelStore';
+import { LayoutDashboard } from 'lucide-vue-next';
+import { formatCurrency, formatDistance, formatEfficiency, formatNumber } from '../utils/format';
 import {
   Mode,
   getStats,

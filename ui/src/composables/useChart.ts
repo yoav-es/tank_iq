@@ -3,6 +3,9 @@ import { Chart as ChartJS } from 'chart.js/auto';
 import type { ChartOptions, ChartType, ChartData } from 'chart.js';
 import { markRaw } from 'vue';
 
+// Charts use the app's font (Inter, bundled in main.ts)
+ChartJS.defaults.font.family = "'Inter Variable', system-ui, sans-serif";
+
 /**
  * Supported modes for statistics visualization.
  * - 'month': monthly stats

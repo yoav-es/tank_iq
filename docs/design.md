@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0) and the buttons (A3, version 2.2.0).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) and type, numbers and icons (A4, version 2.3.0).
 
 ---
 
@@ -136,6 +136,8 @@ Contrast is measured against the background the colour is used on.
 
 - **Inter** for all text, with tabular figures (`font-variant-numeric: tabular-nums`) so numbers line up in columns.
 - **Space Grotesk** only for the TankIQ name.
+- Both fonts are bundled with the app rather than loaded from Google Fonts, so a visit sends nothing to a third party (a browser test checks that no page loads anything from another site).
+- Icons come from [Lucide](https://lucide.dev): one set of line icons, of which only the ones used are bundled.
 - Numbers are formatted for the reader: "74,078 km", "₪34,270", "16.2 km/L".
 
 ### Buttons
@@ -194,7 +196,7 @@ Each step is its own version with screenshots before and after.
 |---|---|---|
 | A2 | Colour tokens for both themes in `main.css`; no fixed colours left in components (print styles keep black ink) | 2.1.0, done |
 | A3 | Button system, focus states, theme switch button | 2.2.0, done |
-| A4 | Type, number formatting, an icon set instead of emoji | patch |
+| A4 | Type, number formatting, an icon set instead of emoji | 2.3.0, done |
 | A5 | Accessibility check in CI | patch |
 | B1–B5 | Pages: layout and phone menu, Log, Dashboard, Statistics, Account, Login and Privacy | one version each |
 

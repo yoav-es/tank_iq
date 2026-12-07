@@ -1,7 +1,9 @@
 <!-- ui/src/views/AccountView.vue -->
 <template>
   <section class="account">
-    <h1 class="headline">👤 Account</h1>
+    <h1 class="headline">
+      <UserRound class="headline__icon" :size="26" aria-hidden="true" />Account
+    </h1>
 
     <transition name="fade">
       <p
@@ -238,6 +240,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { UserRound } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../stores/authStore';
 import { useFuelStore } from '../stores/fuelStore';

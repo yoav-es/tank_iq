@@ -86,6 +86,31 @@ test('Regression: every sidebar icon keeps its size next to its label', async ({
   }
 });
 
+test('Dashboard numbers are formatted for reading', async ({ page }) => {
+  await page.goto('/dashboard');
+  const tiles = page.locator('.dashboard__stat-card');
+  await expect(tiles.filter({ hasText: 'Total Distance' })).toContainText(/\d{1,3}(,\d{3})+ km/);
+  await expect(tiles.filter({ hasText: 'Total Cost' })).toContainText(/₪\d{1,3}(,\d{3})+$/);
+  await expect(tiles.filter({ hasText: 'Avg Cost/L' })).toContainText(/₪\d+\.\d{2}\/L/);
+});
+
+test('pages load nothing from other websites (fonts and icons are bundled)', async ({
+  page,
+  baseURL,
+}) => {
+  const ownOrigin = new URL(baseURL!).origin;
+  const outside: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (url.startsWith('http') && new URL(url).origin !== ownOrigin) outside.push(url);
+  });
+  for (const url of ['/dashboard', '/stats', '/log', '/account']) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+  }
+  expect(outside).toEqual([]);
+});
+
 test('the Monthly / Yearly switch tells screen readers which view is on', async ({ page }) => {
   await page.goto('/dashboard');
   const period = page.getByRole('group', { name: 'Period' });

@@ -1,7 +1,9 @@
 <!-- ui/src/views/stats-view.vue -->
 <template>
   <section class="stats">
-    <h1 class="headline">📊 Stats</h1>
+    <h1 class="headline">
+      <ChartColumn class="headline__icon" :size="26" aria-hidden="true" />Statistics
+    </h1>
   </section>
 
   <div class="report-container">
@@ -127,6 +129,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useFuelStore } from '../stores/fuelStore';
+import { ChartColumn } from 'lucide-vue-next';
 import type { DetailedStats } from '../types/FuelEntry';
 import type { Chart } from 'chart.js';
 
@@ -156,7 +159,7 @@ import {
 const store = useFuelStore();
 const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?? null);
 
-const viewMode = ref<'yearly' | 'monthly'>('yearly'); // ✅ matches useChart.ts
+const viewMode = ref<'yearly' | 'monthly'>('yearly'); // matches useChart.ts
 const selectedPeriod = ref<string | null>(null);
 const periodName = computed(() => formatPeriod(selectedPeriod.value ?? ''));
 const currencyCode = ref('ILS');
@@ -263,12 +266,12 @@ const selectLatestPeriod = () => {
 function drawYearly(ds: DetailedStats) {
   if (!selectedPeriod.value) return;
 
-  // ✅ Filter monthly aggregates for the selected year
+  // Filter monthly aggregates for the selected year
   const monthsOfYear = (ds.monthly_stats ?? []).filter((m) =>
     m.period_label?.startsWith(selectedPeriod.value!),
   );
 
-  // ✅ Ensure chronological order (Jan → Dec)
+  // Chronological order (Jan → Dec)
   monthsOfYear.sort((a, b) => String(a.period_label).localeCompare(String(b.period_label)));
 
   const labels = getLabels('month', monthsOfYear);
@@ -309,13 +312,13 @@ function drawYearly(ds: DetailedStats) {
 function drawMonthly() {
   if (!selectedPeriod.value) return;
 
-  // ✅ Filter raw entries for the selected month (YYYY-MM)
+  // Filter raw entries for the selected month (YYYY-MM)
   const entriesOfMonth = store.entries.filter((e) => e.date?.startsWith(selectedPeriod.value!));
 
-  // ✅ Ensure chronological order (old → new)
+  // Chronological order (old → new)
   entriesOfMonth.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
-  // ✅ Build labels and data from raw entries
+  // Build labels and data from raw entries
   const labels = entriesOfMonth.map((e) => e.date).filter((d): d is string => !!d); // remove nulls
 
   const effData = entriesOfMonth.map((e) => (e.liters ? e.distance / e.liters : 0));

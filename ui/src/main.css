@@ -50,14 +50,15 @@
   --space-lg: 1.5rem;
   --space-xl: 2rem;
 
-  --font-base:
-    system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial,
-    'Apple Color Emoji', 'Segoe UI Emoji';
+  /* Inter for everything; Space Grotesk only for the TankIQ name */
+  --font-base: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Space Grotesk', var(--font-base);
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.875rem;
   --font-size-lg: 1.0625rem;
   --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
 
   --line-height-tight: 1.2;
   --line-height-normal: 1.4;
@@ -357,6 +358,7 @@ h6 {
 /* Segmented control: a choice between a few views (Monthly / Yearly) */
 .segmented {
   display: inline-flex;
+  align-self: flex-start; /* never stretched by a flex parent */
   padding: var(--space-xs);
   gap: var(--space-xs);
   border-radius: var(--radius-lg);
@@ -459,12 +461,25 @@ h6 {
    ========================================================================== */
 
 .headline {
-  font-size: var(--font-size-xl);
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: var(--line-height-tight);
   color: var(--color-text);
-  border-bottom: 2px solid var(--color-line);
-  padding-bottom: var(--space-sm);
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.headline__icon {
+  flex-shrink: 0;
+  color: var(--color-accent-text);
+}
+
+/* Numbers line up in columns (all digits the same width) */
+.num,
+.table td {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================

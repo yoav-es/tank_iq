@@ -268,7 +268,7 @@ The app is built so that personal data is minimal, protected and short-lived (GD
 
 | Principle | How TankIQ does it |
 |---|---|
-| Data minimisation | Stores a username, an email, a password hash and fuel entries; no names, tracking, analytics or third-party services. The Content-Security-Policy stops the pages from loading anything from other sites |
+| Data minimisation | Stores a username, an email, a password hash and fuel entries; no names, tracking, analytics or third-party services. Fonts and icons are bundled with the app, and the Content-Security-Policy stops the pages from loading anything from other sites (a browser test checks it) |
 | Access and portability | *Account → Download my data*: everything stored about the user, as JSON (`GET /account/export`) |
 | Rectification | Entries can be edited; the email can be changed (`POST /account/email`) |
 | Erasure | Delete all entries or the whole account at once; the database removes entries and sessions with the account. Deleted data leaves the backups within 7 days |

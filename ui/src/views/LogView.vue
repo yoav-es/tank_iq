@@ -2,7 +2,9 @@
 <!-- ui/src/views/log-view.vue -->
 <template>
   <section class="log">
-    <h1 class="headline">📊 Log</h1>
+    <h1 class="headline">
+      <NotebookPen class="headline__icon" :size="26" aria-hidden="true" />Log
+    </h1>
 
     <!-- Feedback message block -->
     <transition name="fade">
@@ -125,7 +127,7 @@
             <input v-model="editData.date" type="date" class="input" aria-label="Date" />
           </td>
 
-          <td v-if="editingId !== entry.id">{{ entry.distance }}</td>
+          <td v-if="editingId !== entry.id">{{ formatNumber(entry.distance, 1) }}</td>
           <td v-else>
             <input
               v-model.number="editData.distance"
@@ -135,7 +137,7 @@
             />
           </td>
 
-          <td v-if="editingId !== entry.id">{{ entry.liters }}</td>
+          <td v-if="editingId !== entry.id">{{ formatNumber(entry.liters, 2) }}</td>
           <td v-else>
             <input
               v-model.number="editData.liters"
@@ -145,7 +147,7 @@
             />
           </td>
 
-          <td v-if="editingId !== entry.id">{{ entry.price_per_liter }}</td>
+          <td v-if="editingId !== entry.id">{{ formatCurrency(entry.price_per_liter) }}</td>
           <td v-else>
             <input
               v-model.number="editData.price_per_liter"
@@ -156,8 +158,8 @@
             />
           </td>
 
-          <td>{{ entry.total_cost.toFixed(2) }}</td>
-          <td>{{ entry.km_per_liter.toFixed(2) }}</td>
+          <td>{{ formatCurrency(entry.total_cost) }}</td>
+          <td>{{ formatNumber(entry.km_per_liter, 2, 2) }}</td>
 
           <td v-if="editingId !== entry.id">{{ entry.notes }}</td>
           <td v-else>
@@ -243,7 +245,8 @@
 import { ref, onMounted } from 'vue';
 import { useFuelStore } from '../stores/fuelStore';
 import { storeToRefs } from 'pinia';
-import { formatDate } from '../utils/format';
+import { formatCurrency, formatDate, formatNumber } from '../utils/format';
+import { NotebookPen } from 'lucide-vue-next';
 import type { FuelEntryDB, FuelEntryInput } from '../types/FuelEntry';
 
 // Composables & utils
@@ -442,7 +445,7 @@ function onExportCsv(): void {
 /* Controls wrapper */
 .log__controls {
   display: flex;
-  justify-content: left; /* ✅ center both groups */
+  justify-content: left;
   align-items: left;
   flex-wrap: nowrap; /* keep them on one line */
   gap: var(--space-lg); /* spacing between sort and filter groups */
@@ -494,7 +497,7 @@ function onExportCsv(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  background-color: var(--color-surface); /* ✅ match other views/cards */
+  background-color: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   padding: var(--space-md);
