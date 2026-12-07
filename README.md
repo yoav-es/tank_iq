@@ -143,11 +143,23 @@ Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates 
 
 TankIQ is a PWA (progressive web app): the browser can install it like an app. Browsers only install from an HTTPS address (or `localhost`), so a phone needs one that reaches this computer. The optional `tunnel` service makes a temporary one with [Cloudflare's quick tunnels](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) (no account, nothing to install):
 
-1. `docker compose --profile tunnel up tunnel` and copy the `https://….trycloudflare.com` address it prints.
-2. Trust that address for sign-in, in a second terminal: `TANKIQ_TRUSTED_ORIGINS=https://….trycloudflare.com docker compose up -d backend` (PowerShell: `$env:TANKIQ_TRUSTED_ORIGINS="https://….trycloudflare.com"; docker compose up -d backend`).
-3. Open the address on the phone and sign in. **Android (Chrome):** menu ⋮ → *Install app* (or *Add to home screen*). **iPhone (Safari):** Share → *Add to Home Screen*.
+With the app running, from the project folder in PowerShell:
 
-Anyone with the address can reach the app while the tunnel runs; stop it with Ctrl+C, and run `docker compose up -d backend` without the variable afterwards. The address changes every time, and the installed app only works while this computer and the tunnel are on: for everyday use, deploy TankIQ to a server with HTTPS.
+```powershell
+.\scripts\share.ps1
+```
+
+It starts the tunnel, lets sign-in work from its address, and prints the `https://….trycloudflare.com` address (also copied to the clipboard). Open it on the phone and sign in, or tap *Try the demo*. **Android (Chrome):** menu ⋮ → *Install app*; **Firefox:** menu ⋮ → *Add app to Home screen*. **iPhone (Safari):** Share → *Add to Home Screen*. The address works from any network, not only your Wi-Fi.
+
+Press Enter in the script's window to stop sharing: the tunnel stops and sign-in is limited to this computer again. While it runs, anyone with the address can reach the app. The address is new every time, and the installed app works only while this computer and the tunnel are on: for a link that keeps working, deploy TankIQ to a server with HTTPS.
+
+<details><summary>Without the script (any shell)</summary>
+
+1. `docker compose --profile tunnel up tunnel` and copy the address it prints.
+2. In a second terminal: `TANKIQ_TRUSTED_ORIGINS=https://….trycloudflare.com docker compose up -d backend` (PowerShell: `$env:TANKIQ_TRUSTED_ORIGINS="https://….trycloudflare.com"; docker compose up -d backend`).
+3. To stop: Ctrl+C in the first terminal, then `docker compose up -d backend` without the variable.
+
+</details>
 
 To fill your own account with data, open the Log page and import [sample_data/fuel_log_sample.csv](sample_data/fuel_log_sample.csv) (108 sample fill-ups). Your entries are stored in PostgreSQL, in the `pgdata` volume.
 

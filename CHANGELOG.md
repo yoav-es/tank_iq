@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.10.1] - 2026-12-07
+
+### Added
+- `scripts/share.ps1`: shares the running app at a temporary HTTPS address in one step (starts the tunnel, allows sign-in from its address, prints and copies it) and undoes both when Enter is pressed. README updated; the manual steps stay as an alternative.
+
 ## [2.10.0] - 2026-12-07
 
 ### Added
