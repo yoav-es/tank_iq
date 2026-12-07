@@ -121,9 +121,7 @@ test('deleting all entries asks for the password', async ({ page }) => {
   expect(entries.entries).toHaveLength(0);
 });
 
-test('deleting the account signs out, and the account can no longer sign in', async ({
-  page,
-}) => {
+test('deleting the account signs out, and the account can no longer sign in', async ({ page }) => {
   await openAccount(page);
   const dangerZone = page.locator('.account__card--danger');
   await dangerZone.getByRole('button', { name: 'Delete account' }).click();
