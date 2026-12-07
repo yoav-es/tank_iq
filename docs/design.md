@@ -1,0 +1,201 @@
+# TankIQ: frontend design
+
+This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
+
+- **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
+- **Status:** the design is decided and mocked up; implementation starts with version 2.1.0.
+
+---
+
+## Contents
+
+1. [Where the design started](#1-where-the-design-started)
+2. [What was wrong](#2-what-was-wrong)
+3. [Process](#3-process)
+4. [Decisions](#4-decisions)
+5. [The design system](#5-the-design-system)
+6. [Pages](#6-pages)
+7. [Accessibility](#7-accessibility)
+8. [Implementation plan](#8-implementation-plan)
+
+---
+
+## 1. Where the design started
+
+Before the redesign, TankIQ had a working, consistent layout: a sidebar, a footer, cards and tables, with a light and a dark theme. It used about 50 CSS custom properties, so the colours were already in one place. But the look had never been designed as a whole; it had grown page by page.
+
+![The Log page before the redesign](images/before-after/after-log.png)
+
+*The Log page before the redesign: each row has a solid green Edit and a solid red Delete button.*
+
+---
+
+## 2. What was wrong
+
+The interface was reviewed page by page in both themes, on a laptop (1366 px) and a phone (390 px) screen, and the main colour pairs were measured against [WCAG 2.2](https://www.w3.org/TR/WCAG22/#contrast-minimum), the accessibility standard. Normal text needs a contrast of at least **4.5:1** and borders of fields at least **3:1**.
+
+### Contrast
+
+| Element | Contrast | Result |
+|---|---|---|
+| White text on the green buttons (Edit, Try the demo, active menu item) | 2.5:1 | Fails |
+| White text on the blue buttons (Add Entry, Monthly) | 3.7:1 | Fails |
+| White text on the pale blue Sign in button | 2.1:1 | Fails, and looks disabled |
+| Green "TankIQ" logo on the light sidebar | 2.3:1 | Fails |
+| Dark mode: card border against the card | 1.0:1 | Invisible |
+| Dark mode: input field against the card | 1.2:1 | Fields barely visible |
+| White text on the red Delete button | 4.8:1 | Passes |
+
+### Other problems
+
+- **No main colour.** Green and blue both acted as the main colour: the logo, active menu item, Edit and Sign out were green; Add Entry, Monthly/Yearly and Sign in were blue. Both were the default colours of the Tailwind CSS palette, so the app looked like a template.
+- **No order of importance between buttons.** In the Log, every row had a solid green and a solid red button: 20 bright buttons on one screen, and red, which means danger, everywhere.
+- **Dark mode was an afterthought:** borders disappeared, the footer turned a muddy grey.
+- **Numbers not formatted:** "74078.0 km", "34270.00 ₪", and the shekel sign rendered as a tiny box.
+- **The same emoji (📊) as the icon of every page.**
+- **On a phone, the whole sidebar came first**, so the user scrolled past the menu before reaching the form. That's the main use case: logging a fill-up at the pump.
+
+---
+
+## 3. Process
+
+1. **Audit:** screenshots of every page in both themes and both sizes, and contrast measured for every main colour pair (section 2).
+2. **Framework check:** before redesigning, Vue was compared with React and Angular, because a redesign rewrites every page anyway and would be the cheapest moment to switch (decision 1).
+3. **Directions:** three colour directions were mocked up on the same screens (Dashboard and Log, laptop and phone), each with light and dark versions, and every colour pair checked for contrast before it was used.
+4. **Review rounds** on the mockup, each one changing the design:
+
+| Round | Feedback | Change |
+|---|---|---|
+| 1 | Choose a direction | Teal, over blue and amber |
+| 2 | "What about the dark colour scheme?" | Dark mode was only behind a toggle; added a full row of dark screens next to the light ones |
+| 3 | White is dominant | Background changed from white to grey with a hint of green; the most important number moved onto a deep-teal tile; teal added to the active menu item, chart fill and efficiency tags |
+| 4 | "Looks a bit bare bones" | Motion added: load-in, chart drawing, count-up numbers, hover and press feedback, smooth theme switch, confirmation messages |
+| 5 | A faded background picture, a wheel or fuel icon | A large teal wheel outline behind the content, in both modes |
+| 6 | The wheel is invisible | Opacity raised from 7% to 16% |
+| 7 | Move the wheel up | Centred vertically, partly off the right edge |
+
+---
+
+## 4. Decisions
+
+### 1. Stay with Vue
+
+React and Angular were compared with staying on Vue. React has the largest job market and the largest choice of ready-made, accessible components; Angular fits large enterprise apps. Nothing in TankIQ needs either, and Vue does the same with less code. The project's focus is on the backend, data, security and operations, so the weeks a rewrite would take are spent there instead. **Decision: stay with Vue.**
+
+### 2. Borrow proven colours rather than invent them
+
+Design is not the author's background, so the colours are based on [Radix Colors](https://www.radix-ui.com/colors) (its teal and its green-tinted greys): scales designed so that the text and background steps pass contrast in light and dark mode. A few steps were darkened where a pair measured just under the limit. The components stay TankIQ's own: no component library (PrimeVue, Naive UI) and no Tailwind, which would have added a large dependency or meant rewriting all the CSS.
+
+### 3. Teal
+
+| Direction | Feel | Main button text (light / dark) | |
+|---|---|---|---|
+| **Teal** | Calm, efficient | 5.2:1 / 6.7:1 | **Chosen** |
+| Blue | Trusted, like a banking app | 4.8:1 / 8.1:1 | |
+| Amber | Fuel, car dashboard | 7.2:1 / 11.0:1 (dark text on amber) | |
+
+Teal is close to the green the app already used, so it keeps the identity, and it suggests efficiency and saving. Unlike the old green, it is dark enough for white text.
+
+### 4. Less white
+
+A plain white page with white cards felt empty. The page background is a very light grey with a hint of green (`#f4f7f6`), so white cards stand out from it. A deep teal (`#0d3d38`) carries the most important number on each page.
+
+### 5. Motion, with a purpose
+
+Every effect shows a change or a result: content arriving, a value being added, a theme switching. All effects are short (at most about 1.5 seconds) and switched off for people who ask their system for less motion.
+
+### 6. A wheel in the background
+
+A large, faded wheel outline behind the content gives the app character without competing with the data. A wheel was chosen over a fuel pump because the logo already shows a pump, and because a wheel fits any car, including a possible electric-car mode later.
+
+---
+
+## 5. The design system
+
+### Colours
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| Background | `#f4f7f6` | `#101211` | Page |
+| Surface | `#ffffff` | `#171918` | Cards, sidebar, fields |
+| Raised | `#eef1f0` | `#202221` | Table header, hover, segmented control |
+| Line | `#dfe3e2` | `#2b2f2d` | Card borders, dividers |
+| Field border | `#868e8b` (3.4:1) | `#6a716e` (3.5:1) | Input and select borders |
+| Text | `#1a211e` (15.2:1) | `#eceeed` (16.1:1) | Body text |
+| Muted text | `#5f6563` (5.5:1) | `#adb5b2` (8.4:1) | Labels, notes |
+| Accent | `#0b7a6d` | `#2bc4ad` | Main buttons, chart line |
+| Text on accent | `#ffffff` (5.2:1) | `#0d2d2a` (6.7:1) | Main button labels |
+| Accent text | `#00695c` (6.1:1) | `#0bd8b6` (7.8:1) | Links, active menu item |
+| Tint | `#e0f8f3` | `#10302b` | Selected item, chart fill, good-efficiency tag |
+| Deep teal | `#0d3d38` | `#0f3b35` | Key number tile, logo, messages |
+| Danger | `#ce2c31` (5.2:1) | `#ff9592` (8.4:1) | Delete account, errors |
+
+Contrast is measured against the background the colour is used on.
+
+### Type
+
+- **Inter** for all text, with tabular figures (`font-variant-numeric: tabular-nums`) so numbers line up in columns.
+- **Space Grotesk** only for the TankIQ name.
+- Numbers are formatted for the reader: "74,078 km", "₪34,270", "16.2 km/L".
+
+### Buttons
+
+| Kind | Looks like | Used for |
+|---|---|---|
+| Primary | Solid teal | The one main action on a screen: Add fill-up, Sign in, Save |
+| Secondary | Outlined | Other actions: Import, Export, Cancel, Sign out |
+| Ghost | Text or icon only | Repeated, quiet actions: Edit and Delete on each row, View all |
+| Danger | Solid red | Only the last step of something that cannot be undone |
+| Disabled | Grey with a dashed border | Never looks like a pale primary button |
+
+Every button is at least 44 px tall (the minimum touch target on phones) and has visible hover, press and keyboard-focus states.
+
+### Motion
+
+| Effect | What happens |
+|---|---|
+| Cards rise in | On load, cards fade up one after another (0.55 s each, 60 ms apart) |
+| Chart draws itself | The line traces left to right, then the latest point pops in |
+| Numbers count up | Dashboard totals count from zero on load |
+| Hover and press | Cards lift, buttons brighten and press down, table rows highlight |
+| Smooth theme switch | Colours fade between light and dark; the sun or moon icon spins in |
+| Feedback | A message slides in after adding or deleting, with Undo for deletes; a new row glows briefly |
+
+All of it is CSS transitions and keyframes plus one `requestAnimationFrame` count-up: no animation library. A `prefers-reduced-motion` rule turns it all off.
+
+---
+
+## 6. Pages
+
+- **Layout:** sidebar on a laptop; on a phone, a **menu bar at the bottom** so the content comes first. The footer is removed: the version and the Privacy link move to the bottom of the sidebar, and the theme switch becomes a sun/moon button in the page header.
+- **Dashboard:** a greeting, the average efficiency on a deep-teal tile with a small trend line, three stat tiles (number large, label small), the efficiency chart with your average as a dashed line, and the three latest fill-ups.
+- **Log:** the new fill-up form in one card with a large Add fill-up button; a table with numbers aligned right, efficiency as a tag (teal when better than your average) and quiet Edit and Delete icons. On a phone, cards instead of the table.
+- **Deleting:** no confirmation box for a single fill-up; it is deleted at once with an **Undo** message. Red and a confirmation stay for what cannot be undone (deleting all entries or the account).
+- **Statistics, Account, Login and Privacy** follow the same system.
+
+---
+
+## 7. Accessibility
+
+- All text passes WCAG AA contrast (4.5:1) in both modes, and field borders pass 3:1 (tables above).
+- Icon-only buttons have labels for screen readers ("Delete fill-up of 6 Dec 2026"); decorative pictures, such as the background wheel, are hidden from them.
+- Every action is a real `<button>` or link, reachable with the keyboard and with a visible focus ring.
+- Colour is never the only signal: an efficiency tag shows the number too.
+- Motion respects `prefers-reduced-motion`.
+- Planned: an automated check (axe-core in the Playwright tests) on every page in both themes, so CI fails if a later change breaks contrast or labels.
+
+---
+
+## 8. Implementation plan
+
+Each step is its own version with screenshots before and after.
+
+| Step | What | Version |
+|---|---|---|
+| A2 | Colour tokens for both themes in `main.css`; no fixed colours left in components | 2.1.0 |
+| A3 | Button system, focus states, theme switch button | 2.2.0 |
+| A4 | Type, number formatting, an icon set instead of emoji | patch |
+| A5 | Accessibility check in CI | patch |
+| B1–B5 | Pages: layout and phone menu, Log, Dashboard, Statistics, Account, Login and Privacy | one version each |
+
+The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.0.7] - 2026-12-07
+
+### Added
+- Design document (`docs/design.md`, linked from the README): a review of the old interface with measured contrast (white on the green and blue buttons failed at 2.5:1 and 3.7:1; dark-mode borders were invisible), the process and review rounds, the decisions (stay with Vue, colours based on Radix, teal over blue and amber, less white, purposeful motion, a background wheel), the colour tokens for both themes with their contrast, the button system, motion, accessibility and the implementation plan for phase 3.
+
 ## [2.0.6] - 2026-12-06
 
 ### Changed

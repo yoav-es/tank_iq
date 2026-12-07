@@ -10,6 +10,8 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 
 A [before-and-after comparison](docs/before-after.md) shows how the project grew from a single-user prototype into what it is now.
 
+The [frontend design](docs/design.md) document explains how the interface looks and why: the review of the old design, the options considered and the decisions behind the redesign.
+
 ## Features
 
 - **Log** – add, edit and delete fill-ups; search notes, sort by any column, page through results; bulk import and export as CSV.
