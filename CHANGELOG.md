@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.10.2] - 2026-12-07
+
+### Added
+- `scripts/share.ps1` also shows the address as a QR code in the console, to open it on a phone with the camera. `qrencode` runs in a throwaway Alpine container, so nothing is installed; the code is drawn in black and white, so it scans on dark and light terminals. If it cannot be made, sharing goes on without it.
+
 ## [2.10.1] - 2026-12-07
 
 ### Added

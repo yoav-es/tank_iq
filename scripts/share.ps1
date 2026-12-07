@@ -5,7 +5,8 @@
 #
 # It starts the tunnel service (see docker-compose.yml), finds the
 # https://....trycloudflare.com address, lets sign-in work from that address,
-# and prints it (also copied to the clipboard). Press Enter (or Ctrl+C)
+# and prints it (also copied to the clipboard, and as a QR code to scan with a
+# phone). Press Enter (or Ctrl+C)
 # to stop sharing: the tunnel stops and the backend goes back to its settings.
 # (Closing the window instead leaves the tunnel on: run the script again and
 # press Enter, or: docker compose --profile tunnel rm --stop --force tunnel)
@@ -24,6 +25,33 @@ function Invoke-Docker {
         throw "docker $($args -join ' ') failed:`n$($output -join "`n")"
     }
     return ($output -join "`n")
+}
+
+# Draw a QR code of the text in the console, to open it on a phone by pointing
+# the camera at the screen. qrencode runs in a throwaway Alpine container, so
+# nothing is installed here. It prints each square as two characters ("##" dark,
+# "  " light); every two rows of squares become one line of half blocks, drawn
+# in black and white so the code scans on dark and light terminals alike.
+function Show-QrCode([string]$text) {
+    $ascii = Invoke-Docker run --rm alpine:3.25 sh -c `
+        'apk add --no-cache -q libqrencode-tools >/dev/null 2>&1 && qrencode -t ASCII -m 2 "$1"' `
+        qr $text
+    $rows = @($ascii -split "`r?`n" | Where-Object { $_ -match '^[# ]+$' } | ForEach-Object {
+        $line = $_
+        , @(for ($x = 0; $x -lt $line.Length; $x += 2) { $line[$x] -eq '#' })
+    })
+    if ($rows.Count % 2) { $rows += , @($rows[0] | ForEach-Object { $false }) }
+
+    $upperHalf = [char]0x2580  # top half: foreground colour; bottom half: background
+    for ($y = 0; $y -lt $rows.Count; $y += 2) {
+        Write-Host '  ' -NoNewline
+        for ($x = 0; $x -lt $rows[$y].Count; $x++) {
+            $top = if ($rows[$y][$x]) { 'Black' } else { 'White' }
+            $bottom = if ($rows[$y + 1][$x]) { 'Black' } else { 'White' }
+            Write-Host $upperHalf -NoNewline -ForegroundColor $top -BackgroundColor $bottom
+        }
+        Write-Host ''
+    }
 }
 
 function Stop-Sharing {
@@ -61,6 +89,16 @@ try {
     Write-Host "  TankIQ is shared at:  $url" -ForegroundColor Green
     Write-Host '  (copied to the clipboard; it can take a few seconds to start answering)'
     Write-Host ''
+    try {
+        Write-Host '  Or scan this with the phone camera:'
+        Write-Host ''
+        Show-QrCode $url
+        Write-Host ''
+    }
+    catch {
+        # Only a convenience: sharing works without it
+        Write-Host "  (No QR code: $($_.Exception.Message.Split("`n")[0]))"
+    }
     Write-Host '  Anyone with this address can open the app while this window is open.'
     Read-Host '  Press Enter to stop sharing' | Out-Null
 }

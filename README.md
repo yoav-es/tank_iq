@@ -149,7 +149,7 @@ With the app running, from the project folder in PowerShell:
 .\scripts\share.ps1
 ```
 
-It starts the tunnel, lets sign-in work from its address, and prints the `https://….trycloudflare.com` address (also copied to the clipboard). Open it on the phone and sign in, or tap *Try the demo*. **Android (Chrome):** menu ⋮ → *Install app*; **Firefox:** menu ⋮ → *Add app to Home screen*. **iPhone (Safari):** Share → *Add to Home Screen*. The address works from any network, not only your Wi-Fi.
+It starts the tunnel, lets sign-in work from its address, and prints the `https://….trycloudflare.com` address (also copied to the clipboard) and a QR code of it: point the phone's camera at the screen to open it. Sign in, or tap *Try the demo*. **Android (Chrome):** menu ⋮ → *Install app*; **Firefox:** menu ⋮ → *Add app to Home screen*. **iPhone (Safari):** Share → *Add to Home Screen*. The address works from any network, not only your Wi-Fi.
 
 Press Enter in the script's window to stop sharing: the tunnel stops and sign-in is limited to this computer again. While it runs, anyone with the address can reach the app. The address is new every time, and the installed app works only while this computer and the tunnel are on: for a link that keeps working, deploy TankIQ to a server with HTTPS.
 
