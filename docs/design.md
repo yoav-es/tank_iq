@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0) and the buttons (A3, version 2.2.0).
 
 ---
 
@@ -148,7 +148,7 @@ Contrast is measured against the background the colour is used on.
 | Danger | Solid red | Only the last step of something that cannot be undone |
 | Disabled | Grey with a dashed border | Never looks like a pale primary button |
 
-Every button is at least 44 px tall (the minimum touch target on phones) and has visible hover, press and keyboard-focus states.
+Every button is at least 44 px tall (the usual touch target on phones; 40 px in table rows and the footer, still well above the 24 px WCAG 2.2 asks for) and has visible hover, press and keyboard-focus states. A choice between views, such as Monthly and Yearly, is a segmented control rather than a row of buttons.
 
 ### Motion
 
@@ -193,7 +193,7 @@ Each step is its own version with screenshots before and after.
 | Step | What | Version |
 |---|---|---|
 | A2 | Colour tokens for both themes in `main.css`; no fixed colours left in components (print styles keep black ink) | 2.1.0, done |
-| A3 | Button system, focus states, theme switch button | 2.2.0 |
+| A3 | Button system, focus states, theme switch button | 2.2.0, done |
 | A4 | Type, number formatting, an icon set instead of emoji | patch |
 | A5 | Accessibility check in CI | patch |
 | B1–B5 | Pages: layout and phone menu, Log, Dashboard, Statistics, Account, Login and Privacy | one version each |

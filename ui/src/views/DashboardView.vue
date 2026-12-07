@@ -6,10 +6,10 @@
     <h1 class="headline headline--compact">📊 Dashboard</h1>
 
     <!-- Toggle Buttons -->
-    <div class="dashboard__toggle-buttons">
+    <div class="segmented dashboard__toggle-buttons" role="group" aria-label="Period">
       <button
-        class="button"
-        :class="{ 'button--primary': viewMode === 'month' }"
+        type="button"
+        class="segmented__option"
         :aria-pressed="viewMode === 'month'"
         @click="viewMode = 'month'"
       >
@@ -17,8 +17,8 @@
       </button>
 
       <button
-        class="button"
-        :class="{ 'button--primary': viewMode === 'year' }"
+        type="button"
+        class="segmented__option"
         :aria-pressed="viewMode === 'year'"
         @click="viewMode = 'year'"
       >
@@ -191,18 +191,6 @@ watch(viewMode, async () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-}
-
-/* Toggle buttons */
-.dashboard__toggle-buttons {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-/* Inactive toggle buttons */
-.dashboard__toggle-buttons button:not(.button--primary) {
-  background: var(--color-raised);
-  color: var(--color-text);
 }
 
 /* Headline – compact spacing modifier */

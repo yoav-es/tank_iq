@@ -64,7 +64,8 @@
   --line-height-relaxed: 1.6;
 
   --radius-sm: 4px;
-  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 
   --shadow-sm: 0 1px 2px rgba(16, 40, 36, 0.06), 0 2px 8px -2px rgba(16, 40, 36, 0.08);
 
@@ -251,57 +252,144 @@ h6 {
 }
 
 /* ==========================================================================
-   Buttons
+   Buttons (see docs/design.md, "Buttons")
+   - primary:   the one main action on a screen (solid teal)
+   - secondary: other actions (outlined)
+   - ghost:     quiet, repeated actions such as Edit on each row (text only)
+   - danger:    only the last step of something that cannot be undone (solid red)
+   - danger-text: modifier for secondary/ghost that leads to a deletion (red text)
+   - small:     40 px instead of 44 px, for table rows
+   Disabled buttons are grey with a dashed border, so they never look like a
+   pale primary button.
    ========================================================================== */
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: var(--radius-sm);
+  gap: var(--space-sm);
+  min-height: 44px; /* touch target */
+  padding: 0 1.1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  padding: var(--space-sm) var(--space-md);
+  font: inherit;
   font-size: var(--font-size-md);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
-  color: var(--color-on-accent);
-  transition: background-color var(--transition-fast);
+  white-space: nowrap;
+  color: var(--color-text);
+  background-color: transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform 0.12s ease;
 }
-.button:focus {
+.button:active:not(:disabled):not(.button--disabled) {
+  transform: scale(0.97);
+}
+.button:focus-visible {
   outline: 3px solid var(--color-ring);
   outline-offset: 2px;
 }
+
 .button--primary {
   background-color: var(--color-accent);
-}
-.button--secondary {
-  background-color: var(--color-accent);
-}
-.button--success {
-  background-color: var(--color-success);
-}
-.button--danger {
-  background-color: var(--color-danger);
-  color: var(--color-on-danger);
+  color: var(--color-on-accent);
 }
 .button--primary:hover {
   background-color: var(--color-accent-hover);
 }
-.button--secondary:hover {
-  background-color: var(--color-accent-hover);
+
+.button--secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-input-line);
+  color: var(--color-text);
+  font-weight: 500;
 }
-.button--success:hover {
-  background-color: var(--color-accent-hover);
+.button--secondary:hover {
+  background-color: var(--color-raised);
+  border-color: var(--color-accent);
+}
+
+.button--ghost {
+  color: var(--color-accent-text);
+}
+.button--ghost:hover {
+  background-color: var(--color-tint);
+}
+
+.button--danger {
+  background-color: var(--color-danger);
+  color: var(--color-on-danger);
 }
 .button--danger:hover {
   background-color: var(--color-danger-hover);
 }
-.button--disabled {
+
+.button--danger-text,
+.button--danger-text:hover {
+  color: var(--color-danger);
+}
+.button--secondary.button--danger-text:hover {
+  border-color: var(--color-danger);
+}
+.button--ghost.button--danger-text:hover {
   background-color: var(--color-raised);
+}
+
+.button--small {
+  min-height: 40px;
+  padding: 0 0.75rem;
+}
+
+.button:disabled,
+.button--disabled,
+.button:disabled:hover,
+.button--disabled:hover {
+  background-color: var(--color-raised);
+  border: 1px dashed var(--color-input-line);
   color: var(--color-muted);
   cursor: not-allowed;
-  opacity: 0.6;
+}
+
+/* Segmented control: a choice between a few views (Monthly / Yearly) */
+.segmented {
+  display: inline-flex;
+  padding: var(--space-xs);
+  gap: var(--space-xs);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-raised);
+}
+.segmented__option {
+  min-height: 36px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+.segmented__option:hover {
+  color: var(--color-text);
+}
+.segmented__option[aria-pressed='true'] {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.segmented__option:focus-visible {
+  outline: 3px solid var(--color-ring);
+  outline-offset: 1px;
 }
 
 /* ==========================================================================
@@ -377,4 +465,18 @@ h6 {
   border-bottom: 2px solid var(--color-line);
   padding-bottom: var(--space-sm);
   margin-bottom: var(--space-sm);
+}
+
+/* ==========================================================================
+   Less motion for people who ask their system for it
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

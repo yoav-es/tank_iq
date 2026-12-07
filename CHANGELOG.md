@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.2.0] - 2026-12-07
+
+### Changed
+- Button system, step A3 of the redesign in `docs/design.md`: primary (solid teal, the one main action on a screen), secondary (outlined), ghost (text only, for repeated actions), danger (solid red, only for the last step of a deletion) and a red-text modifier for buttons that lead to a deletion. Buttons are at least 44 px tall (40 px in table rows and the footer), press down when clicked and show a clear focus ring for keyboard users.
+- Disabled buttons are grey with a dashed border instead of a faded colour, so "Sign in" with an empty form no longer looks like a pale active button.
+- The Log's Edit and Delete on each row are quiet text buttons instead of solid green and red buttons; page buttons (Previous, Next) are secondary.
+- On the Account page, the buttons that start a deletion are outlined with red text; the solid red button is kept for the confirmation.
+- Monthly / Yearly on the Dashboard and Statistics is one segmented control, shared by both pages, that tells screen readers which view is on.
+- The theme button in the footer has a sun or moon icon.
+- Animations and transitions are switched off for people who ask their system for less motion.
+
+### Added
+- Browser test: the Monthly / Yearly switch reports which view is on (`aria-pressed`).
+
 ## [2.1.1] - 2026-12-07
 
 ### Fixed

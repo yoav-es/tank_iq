@@ -172,7 +172,7 @@
         </div>
         <button
           type="button"
-          class="button button--danger"
+          class="button button--secondary button--danger-text"
           :disabled="isDemo || confirming !== null"
           @click="startConfirm('entries')"
         >
@@ -187,7 +187,7 @@
         </div>
         <button
           type="button"
-          class="button button--danger"
+          class="button button--secondary button--danger-text"
           :disabled="isDemo || confirming !== null"
           @click="startConfirm('account')"
         >
@@ -510,11 +510,6 @@ async function submitConfirm(): Promise<void> {
   margin: 0;
   border-color: var(--color-accent);
   line-height: var(--line-height-normal);
-}
-
-.button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

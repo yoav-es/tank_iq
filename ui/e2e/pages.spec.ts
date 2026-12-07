@@ -86,6 +86,19 @@ test('Regression: every sidebar icon keeps its size next to its label', async ({
   }
 });
 
+test('the Monthly / Yearly switch tells screen readers which view is on', async ({ page }) => {
+  await page.goto('/dashboard');
+  const period = page.getByRole('group', { name: 'Period' });
+  const monthly = period.getByRole('button', { name: 'Monthly' });
+  const yearly = period.getByRole('button', { name: 'Yearly' });
+  await expect(monthly).toHaveAttribute('aria-pressed', 'true');
+  await expect(yearly).toHaveAttribute('aria-pressed', 'false');
+
+  await yearly.click();
+  await expect(yearly).toHaveAttribute('aria-pressed', 'true');
+  await expect(monthly).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('dark mode stays on after a reload', async ({ page }) => {
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Dark Mode' }).click();

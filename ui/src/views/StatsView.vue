@@ -17,20 +17,24 @@
       <!-- Controls moved under summary -->
       <div class="btn-group u-flex u-gap-md u-align-center">
         <!-- Toggle buttons -->
-        <button
-          class="btn"
-          :class="{ 'btn-primary': viewMode === 'yearly' }"
-          @click="viewMode = 'yearly'"
-        >
-          Yearly
-        </button>
-        <button
-          class="btn"
-          :class="{ 'btn-primary': viewMode === 'monthly' }"
-          @click="viewMode = 'monthly'"
-        >
-          Monthly
-        </button>
+        <div class="segmented" role="group" aria-label="Report period">
+          <button
+            type="button"
+            class="segmented__option"
+            :aria-pressed="viewMode === 'yearly'"
+            @click="viewMode = 'yearly'"
+          >
+            Yearly
+          </button>
+          <button
+            type="button"
+            class="segmented__option"
+            :aria-pressed="viewMode === 'monthly'"
+            @click="viewMode = 'monthly'"
+          >
+            Monthly
+          </button>
+        </div>
 
         <!-- Period selector inline -->
         <div class="period-control u-flex u-gap-sm u-align-center">
@@ -550,27 +554,6 @@ onUnmounted(() => {
   display: flex;
   gap: var(--space-sm);
   align-items: center;
-}
-
-/* Inactive toggle buttons */
-.btn {
-  min-width: 90px; /* consistent width */
-  height: 36px; /* consistent height */
-  padding: 0.5rem 1rem; /* balanced padding */
-  border-radius: var(--radius-sm); /* rounded corners like dashboard */
-  background: var(--color-raised); /* same as dashboard inactive */
-  color: var(--color-text);
-  border: 1px solid var(--color-line);
-  cursor: pointer;
-  font-size: var(--font-size-md);
-  font-weight: 500;
-}
-
-/* Active toggle button */
-.btn-primary {
-  background: var(--color-accent); /* same as dashboard active */
-  color: var(--color-on-accent);
-  border-color: var(--color-accent);
 }
 
 /* Period label + select aligned with buttons */

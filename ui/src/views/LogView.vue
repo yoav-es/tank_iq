@@ -173,13 +173,27 @@
           <td class="log__actions">
             <button
               v-if="editingId !== entry.id"
-              class="button button--secondary"
+              type="button"
+              class="button button--ghost button--small"
               @click="startEdit(entry)"
             >
               Edit
             </button>
-            <button v-else class="button button--primary" @click="saveEdit(entry.id)">Save</button>
-            <button class="button button--danger" @click="onDeleteEntry(entry.id)">Delete</button>
+            <button
+              v-else
+              type="button"
+              class="button button--primary button--small"
+              @click="saveEdit(entry.id)"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              class="button button--ghost button--danger-text button--small"
+              @click="onDeleteEntry(entry.id)"
+            >
+              Delete
+            </button>
           </td>
         </tr>
       </tbody>
@@ -188,8 +202,8 @@
     <!-- Pagination (hidden when everything fits on one page) -->
     <nav v-if="totalPages > 1" class="log__pagination" aria-label="Entries pages">
       <button
-        class="button button--primary"
-        :class="{ 'button--disabled': currentPage <= 1 }"
+        type="button"
+        class="button button--secondary"
         :disabled="currentPage <= 1"
         @click="prevPage"
       >
@@ -197,8 +211,8 @@
       </button>
       <span>Page {{ currentPage }} of {{ totalPages }}</span>
       <button
-        class="button button--primary"
-        :class="{ 'button--disabled': currentPage >= totalPages }"
+        type="button"
+        class="button button--secondary"
         :disabled="currentPage >= totalPages"
         @click="nextPage"
       >
