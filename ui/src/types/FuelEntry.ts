@@ -89,10 +89,47 @@ export interface EntryListResponse {
 }
 
 /**
- * Factory function for creating a blank fuel entry.
- *
- * @returns FuelEntryInput with default values
+ * What the fill-up form holds: numbers stay empty (null) until typed, instead of showing 0.
  */
-export function emptyEntry(): FuelEntryInput {
-  return { date: '', distance: 0, liters: 0, price_per_liter: 0, notes: '' };
+export interface FuelEntryForm {
+  date: string;
+  distance: number | null;
+  liters: number | null;
+  price_per_liter: number | null;
+  notes: string;
+}
+
+/** Today's date as YYYY-MM-DD, in the user's own time zone. */
+export function todayIso(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/** An empty form for a new fill-up, dated today (it is usually logged at the pump). */
+export function blankForm(): FuelEntryForm {
+  return { date: todayIso(), distance: null, liters: null, price_per_liter: null, notes: '' };
+}
+
+/** A form filled in from a saved fill-up, for editing it. */
+export function formFromEntry(entry: FuelEntryBase): FuelEntryForm {
+  return {
+    date: entry.date ?? '',
+    distance: entry.distance,
+    liters: entry.liters,
+    price_per_liter: entry.price_per_liter,
+    notes: entry.notes ?? '',
+  };
+}
+
+/** The values to send to the server. An emptied number field counts as 0. */
+export function formToInput(form: FuelEntryForm): FuelEntryInput {
+  return {
+    date: form.date,
+    distance: Number(form.distance) || 0,
+    liters: Number(form.liters) || 0,
+    price_per_liter: Number(form.price_per_liter) || 0,
+    notes: form.notes,
+  };
 }

@@ -28,29 +28,71 @@ test.beforeEach(async ({ page }) => {
   await signInByApi(page.request, user);
 });
 
-test('Log: add, edit and delete an entry', async ({ page }) => {
+test('Log: add, edit, delete and undo a fill-up', async ({ page }) => {
   await page.goto('/log');
-  const form = page.locator('form.log__add-form');
-  await form.getByLabel('Date', { exact: true }).fill('2025-12-01');
+  const form = page.getByRole('form', { name: 'New fill-up' });
+  await form.getByLabel('Date').fill('2025-12-01');
   await form.getByLabel('Distance (km)').fill('612.5');
   await form.getByLabel('Liters').fill('41.2');
-  await form.getByLabel('Price per Liter').fill('7.05');
-  await form.getByLabel('Notes').fill('e2e fill-up');
-  await form.getByRole('button', { name: 'Add Entry' }).click();
+  await form.getByLabel('Price per liter (₪)').fill('7.05');
+  await form.getByLabel('Notes (optional)').fill('e2e fill-up');
+  await form.getByRole('button', { name: 'Add fill-up' }).click();
+  await expect(page.getByRole('status')).toContainText('Fill-up added: 14.9 km/L');
 
   const row = page.getByRole('row', { name: /e2e fill-up/ });
-  await expect(row).toContainText('01/12/2025');
-  await expect(row).toContainText('612.5');
+  await expect(row).toContainText('1 Dec 2025');
+  await expect(row).toContainText('612.5 km');
+  // The form is empty again, dated today, for the next fill-up
+  await expect(form.getByLabel('Distance (km)')).toHaveValue('');
 
-  await row.getByRole('button', { name: 'Edit' }).click();
-  const editing = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Save' }) });
-  await editing.getByLabel('Notes').fill('e2e fill-up, edited');
-  await editing.getByRole('button', { name: 'Save' }).click();
+  // Edit in a dialog
+  await row.getByRole('button', { name: 'Edit fill-up of 1 Dec 2025' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit fill-up of 1 Dec 2025' });
+  await expect(dialog.getByLabel('Distance (km)')).toHaveValue('612.5');
+  await dialog.getByLabel('Notes (optional)').fill('e2e fill-up, edited');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
   const edited = page.getByRole('row', { name: /e2e fill-up, edited/ });
   await expect(edited).toBeVisible();
 
-  await edited.getByRole('button', { name: 'Delete' }).click();
+  // Delete at once, without a question; Undo brings it back
+  await edited.getByRole('button', { name: 'Delete fill-up of 1 Dec 2025' }).click();
   await expect(page.getByRole('row', { name: /e2e fill-up/ })).toHaveCount(0);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('status')).toContainText('Fill-up of 1 Dec 2025 restored');
+  const restored = page.getByRole('row', { name: /e2e fill-up, edited/ });
+  await expect(restored).toContainText('612.5 km');
+
+  await restored.getByRole('button', { name: 'Delete fill-up of 1 Dec 2025' }).click();
+  await expect(page.getByRole('row', { name: /e2e fill-up/ })).toHaveCount(0);
+});
+
+test('Log: efficiency better than the average is marked, in words too', async ({ page }) => {
+  await page.goto('/log');
+  await page.getByLabel('Sort by').selectOption({ label: 'Best efficiency' });
+  const best = page.locator('tbody tr').first().locator('.log__tag');
+  await expect(best).toHaveClass(/log__tag--good/);
+  await expect(best).toContainText('better than your average');
+
+  await page.getByLabel('Sort by').selectOption({ label: 'Lowest efficiency' });
+  await expect(page.locator('tbody tr').first().locator('.log__tag')).not.toHaveClass(/good/);
+});
+
+test('Log on a phone: cards instead of the table, and the form opens in a dialog', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/log');
+  await expect(page.locator('table')).toBeHidden();
+  await expect(page.locator('.log__card')).toHaveCount(10);
+  const cardWidth = (await page.locator('.log__card').first().boundingBox())!.width;
+  expect(cardWidth).toBeLessThan(390); // nothing wider than the screen
+
+  await page.getByRole('button', { name: 'Add fill-up' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New fill-up' });
+  await expect(dialog.getByLabel('Date')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
 });
 
 test('Regression: Statistics shows its report when opened directly and after a refresh', async ({

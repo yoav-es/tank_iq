@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) and the layout with a phone menu (B1, version 2.4.0).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) and the Log page (B2, version 2.5.0).
 
 ---
 
@@ -177,8 +177,21 @@ All of it is CSS transitions and keyframes plus one `requestAnimationFrame` coun
 
   On a phone the top bar holds the logo, the theme button and Sign out, and the version and Privacy link sit at the end of each page. The sign-in page has its own theme button and the Privacy link, which used to be in the footer. A signed-in user who opens the privacy notice now keeps the menu.
 - **Dashboard:** a greeting, the average efficiency on a deep-teal tile with a small trend line, three stat tiles (number large, label small), the efficiency chart with your average as a dashed line, and the three latest fill-ups.
-- **Log:** the new fill-up form in one card with a large Add fill-up button; a table with numbers aligned right, efficiency as a tag (teal when better than your average) and quiet Edit and Delete icons. On a phone, cards instead of the table.
-- **Deleting:** no confirmation box for a single fill-up; it is deleted at once with an **Undo** message. Red and a confirmation stay for what cannot be undone (deleting all entries or the account).
+- **Log (done, 2.5.0):** the new fill-up form in one card with a large Add fill-up button; a table with numbers aligned right, efficiency as a tag (teal when better than your average) and quiet Edit and Delete icons. On a phone, cards instead of the table.
+
+  ![The Log on a laptop: the New fill-up card, then search, sort and the table with efficiency tags and pencil and bin icons](images/design/b2-laptop.png)
+
+  ![The Log on a phone: Add fill-up button and one card per fill-up](images/design/b2-phone.png)
+
+  Decisions made while building it:
+  - **Editing happens in a dialog**, not in the table row. The same dialog works on a phone, where a row has no room for five fields, and on a phone it also holds the new fill-up form, so the list comes right after one large button.
+  - **The form starts empty and dated today**, instead of showing "0" in every field: a fill-up is usually logged at the pump, on the day.
+  - **The efficiency tag says it in words too:** screen readers hear "16.7 km/L, better than your average", so colour is not the only signal.
+  - **Sorting is one list of useful orders** (newest, oldest, best or lowest efficiency, highest cost, longest distance) instead of a field and a direction.
+  - Import and Export moved to the page header; the CSV format is explained under the list.
+- **Deleting (done, 2.5.0):** no confirmation box for a single fill-up; it is deleted at once with an **Undo** message, which stays 8 seconds. Undo adds the fill-up back. Red and a confirmation stay for what cannot be undone (deleting all entries or the account).
+
+  ![After a delete: a message at the top right with Undo](images/design/b2-undo.png)
 - **Statistics, Account, Login and Privacy** follow the same system.
 
 ---
@@ -206,6 +219,7 @@ Each step is its own version with screenshots before and after.
 | A4 | Type, number formatting, an icon set instead of emoji | 2.3.0, done |
 | A5 | Accessibility check in CI | 2.3.1, done |
 | B1 | Layout: sidebar, phone menu at the bottom, theme button, wheel background; footer removed | 2.4.0, done |
-| B2–B5 | Pages: Log, Dashboard, Statistics, Account, Login and Privacy | one version each |
+| B2 | Log: form card, table with tags and icon buttons, cards on a phone, edit dialog, delete with Undo | 2.5.0, done |
+| B3–B5 | Pages: Dashboard, Statistics, Account, Login and Privacy | one version each |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.

@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.5.0] - 2026-12-07
+
+### Added
+- Delete with Undo: a fill-up is deleted at once, and the message "Fill-up of 14 Nov 2025 deleted" offers Undo for 8 seconds, which adds it back.
+- On a phone, one card per fill-up (day and month, distance, total, liters, efficiency) instead of a table wider than the screen, and a large Add fill-up button that opens the form in a dialog.
+- Efficiency tags: teal when a fill-up did better than your average, with the words "better than your average" for screen readers.
+- Browser tests: add, edit in the dialog, delete and Undo; the efficiency tags; the phone cards and dialog; an accessibility scan of the dialog and of the Undo message in both themes.
+
+### Changed
+- The Log page, design step B2: the new fill-up form in a card, dated today with empty fields instead of zeros, labels "Price per liter (₪)" and "Notes (optional)", button "Add fill-up"; the list in a card with a search box and one Sort by list; numbers aligned right; dates as "14 Nov 2025"; pencil and bin icon buttons named "Edit fill-up of …" and "Delete fill-up of …".
+- Editing opens a dialog with the same fields, instead of turning the row into inputs; Cancel or Esc leaves it unchanged.
+- Messages after adding, saving, deleting, importing and exporting slide in at the top right (at the top on a phone) instead of above the form.
+- Import CSV and Export CSV are buttons in the page header; the expected CSV columns are explained under the list. Export is disabled when there is nothing to export.
+- Sorting offers newest or oldest first, best or lowest efficiency, highest cost and longest distance. Sorting by liters or by price per liter is no longer offered.
+
+### Fixed
+- After a CSV file with the wrong header was rejected, the same file (once corrected) could not be chosen again.
+
 ## [2.4.1] - 2026-12-07
 
 ### Fixed

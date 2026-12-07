@@ -57,3 +57,30 @@ for (const theme of THEMES) {
     });
   }
 }
+
+test('the Log dialog and the Undo message are accessible', async ({ page }) => {
+  await signInByApi(page.request, user);
+  await page.goto('/log');
+  await page.waitForLoadState('networkidle');
+  await page
+    .getByRole('button', { name: /^Edit fill-up of/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expectNoViolations(page);
+
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  for (const theme of THEMES) {
+    await useTheme(page, theme);
+    await page
+      .getByRole('button', { name: /^Delete fill-up of/ })
+      .first()
+      .click();
+    const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+    await expect(undo).toBeVisible();
+    await page.waitForTimeout(300); // the message slides in
+    await expectNoViolations(page);
+    await undo.click();
+    await expect(page.getByRole('status')).toContainText('restored');
+  }
+});

@@ -14,7 +14,7 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 
 ## Features
 
-- **Log** – add, edit and delete fill-ups; search notes, sort by any column, page through results; bulk import and export as CSV.
+- **Log** – add, edit and delete fill-ups (with Undo); search notes, sort by date, efficiency, cost or distance, page through results; on a phone, one card per fill-up; bulk import and export as CSV.
 - **Dashboard** – average efficiency chart (monthly or yearly), with headline cards for current average, best period, total distance and total cost.
 - **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
 - **Dark mode**, persisted between visits.

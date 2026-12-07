@@ -43,7 +43,7 @@ test('after signing out, the Back button does not show the account again', async
   await signInByForm(page, user.username, user.password);
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/log');
-  await expect(page.getByRole('button', { name: 'Add Entry' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add fill-up' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
