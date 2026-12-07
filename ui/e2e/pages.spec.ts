@@ -99,22 +99,49 @@ test('Regression: Statistics shows its report when opened directly and after a r
   page,
 }) => {
   await page.goto('/stats');
-  await expect(page.getByRole('heading', { name: 'General Summary' })).toBeVisible();
-  await expect(page.locator('.report__block canvas').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2025 at a glance' })).toBeVisible();
+  await expect(page.locator('.stats__chart canvas').first()).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'General Summary' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2025 at a glance' })).toBeVisible();
 });
 
 test('Statistics summary is written for one driver, with full month names', async ({ page }) => {
   await page.goto('/stats');
-  const summary = page.locator('.report__block').first();
+  const summary = page.getByRole('region', { name: '2025 at a glance' });
   await expect(summary).toContainText('In 2025 you drove 15,347 km');
   await expect(summary).toContainText('than in an average year');
+  // Regression: the sentence and the insight below it agree ("slightly" = within 10%)
+  await expect(summary).toContainText('efficiency was slightly higher');
+  await expect(summary).toContainText('Fuel consumption was close to average.');
+  await expect(summary.getByRole('definition').first()).toHaveText('15,347 km');
 
   await page.getByRole('button', { name: 'Monthly' }).click();
-  await expect(summary).toContainText('In November 2025 you drove');
-  await expect(summary).not.toContainText('fleet');
+  const month = page.getByRole('region', { name: 'November 2025 at a glance' });
+  await expect(month).toContainText('In November 2025 you drove');
+  await expect(month).not.toContainText('fleet');
+});
+
+test('Statistics: periods are listed by name, and each chart is described in words', async ({
+  page,
+}) => {
+  await page.goto('/stats');
+  const year = page.getByLabel('Year');
+  await expect(year.locator('option:checked')).toHaveText('2025');
+  await year.selectOption('2024');
+  await expect(page.getByRole('heading', { name: '2024 at a glance' })).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /^Fuel efficiency by month, 2024\./ }),
+  ).toHaveAttribute('aria-label', /Highest .* km\/L \(\w{3}\), lowest .* Your average is/);
+
+  await page.getByRole('button', { name: 'Monthly' }).click();
+  await expect(page.getByLabel('Month').locator('option:checked')).toHaveText('November 2025');
+  await expect(
+    page.getByRole('img', { name: /^Spent on fuel by fill-up\. \d+ fill-ups/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /^How efficient your fill-ups were: most/ }),
+  ).toBeVisible();
 });
 
 test('Regression: every sidebar icon keeps its size next to its label', async ({ page }) => {

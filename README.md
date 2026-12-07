@@ -16,7 +16,7 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 
 - **Log** – add, edit and delete fill-ups (with Undo); search notes, sort by date, efficiency, cost or distance, page through results; on a phone, one card per fill-up; bulk import and export as CSV.
 - **Dashboard** – the latest month's (or year's) efficiency compared with your average, distance, spending and average price, a chart of the last 12 months (or every year) with your average as a dashed line, and the three latest fill-ups.
-- **Statistics** – yearly and monthly reports with efficiency, cost and distance charts, plain-language insights ("you drove a lot more than usual"), and an efficiency distribution histogram.
+- **Statistics** – a report for any year or month: distance, efficiency, spending and fill-ups, a summary in plain language with insights ("you drove a lot more than usual"), efficiency, cost and distance charts described in words for screen readers, and how efficient all your fill-ups were.
 - **Dark mode**, persisted between visits.
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
 - **Account page** – download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).

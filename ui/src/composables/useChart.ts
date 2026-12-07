@@ -33,15 +33,6 @@ export interface StatsDataSource {
 }
 
 /**
- * Check if stats exist for a given mode.
- */
-export function hasStats(ds: StatsDataSource | null, mode: Mode): boolean {
-  if (!ds) return false;
-  const list = mode === 'month' ? ds.monthly_stats : ds.yearly_stats;
-  return !!(list && list.length > 0);
-}
-
-/**
  * Extract statistics list from data source, sorted by period label.
  */
 export function getStats(ds: StatsDataSource | null, mode: Mode): Stat[] {
@@ -51,40 +42,6 @@ export function getStats(ds: StatsDataSource | null, mode: Mode): Stat[] {
   if (!list.length) return [];
   list.sort((a, b) => String(a.period_label).localeCompare(String(b.period_label)));
   return list;
-}
-
-/**
- * Build labels for chart based on mode.
- * - Month mode: "MM/YYYY"
- * - Year mode: "YYYY"
- */
-export function getLabels(mode: Mode, stats: Stat[]): string[] {
-  return stats.map((s) =>
-    mode === 'month'
-      ? `${String(s.period_label).split('-')[1]}/${String(s.period_label).split('-')[0]}`
-      : String(s.period_label),
-  );
-}
-
-/**
- * Extract numeric efficiency data from statistics (km/L).
- */
-export function getData(stats: Stat[]): number[] {
-  return stats.map((s) => Number(s.average_km_per_liter ?? 0));
-}
-
-/**
- * Extract numeric cost data from statistics.
- */
-export function getCostData(stats: Stat[]): number[] {
-  return stats.map((s) => Number(s.total_cost ?? 0));
-}
-
-/**
- * Extract numeric distance data from statistics.
- */
-export function getDistanceData(stats: Stat[]): number[] {
-  return stats.map((s) => Number(s.total_distance ?? 0));
 }
 
 /**
@@ -120,7 +77,7 @@ function colorDataset(dataset: ColoredDataset): void {
 export function buildDataset(type: 'bar' | 'line', data: number[], color: ChartColor): Dataset {
   const dataset: ColoredDataset =
     type === 'bar'
-      ? { data, colorToken: color }
+      ? { data, colorToken: color, maxBarThickness: 56 }
       : { data, colorToken: color, tension: 0.3, fill: true };
   colorDataset(dataset);
   return dataset;
@@ -141,17 +98,10 @@ export function buildReferenceLine(value: number, length: number, label: string)
     pointRadius: 0,
     pointHoverRadius: 0,
     fill: false,
+    order: -1, // drawn over bars, not hidden behind them
   };
   colorDataset(dataset);
   return dataset;
-}
-
-/**
- * Utility: compare two arrays for changes.
- */
-export function arraysChanged<T>(a: T[], b: T[]): boolean {
-  if (a.length !== b.length) return true;
-  return a.some((val, i) => val !== b[i]);
 }
 
 /**
@@ -209,34 +159,22 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * Build chart options with dynamic labels and title.
- * Unified styling for both Dashboard and Stats views, using the current theme colors.
+ * Chart options in the app's style, from the current theme: no title inside the chart
+ * (the card around it has a heading), no legend (the card shows one where needed),
+ * a labelled value axis, and a short draw-in animation.
  */
-export function buildOptions(mode: Mode | null, yLabel: string, title: string): ChartOptions {
+export function chartOptions(yLabel: string): ChartOptions {
   const { text, grid } = themeColors();
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 300 },
+    animation: { duration: 900, easing: 'easeOutCubic' },
     plugins: {
       legend: { display: false },
-      title: {
-        display: true,
-        text: title,
-        color: text,
-        font: { size: 16 },
-      },
+      title: { display: false, color: text },
     },
     scales: {
-      x: {
-        title: {
-          display: true,
-          text: mode === 'month' ? 'Month' : mode === 'year' ? 'Year' : 'Period',
-          color: text,
-        },
-        ticks: { color: text },
-        grid: { color: grid },
-      },
+      x: { ticks: { color: text }, grid: { color: grid } },
       y: {
         title: { display: true, text: yLabel, color: text },
         ticks: { color: text },
@@ -247,48 +185,20 @@ export function buildOptions(mode: Mode | null, yLabel: string, title: string): 
 }
 
 /**
- * Generic initializer/updater for charts.
- * Works for both DashboardView and StatsView.
- *
- * - Creates a new ChartJS instance if none exists.
- * - Updates labels/data/options if they changed.
- * - Safely re-binds to a different canvas if needed.
+ * Draw a chart on a canvas, replacing the one drawn there before (if any).
+ * Returns the new chart, or null when there is nothing to draw.
  */
-export function initOrUpdateChart(
-  chart: ChartJS | null,
+export function drawChart(
+  previous: ChartJS | null,
   canvas: HTMLCanvasElement | null,
   type: ChartType,
   labels: string[],
-  data: number[],
-  dataset: ChartData<'bar' | 'line'>['datasets'][0],
+  datasets: ChartData<'bar' | 'line'>['datasets'],
   options: ChartOptions,
 ): ChartJS | null {
-  if (!canvas) return chart;
-
-  // If chart exists but is bound to a different canvas, destroy before re-creating
-  if (chart && chart.canvas !== canvas) {
-    chart.destroy();
-    chart = null;
-  }
-
-  // Create chart if missing
-  if (!chart) {
-    return markRaw(new ChartJS(canvas, { type, data: { labels, datasets: [dataset] }, options }));
-  }
-
-  // Update chart if labels or data changed
-  const needUpdate =
-    arraysChanged(chart.data.labels as string[], labels) ||
-    arraysChanged(chart.data.datasets[0].data as number[], data);
-
-  if (needUpdate) {
-    chart.data.labels = labels;
-    chart.data.datasets[0].data = data;
-    chart.options = options;
-    chart.update();
-  }
-
-  return chart;
+  previous?.destroy();
+  if (!canvas || !labels.length) return null;
+  return markRaw(new ChartJS(canvas, { type, data: { labels, datasets }, options }));
 }
 
 /**
@@ -329,52 +239,4 @@ export function computeEfficiencyHistogramBins(entries: { distance?: number; lit
   }
 
   return { labels, counts };
-}
-
-/**
- * Build or update global efficiency histogram chart.
- * - Destroys chart if no data is available.
- * - Uses unified styling via buildOptions.
- */
-export function buildGlobalEfficiencyHistogram(
-  chart: ChartJS | null,
-  canvas: HTMLCanvasElement | null,
-  entries: { distance?: number; liters?: number }[],
-): ChartJS | null {
-  if (!canvas) return chart;
-
-  const { labels, counts } = computeEfficiencyHistogramBins(entries);
-
-  if (!labels.length || !counts.length) {
-    if (chart) chart.destroy();
-    return null;
-  }
-
-  if (!chart) {
-    return new ChartJS(canvas, {
-      type: 'bar',
-      data: { labels, datasets: [buildDataset('bar', counts, 'neutral')] },
-      options: buildOptions(null, 'Count', 'Fuel Efficiency Distribution'),
-    });
-  } else {
-    const needUpdate =
-      arraysChanged(chart.data.labels as string[], labels) ||
-      arraysChanged(chart.data.datasets[0].data as number[], counts);
-    if (needUpdate) {
-      chart.data.labels = labels;
-      chart.data.datasets[0].data = counts;
-      chart.update();
-    }
-    return chart;
-  }
-}
-
-/**
- * Reset multiple charts safely.
- * - Destroys chart instances without throwing if null.
- */
-export function resetCharts(charts: (ChartJS | null)[]) {
-  charts.forEach((c) => {
-    if (c) c.destroy();
-  });
 }

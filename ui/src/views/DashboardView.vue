@@ -138,9 +138,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
-import { Chart as ChartJS } from 'chart.js/auto';
-import type { ChartData } from 'chart.js';
-import { markRaw } from 'vue';
+import type { Chart as ChartJS, ChartData } from 'chart.js';
 import { ArrowDown, ArrowRight, ArrowUp, Minus, Plus } from 'lucide-vue-next';
 import { useFuelStore } from '../stores/fuelStore';
 import { useCountUp } from '../composables/useCountUp';
@@ -148,8 +146,9 @@ import {
   type Mode,
   type Stat,
   buildDataset,
-  buildOptions,
   buildReferenceLine,
+  chartOptions,
+  drawChart,
   getStats,
 } from '../composables/useChart';
 import {
@@ -333,39 +332,34 @@ const chartSummary = computed(() => {
   );
 });
 
-function drawChart(): void {
-  const canvas = chartRef.value;
+function draw(): void {
   const list = chartPeriods.value;
-  if (!canvas || !list.length) return;
-  const labels = list.map((p) => shortPeriodName(p.period_label));
   const data = list.map((p) => Number(p.average_km_per_liter ?? 0));
-
-  const efficiency = { ...buildDataset('line', data, 'efficiency'), label: 'km/L' };
-  const datasets: ChartData<'line' | 'bar'>['datasets'] = [efficiency];
+  const datasets: ChartData<'line' | 'bar'>['datasets'] = [
+    { ...buildDataset('line', data, 'efficiency'), label: 'km/L' },
+  ];
   if (average.value !== null) {
     datasets.push(buildReferenceLine(average.value, data.length, 'Your average'));
   }
-
-  const options = buildOptions(viewMode.value, 'km/L', '');
-  const plugins = options.plugins as { title?: { display?: boolean } };
-  if (plugins.title) plugins.title.display = false;
-  const scales = options.scales as Record<string, { title?: { display?: boolean } }>;
-  if (scales.x.title) scales.x.title.display = false;
-  options.animation = { duration: 900, easing: 'easeOutCubic' };
-
-  chart.value?.destroy();
-  chart.value = markRaw(new ChartJS(canvas, { type: 'line', data: { labels, datasets }, options }));
+  chart.value = drawChart(
+    chart.value,
+    chartRef.value,
+    'line',
+    list.map((p) => shortPeriodName(p.period_label)),
+    datasets,
+    chartOptions('km/L'),
+  );
 }
 
 onMounted(async () => {
   await Promise.all([fuelStore.fetchEntriesAndStats(), fuelStore.fetchDetailedStats()]);
   await nextTick();
-  drawChart();
+  draw();
 });
 
 watch(viewMode, async () => {
   await nextTick();
-  drawChart();
+  draw();
 });
 
 onUnmounted(() => {

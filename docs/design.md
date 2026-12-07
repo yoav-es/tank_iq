@@ -3,7 +3,7 @@
 This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3. The changes are built into the app step by step, and screenshots of each page will be added here as it is done.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) the Log page (B2, version 2.5.0) and the Dashboard (B3, version 2.6.0).
+- **Status:** the design is decided and mocked up. Done so far: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) the Log page (B2, version 2.5.0) the Dashboard (B3, version 2.6.0) and Statistics (B4, version 2.7.0).
 
 ---
 
@@ -205,7 +205,21 @@ All of it is CSS transitions and keyframes plus one `requestAnimationFrame` coun
 - **Deleting (done, 2.5.0):** no confirmation box for a single fill-up; it is deleted at once with an **Undo** message, which stays 8 seconds. Undo adds the fill-up back. Red and a confirmation stay for what cannot be undone (deleting all entries or the account).
 
   ![After a delete: a message at the top right with Undo](images/design/b2-undo.png)
-- **Statistics, Account, Login and Privacy** follow the same system.
+- **Statistics (done, 2.7.0):** a report for one year or one month. The view and the period are in the page header; the period's figures, the summary sentence and the insights are in one card; then the charts.
+
+  ![Statistics on a laptop: "2025 at a glance" with four figures, the summary and insights, then the efficiency chart with the average line](images/design/b4-laptop.png)
+
+  ![A monthly report in dark mode: one bar per fill-up](images/design/b4-laptop-dark-monthly.png)
+
+  ![Statistics on a phone](images/design/b4-phone.png)
+
+  Decisions made while building it:
+  - **Periods by name:** "November 2025" in the list instead of "2025-11", and chart labels "Jan" or "5 Nov".
+  - **One card per question,** with the heading on the card instead of a second title inside the chart. Cost and distance sit side by side on a laptop.
+  - **A year is a line, a month is bars:** a year's months form a trend; a month's few fill-ups are separate events.
+  - **The sentence and the insights agree.** Before, the sentence said "efficiency was higher than in an average year" while the insight below said "close to average": the sentence counted any difference, the insight allowed 10%. Within 10% the sentence now says "slightly higher".
+  - **Every chart is described in words** for screen readers (highest and lowest point, and for efficiency your average).
+- **Account, Login and Privacy** follow the same system.
 
 ---
 
@@ -234,6 +248,7 @@ Each step is its own version with screenshots before and after.
 | B1 | Layout: sidebar, phone menu at the bottom, theme button, wheel background; footer removed | 2.4.0, done |
 | B2 | Log: form card, table with tags and icon buttons, cards on a phone, edit dialog, delete with Undo | 2.5.0, done |
 | B3 | Dashboard: key number tile with trend line, stat tiles, 12-month chart with average line, recent fill-ups, motion | 2.6.0, done |
-| B4–B5 | Pages: Statistics, Account, Login and Privacy | one version each |
+| B4 | Statistics: period in the header, summary card with figures and insights, chart cards with descriptions | 2.7.0, done |
+| B5 | Pages: Account, Login and Privacy | minor |
 
 The rest of phase 3 (installable app, odometer entry, units and currency) builds on this design.

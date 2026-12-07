@@ -1,24 +1,13 @@
-<!-- ui/src/views/stats-view.vue -->
+<!-- ui/src/views/StatsView.vue -->
 <template>
   <section class="stats">
-    <h1 class="headline">
-      <ChartColumn class="headline__icon" :size="26" aria-hidden="true" />Statistics
-    </h1>
-  </section>
-
-  <div class="report-container">
-    <!-- Summary (renamed, controls moved here) -->
-    <section v-if="summaryBlock" class="panel report__block">
-      <h2 class="report__heading">General Summary</h2>
-      <p>
-        In {{ summaryBlock.period }} you drove {{ summaryBlock.totalDistance }} km at an average of
-        {{ summaryBlock.averageEfficiency }} km/L, and spent {{ summaryBlock.totalCost }} on fuel.
-        {{ summaryBlock.comparison }}
-      </p>
-
-      <!-- Controls moved under summary -->
-      <div class="btn-group u-flex u-gap-md u-align-center">
-        <!-- Toggle buttons -->
+    <!-- Title, view and period -->
+    <header class="page-header rise">
+      <div class="page-header__title">
+        <h1 class="headline">Statistics</h1>
+        <p class="page-header__sub">A report for one year or one month</p>
+      </div>
+      <div v-if="periodLabels.length" class="page-header__actions">
         <div class="segmented" role="group" aria-label="Report period">
           <button
             type="button"
@@ -37,141 +26,174 @@
             Monthly
           </button>
         </div>
-
-        <!-- Period selector inline -->
-        <div class="period-control u-flex u-gap-sm u-align-center">
-          <label class="period-label" for="report-period">Period:</label>
-          <select id="report-period" v-model="selectedPeriod" class="select period-select">
-            <option
-              v-for="opt in viewMode === 'yearly' ? yearlyLabels : monthlyLabels"
-              :key="opt"
-              :value="opt"
-            >
-              {{ opt }}
+        <label class="stats__period" for="report-period">
+          {{ viewMode === 'yearly' ? 'Year' : 'Month' }}
+          <select id="report-period" v-model="selectedPeriod" class="select stats__select">
+            <option v-for="label in periodLabels" :key="label" :value="label">
+              {{ formatPeriod(label) }}
             </option>
           </select>
+        </label>
+      </div>
+    </header>
+
+    <div
+      v-if="!store.isLoadingEntries && !store.entries.length"
+      class="panel stats__card stats__empty rise"
+    >
+      <h2 class="stats__card-title">Nothing to report yet</h2>
+      <p>Log a few fill-ups, and a report for each year and month will appear here.</p>
+    </div>
+
+    <!-- The period at a glance -->
+    <section
+      v-if="summaryBlock && selectedRow"
+      class="panel stats__card stats__summary rise"
+      style="--i: 1"
+      aria-labelledby="summary-title"
+    >
+      <h2 id="summary-title" class="stats__card-title">{{ summaryBlock.period }} at a glance</h2>
+      <dl class="stats__figures">
+        <div class="stats__figure">
+          <dt>Distance</dt>
+          <dd class="num">{{ formatDistance(selectedRow.total_distance) }}</dd>
         </div>
-      </div>
-    </section>
-
-    <hr v-if="summaryBlock" class="field__separator" />
-
-    <!-- Yearly charts -->
-    <section v-if="viewMode === 'yearly' && detailedStats" class="panel report__block">
-      <h2 class="report__heading">Yearly Fuel Efficiency Trends</h2>
-      <div class="report__chart">
-        <canvas ref="yearlyEfficiencyCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-    <section v-if="viewMode === 'yearly' && detailedStats" class="panel report__block">
-      <h2 class="report__heading">Yearly Fuel Cost Trends</h2>
-      <div class="report__chart">
-        <canvas ref="yearlyCostCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-    <section v-if="viewMode === 'yearly' && detailedStats" class="panel report__block">
-      <h2 class="report__heading">Yearly Distance Trends</h2>
-      <div class="report__chart">
-        <canvas ref="yearlyDistanceCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-
-    <!-- Expanded Yearly Insights -->
-    <section v-if="viewMode === 'yearly' && insightsYearlySelected" class="panel report__block">
-      <h2 class="report__heading">Insights</h2>
-      <p class="report__insight">
-        In {{ periodName }}, {{ insightsYearlySelected.efficiency }}. Your driving habits, the
-        routes you drive and the car's condition all affect it.
+        <div class="stats__figure">
+          <dt>Efficiency</dt>
+          <dd class="num">{{ formatEfficiency(selectedRow.average_km_per_liter) }}</dd>
+        </div>
+        <div class="stats__figure">
+          <dt>Spent on fuel</dt>
+          <dd class="num">{{ formatCurrency(selectedRow.total_cost, 'ILS', undefined, 0) }}</dd>
+        </div>
+        <div class="stats__figure">
+          <dt>Fill-ups</dt>
+          <dd class="num">{{ formatNumber(selectedRow.count, 0) }}</dd>
+        </div>
+      </dl>
+      <p class="stats__sentence">
+        In {{ summaryBlock.period }} you drove {{ summaryBlock.totalDistance }} km at an average of
+        {{ summaryBlock.averageEfficiency }} km/L, and spent {{ summaryBlock.totalCost }} on fuel.
+        {{ summaryBlock.comparison }}
       </p>
-      <p class="report__insight">In {{ periodName }}, {{ insightsYearlySelected.distance }}.</p>
-    </section>
-
-    <!-- Monthly charts -->
-    <section v-if="viewMode === 'monthly' && detailedStats" class="panel report__block">
-      <h2 class="report__heading">Monthly Fuel Efficiency Trends</h2>
-      <div class="report__chart">
-        <canvas ref="monthlyEfficiencyCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-    <section v-if="viewMode === 'monthly' && detailedStats" class="panel report__block">
-      <h2 class="report__heading">Monthly Fuel Cost Trends</h2>
-      <div class="report__chart">
-        <canvas ref="monthlyCostCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-    <section v-if="viewMode === 'monthly' && detailedStats" class="panel report__block">
-      <h2 class="report__heading">Monthly Distance Trends</h2>
-      <div class="report__chart">
-        <canvas ref="monthlyDistanceCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-
-    <!-- Expanded Monthly Insights -->
-    <section v-if="viewMode === 'monthly' && insightsMonthlySelected" class="panel report__block">
-      <h2 class="report__heading">Insights</h2>
-      <p class="report__insight">
-        In {{ periodName }}, {{ insightsMonthlySelected.efficiency }}. The season (air conditioning,
-        winter) and car maintenance affect it from month to month.
+      <ul v-if="insights" class="stats__insights">
+        <li>{{ capitalize(insights.efficiency) }}.</li>
+        <li>{{ capitalize(insights.distance) }}.</li>
+      </ul>
+      <p class="stats__note">
+        Compared with
+        {{
+          viewMode === 'yearly'
+            ? 'your average year'
+            : `the average month of ${selectedPeriod?.slice(0, 4)}`
+        }}. Driving habits, routes, the season and the car's condition all affect efficiency.
       </p>
-      <p class="report__insight">In {{ periodName }}, {{ insightsMonthlySelected.distance }}.</p>
     </section>
 
-    <!-- Histogram -->
-    <section v-if="detailedStats" class="panel report__block">
-      <h2 class="report__heading">Fuel Efficiency Distribution</h2>
-      <div class="report__chart">
-        <canvas ref="efficiencyHistogramCanvas" class="report__chart-canvas"></canvas>
-      </div>
-    </section>
-  </div>
+    <!-- Charts for the period -->
+    <div v-if="selectedRow" class="stats__charts">
+      <section
+        class="panel stats__card stats__chart-card stats__chart-card--wide rise"
+        style="--i: 2"
+        aria-labelledby="efficiency-title"
+      >
+        <div class="stats__chart-head">
+          <h2 id="efficiency-title" class="stats__card-title">{{ titles.efficiency }}</h2>
+          <span class="stats__legend" aria-hidden="true">
+            <span class="stats__legend-item"> <span class="stats__legend-line"></span>km/L </span>
+            <span class="stats__legend-item">
+              <span class="stats__legend-line stats__legend-line--dashed"></span>Your average
+            </span>
+          </span>
+        </div>
+        <div class="stats__chart">
+          <canvas ref="efficiencyCanvas" role="img" :aria-label="descriptions.efficiency"></canvas>
+        </div>
+      </section>
+
+      <section
+        class="panel stats__card stats__chart-card rise"
+        style="--i: 3"
+        aria-labelledby="cost-title"
+      >
+        <h2 id="cost-title" class="stats__card-title">{{ titles.cost }}</h2>
+        <div class="stats__chart">
+          <canvas ref="costCanvas" role="img" :aria-label="descriptions.cost"></canvas>
+        </div>
+      </section>
+
+      <section
+        class="panel stats__card stats__chart-card rise"
+        style="--i: 4"
+        aria-labelledby="distance-title"
+      >
+        <h2 id="distance-title" class="stats__card-title">{{ titles.distance }}</h2>
+        <div class="stats__chart">
+          <canvas ref="distanceCanvas" role="img" :aria-label="descriptions.distance"></canvas>
+        </div>
+      </section>
+
+      <section
+        class="panel stats__card stats__chart-card stats__chart-card--wide rise"
+        style="--i: 5"
+        aria-labelledby="spread-title"
+      >
+        <h2 id="spread-title" class="stats__card-title">How efficient your fill-ups were</h2>
+        <p class="stats__note">Every fill-up since you started, grouped by km/L.</p>
+        <div class="stats__chart">
+          <canvas ref="spreadCanvas" role="img" :aria-label="descriptions.spread"></canvas>
+        </div>
+      </section>
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import type { Chart as ChartJS, ChartData } from 'chart.js';
 import { useFuelStore } from '../stores/fuelStore';
-import { ChartColumn } from 'lucide-vue-next';
-import type { DetailedStats } from '../types/FuelEntry';
-import type { Chart } from 'chart.js';
-
+import type { DetailedStats, FuelEntryDB } from '../types/FuelEntry';
 import {
-  getLabels,
-  getData,
-  getCostData,
-  getDistanceData,
   buildDataset,
-  initOrUpdateChart,
-  resetCharts,
-  buildGlobalEfficiencyHistogram,
-  buildOptions,
+  buildReferenceLine,
+  chartOptions,
+  computeEfficiencyHistogramBins,
+  drawChart,
 } from '../composables/useChart';
-
 import {
-  useSummaryBlock,
-  efficiencyInsight,
   distanceInsight,
-  usePeriodLabels,
+  efficiencyInsight,
   formatPeriod,
+  usePeriodLabels,
+  useSummaryBlock,
 } from '../composables/useStats';
+import {
+  dateParts,
+  formatCurrency,
+  formatDistance,
+  formatEfficiency,
+  formatNumber,
+} from '../utils/format';
 
-/**
- * Store and reactive state
- */
 const store = useFuelStore();
 const detailedStats = computed<DetailedStats | null>(() => store.detailedStats ?? null);
 
-const viewMode = ref<'yearly' | 'monthly'>('yearly'); // matches useChart.ts
+const viewMode = ref<'yearly' | 'monthly'>('yearly');
 const selectedPeriod = ref<string | null>(null);
-const periodName = computed(() => formatPeriod(selectedPeriod.value ?? ''));
 const currencyCode = ref('ILS');
 
-/**
- * Labels + header
- */
+// -------------------- Periods --------------------
 const { yearlyLabels, monthlyLabels } = usePeriodLabels(detailedStats);
+const periodLabels = computed(() =>
+  viewMode.value === 'yearly' ? yearlyLabels.value : monthlyLabels.value,
+);
 
-/**
- * Selected rows
- */
+/** The newest period of the chosen view */
+function selectLatestPeriod(): void {
+  const labels = [...periodLabels.value].sort();
+  selectedPeriod.value = labels.at(-1) ?? null;
+}
+
 const selectedYearRow = computed(
   () =>
     detailedStats.value?.yearly_stats.find((y) => y.period_label === selectedPeriod.value) ?? null,
@@ -180,452 +202,413 @@ const selectedMonthRow = computed(
   () =>
     detailedStats.value?.monthly_stats.find((m) => m.period_label === selectedPeriod.value) ?? null,
 );
+const selectedRow = computed(() =>
+  viewMode.value === 'yearly' ? selectedYearRow.value : selectedMonthRow.value,
+);
 
-/**
- * Summary block
- */
+// -------------------- Summary and insights --------------------
 const { summaryBlock } = useSummaryBlock(viewMode, selectedYearRow, selectedMonthRow, currencyCode);
 
-/**
- * Insights
- */
-const insightsYearlySelected = computed(() => {
-  const row = selectedYearRow.value;
+/** Rows the selected period is compared with: every year, or the months of its year */
+const comparisonRows = computed(() => {
   const ds = detailedStats.value;
-  if (!row || !ds?.yearly_stats?.length) return null;
+  const row = selectedRow.value;
+  if (!ds || !row) return [];
+  if (viewMode.value === 'yearly') return ds.yearly_stats;
+  return ds.monthly_stats.filter((m) => m.period_label.startsWith(row.period_label.slice(0, 4)));
+});
 
-  const avgEff =
-    ds.yearly_stats.reduce((s, y) => s + (y.average_km_per_liter ?? 0), 0) / ds.yearly_stats.length;
-  const avgDist =
-    ds.yearly_stats.reduce((s, y) => s + (y.total_distance ?? 0), 0) / ds.yearly_stats.length;
-
+const insights = computed(() => {
+  const row = selectedRow.value;
+  const rows = comparisonRows.value;
+  if (!row || !rows.length) return null;
+  const mean = (pick: (r: (typeof rows)[number]) => number) =>
+    rows.reduce((sum, r) => sum + pick(r), 0) / rows.length;
   return {
-    efficiency: efficiencyInsight(row.average_km_per_liter ?? 0, avgEff),
-    distance: distanceInsight(row.total_distance ?? 0, avgDist),
+    efficiency: efficiencyInsight(
+      row.average_km_per_liter,
+      mean((r) => r.average_km_per_liter),
+    ),
+    distance: distanceInsight(
+      row.total_distance,
+      mean((r) => r.total_distance),
+    ),
   };
 });
 
-const insightsMonthlySelected = computed(() => {
-  const row = selectedMonthRow.value;
-  const ds = detailedStats.value;
-  if (!row || !ds?.monthly_stats?.length) return null;
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
-  const yearKey = row.period_label?.slice(0, 4);
-  if (!yearKey) return null;
-
-  const monthsSameYear = ds.monthly_stats.filter((m) => m.period_label?.startsWith(yearKey));
-  if (!monthsSameYear.length) return null;
-
-  const avgEff =
-    monthsSameYear.reduce((s, m) => s + (m.average_km_per_liter ?? 0), 0) / monthsSameYear.length;
-  const avgDist =
-    monthsSameYear.reduce((s, m) => s + (m.total_distance ?? 0), 0) / monthsSameYear.length;
-
-  return {
-    efficiency: efficiencyInsight(row.average_km_per_liter ?? 0, avgEff),
-    distance: distanceInsight(row.total_distance ?? 0, avgDist),
-  };
-});
-
-/**
- * Chart canvas refs
- */
-const yearlyEfficiencyCanvas = ref<HTMLCanvasElement | null>(null);
-const yearlyCostCanvas = ref<HTMLCanvasElement | null>(null);
-const yearlyDistanceCanvas = ref<HTMLCanvasElement | null>(null);
-const monthlyEfficiencyCanvas = ref<HTMLCanvasElement | null>(null);
-const monthlyCostCanvas = ref<HTMLCanvasElement | null>(null);
-const monthlyDistanceCanvas = ref<HTMLCanvasElement | null>(null);
-const efficiencyHistogramCanvas = ref<HTMLCanvasElement | null>(null);
-
-/**
- * Chart instances
- */
-let yearlyEfficiencyChart: Chart | null = null;
-let yearlyCostChart: Chart | null = null;
-let yearlyDistanceChart: Chart | null = null;
-let monthlyEfficiencyChart: Chart | null = null;
-let monthlyCostChart: Chart | null = null;
-let monthlyDistanceChart: Chart | null = null;
-let histogramChart: Chart | null = null;
-
-/**
- * Ensure latest period is selected
- */
-const selectLatestPeriod = () => {
-  if (viewMode.value === 'yearly' && yearlyLabels.value.length > 0) {
-    selectedPeriod.value = yearlyLabels.value.at(-1) ?? null;
-  } else if (viewMode.value === 'monthly' && monthlyLabels.value.length > 0) {
-    selectedPeriod.value = monthlyLabels.value.at(-1) ?? null;
+// -------------------- Chart data --------------------
+/** A yearly report shows each month of the year; a monthly one each fill-up of the month */
+const points = computed(() => {
+  const period = selectedPeriod.value;
+  if (!period) return [];
+  if (viewMode.value === 'yearly') {
+    return (detailedStats.value?.monthly_stats ?? [])
+      .filter((m) => m.period_label.startsWith(period))
+      .sort((a, b) => a.period_label.localeCompare(b.period_label))
+      .map((m) => ({
+        label: dateParts(`${m.period_label}-01`)?.month ?? m.period_label,
+        efficiency: m.average_km_per_liter,
+        cost: m.total_cost,
+        distance: m.total_distance,
+      }));
   }
+  return store.entries
+    .filter((e: FuelEntryDB) => e.date?.startsWith(period))
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+    .map((e) => {
+      const parts = dateParts(e.date);
+      return {
+        label: parts ? `${parts.day} ${parts.month}` : (e.date ?? ''),
+        efficiency: e.km_per_liter,
+        cost: e.total_cost,
+        distance: e.distance,
+      };
+    });
+});
+
+const titles = computed(() => {
+  const name = formatPeriod(selectedPeriod.value ?? '');
+  const each = viewMode.value === 'yearly' ? 'by month' : 'by fill-up';
+  return {
+    efficiency: `Fuel efficiency ${each}, ${name}`,
+    cost: `Spent on fuel ${each}`,
+    distance: `Distance ${each}`,
+  };
+});
+
+const average = computed(() => store.overallStats?.average_km_per_liter ?? null);
+const spread = computed(() => computeEfficiencyHistogramBins(store.entries));
+
+/** A chart's highest and lowest point, in words, for screen readers */
+function describe(title: string, values: number[], show: (value: number) => string): string {
+  const list = points.value;
+  if (!list.length) return `${title}: no data`;
+  const high = values.indexOf(Math.max(...values));
+  const low = values.indexOf(Math.min(...values));
+  return (
+    `${title}. ${list.length} ${viewMode.value === 'yearly' ? 'months' : 'fill-ups'}. ` +
+    `Highest ${show(values[high])} (${list[high].label}), lowest ${show(values[low])} (${list[low].label}).`
+  );
+}
+
+const descriptions = computed(() => {
+  const list = points.value;
+  const bins = spread.value;
+  const most = bins.counts.indexOf(Math.max(...bins.counts));
+  return {
+    efficiency:
+      describe(
+        titles.value.efficiency,
+        list.map((p) => p.efficiency),
+        (v) => formatEfficiency(v, 1),
+      ) + ` Your average is ${formatEfficiency(average.value, 1)}.`,
+    cost: describe(
+      titles.value.cost,
+      list.map((p) => p.cost),
+      (v) => formatCurrency(v, 'ILS', undefined, 0),
+    ),
+    distance: describe(
+      titles.value.distance,
+      list.map((p) => p.distance),
+      (v) => formatDistance(v),
+    ),
+    spread: bins.labels.length
+      ? `How efficient your fill-ups were: most fill-ups (${bins.counts[most]}) were ${bins.labels[most]}.`
+      : 'How efficient your fill-ups were: no data',
+  };
+});
+
+// -------------------- Charts --------------------
+const efficiencyCanvas = ref<HTMLCanvasElement | null>(null);
+const costCanvas = ref<HTMLCanvasElement | null>(null);
+const distanceCanvas = ref<HTMLCanvasElement | null>(null);
+const spreadCanvas = ref<HTMLCanvasElement | null>(null);
+const charts: Record<'efficiency' | 'cost' | 'distance' | 'spread', ChartJS | null> = {
+  efficiency: null,
+  cost: null,
+  distance: null,
+  spread: null,
 };
 
-/**
- * Draw functions
- */
-function drawYearly(ds: DetailedStats) {
-  if (!selectedPeriod.value) return;
-
-  // Filter monthly aggregates for the selected year
-  const monthsOfYear = (ds.monthly_stats ?? []).filter((m) =>
-    m.period_label?.startsWith(selectedPeriod.value!),
-  );
-
-  // Chronological order (Jan → Dec)
-  monthsOfYear.sort((a, b) => String(a.period_label).localeCompare(String(b.period_label)));
-
-  const labels = getLabels('month', monthsOfYear);
-  const effData = getData(monthsOfYear);
-  yearlyEfficiencyChart = initOrUpdateChart(
-    yearlyEfficiencyChart,
-    yearlyEfficiencyCanvas.value,
-    'line',
+function drawPeriodCharts(): void {
+  const list = points.value;
+  const labels = list.map((p) => p.label);
+  const efficiency = list.map((p) => p.efficiency);
+  // A month's fill-ups are separate points: bars; a year's months form a trend: a line
+  const trend = viewMode.value === 'yearly';
+  const efficiencySets: ChartData<'line' | 'bar'>['datasets'] = [
+    { ...buildDataset(trend ? 'line' : 'bar', efficiency, 'efficiency'), label: 'km/L' },
+  ];
+  if (average.value !== null) {
+    efficiencySets.push(buildReferenceLine(average.value, labels.length, 'Your average'));
+  }
+  charts.efficiency = drawChart(
+    charts.efficiency,
+    efficiencyCanvas.value,
+    trend ? 'line' : 'bar',
     labels,
-    effData,
-    buildDataset('line', effData, 'efficiency'),
-    buildOptions('month', 'Efficiency (km/L)', `Efficiency in ${selectedPeriod.value}`),
+    efficiencySets,
+    chartOptions('km/L'),
   );
 
-  const costData = getCostData(monthsOfYear);
-  yearlyCostChart = initOrUpdateChart(
-    yearlyCostChart,
-    yearlyCostCanvas.value,
+  const cost = list.map((p) => p.cost);
+  charts.cost = drawChart(
+    charts.cost,
+    costCanvas.value,
     'bar',
     labels,
-    costData,
-    buildDataset('bar', costData, 'cost'),
-    buildOptions('month', 'Total Cost', `Fuel Cost in ${selectedPeriod.value}`),
+    [{ ...buildDataset('bar', cost, 'cost'), label: '₪' }],
+    chartOptions('₪'),
   );
 
-  const distData = getDistanceData(monthsOfYear);
-  yearlyDistanceChart = initOrUpdateChart(
-    yearlyDistanceChart,
-    yearlyDistanceCanvas.value,
+  const distance = list.map((p) => p.distance);
+  charts.distance = drawChart(
+    charts.distance,
+    distanceCanvas.value,
     'bar',
     labels,
-    distData,
-    buildDataset('bar', distData, 'distance'),
-    buildOptions('month', 'Distance (km)', `Distance in ${selectedPeriod.value}`),
+    [{ ...buildDataset('bar', distance, 'distance'), label: 'km' }],
+    chartOptions('km'),
   );
 }
 
-function drawMonthly() {
-  if (!selectedPeriod.value) return;
-
-  // Filter raw entries for the selected month (YYYY-MM)
-  const entriesOfMonth = store.entries.filter((e) => e.date?.startsWith(selectedPeriod.value!));
-
-  // Chronological order (old → new)
-  entriesOfMonth.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-
-  // Build labels and data from raw entries
-  const labels = entriesOfMonth.map((e) => e.date).filter((d): d is string => !!d); // remove nulls
-
-  const effData = entriesOfMonth.map((e) => (e.liters ? e.distance / e.liters : 0));
-  const costData = entriesOfMonth.map((e) => e.total_cost ?? 0);
-  const distData = entriesOfMonth.map((e) => e.distance ?? 0);
-
-  monthlyEfficiencyChart = initOrUpdateChart(
-    monthlyEfficiencyChart,
-    monthlyEfficiencyCanvas.value,
+function drawSpread(): void {
+  const { labels, counts } = spread.value;
+  charts.spread = drawChart(
+    charts.spread,
+    spreadCanvas.value,
     'bar',
     labels,
-    effData,
-    buildDataset('bar', effData, 'efficiency'),
-    buildOptions('month', 'Efficiency (km/L)', `Entries in ${selectedPeriod.value}`),
-  );
-
-  monthlyCostChart = initOrUpdateChart(
-    monthlyCostChart,
-    monthlyCostCanvas.value,
-    'bar',
-    labels,
-    costData,
-    buildDataset('bar', costData, 'cost'),
-    buildOptions('month', 'Cost', `Entries in ${selectedPeriod.value}`),
-  );
-
-  monthlyDistanceChart = initOrUpdateChart(
-    monthlyDistanceChart,
-    monthlyDistanceCanvas.value,
-    'bar',
-    labels,
-    distData,
-    buildDataset('bar', distData, 'distance'),
-    buildOptions('month', 'Distance (km)', `Entries in ${selectedPeriod.value}`),
+    [{ ...buildDataset('bar', counts, 'neutral'), label: 'Fill-ups' }],
+    chartOptions('Fill-ups'),
   );
 }
 
-function drawHistogram() {
-  histogramChart = buildGlobalEfficiencyHistogram(
-    histogramChart,
-    efficiencyHistogramCanvas.value,
-    store.entries,
-  );
-}
-
-/**
- * Lifecycle hooks
- */
+// -------------------- Lifecycle --------------------
 onMounted(async () => {
   // Load the data here too: opened directly (a link, a refresh), no other page
-  // has filled the store, and the page used to stay empty. The watchers below
-  // draw the charts when the data arrives.
+  // has filled the store, and the page used to stay empty.
   await Promise.all([store.fetchEntriesAndStats(), store.fetchDetailedStats()]);
   selectLatestPeriod();
   await nextTick();
-  if (detailedStats.value) {
-    if (viewMode.value === 'yearly') drawYearly(detailedStats.value);
-    else drawMonthly();
-  }
-  drawHistogram();
+  drawPeriodCharts();
+  drawSpread();
 });
 
-watch(
-  [detailedStats, viewMode, selectedPeriod],
-  async ([ds]) => {
-    if (!ds) return;
-    await nextTick();
-    if (viewMode.value === 'yearly') drawYearly(ds);
-    else drawMonthly();
-  },
-  { immediate: true },
-);
+// A new view starts at its newest period
+watch(viewMode, selectLatestPeriod);
+watch(periodLabels, (labels) => {
+  if (!selectedPeriod.value || !labels.includes(selectedPeriod.value)) selectLatestPeriod();
+});
 
-watch(
-  [viewMode, yearlyLabels, monthlyLabels],
-  () => {
-    selectLatestPeriod();
-  },
-  { immediate: true },
-);
+watch(points, async () => {
+  await nextTick();
+  drawPeriodCharts();
+});
 
-watch(
-  () => store.entries,
-  async () => {
-    await nextTick();
-    drawHistogram();
-  },
-  { deep: true, immediate: true },
-);
+watch(spread, async () => {
+  await nextTick();
+  drawSpread();
+});
 
 onUnmounted(() => {
-  resetCharts([
-    yearlyEfficiencyChart,
-    yearlyCostChart,
-    yearlyDistanceChart,
-    monthlyEfficiencyChart,
-    monthlyCostChart,
-    monthlyDistanceChart,
-    histogramChart,
-  ]);
-  yearlyEfficiencyChart = null;
-  yearlyCostChart = null;
-  yearlyDistanceChart = null;
-  monthlyEfficiencyChart = null;
-  monthlyCostChart = null;
-  monthlyDistanceChart = null;
-  histogramChart = null;
+  for (const key of Object.keys(charts) as (keyof typeof charts)[]) {
+    charts[key]?.destroy();
+    charts[key] = null;
+  }
 });
 </script>
 
 <style scoped>
 /* ==========================================================================
-   Report container
+   Statistics (see docs/design.md, "Pages")
    ========================================================================== */
-
-.report-container {
-  margin: 0 auto;
-  width: 100%;
-  max-width: none;
-  font-family: var(--font-base);
-  color: var(--color-text);
-}
-
-/* ==========================================================================
-   Section blocks
-   ========================================================================== */
-
-.report__block {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  padding: var(--space-md);
-  box-shadow: var(--shadow-sm);
-  margin-top: var(--space-lg);
-  margin-bottom: var(--space-lg);
-  width: 100%;
+.stats {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: var(--space-lg);
 }
 
-/* ==========================================================================
-   Section headings
-   ========================================================================== */
+.stats__period {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+}
 
-.report__heading {
-  font-size: 1.4rem;
+.stats__select {
+  width: auto;
+  min-width: 150px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: var(--font-size-md);
+}
+
+.stats__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: 18px;
+}
+
+.stats__card-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
   font-weight: 600;
-  margin-bottom: var(--space-sm);
   color: var(--color-text);
-  border-bottom: 2px solid var(--color-accent);
-  padding-bottom: var(--space-xs);
 }
 
-/* ==========================================================================
-   Lists
-   ========================================================================== */
+.stats__empty p,
+.stats__note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+}
 
-.report__list {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  list-style: disc;
-  padding-left: var(--space-md);
+/* Four figures in a row (two on a phone) */
+.stats__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
   margin: 0;
 }
 
-.report__list-item {
-  margin-bottom: var(--space-xs);
-  font-size: var(--font-size-md);
-  color: var(--color-text);
+.stats__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-raised);
 }
 
-/* ==========================================================================
-   Charts
-   ========================================================================== */
-
-.report__chart {
-  width: 100%;
-  height: 300px;
-  margin: var(--space-lg) 0;
-}
-
-.report__chart-canvas {
-  width: 100%;
-  height: 300px; /* fixed height */
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  padding: var(--space-xs);
-}
-
-/* ==========================================================================
-   Tables
-   ========================================================================== */
-
-.report__table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: var(--space-lg) 0;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.report__table-head th {
-  text-align: left;
-  font-weight: 600;
-  color: var(--color-text);
-  background: var(--color-surface);
+.stats__figure dt {
   font-size: var(--font-size-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-weight: 600;
+  color: var(--color-muted);
 }
 
-.report__table th,
-.report__table td {
-  padding: var(--space-xs);
-  border-bottom: 1px solid var(--color-line);
+.stats__figure dd {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--color-text);
 }
 
-.report__table tbody tr:nth-child(odd) {
-  background-color: var(--color-surface);
+.stats__sentence {
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.6;
 }
 
-.report__table tbody tr:nth-child(even) {
-  background-color: var(--color-surface);
-}
-
-.report__table tbody tr:hover {
-  background-color: var(--color-raised);
-  transition: background-color var(--transition-fast);
-}
-
-/* Toggle container */
-.btn-group {
+.stats__insights {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.stats__insights li::marker {
+  color: var(--color-accent);
+}
+
+/* Charts: efficiency and the spread across the page, cost and distance side by side */
+.stats__charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.stats__chart-card--wide {
+  grid-column: 1 / -1;
+}
+
+.stats__chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--space-sm);
+}
+
+.stats__legend {
+  display: flex;
+  gap: var(--space-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+}
+
+.stats__legend-item {
+  display: inline-flex;
   align-items: center;
+  gap: 6px;
 }
 
-/* Period label + select aligned with buttons */
-/* Period label + select aligned with buttons */
-.period-control {
-  display: flex;
-  align-items: center; /* keeps label and select vertically centered */
-  gap: var(--space-sm);
+.stats__legend-line {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-chart-efficiency);
 }
 
-.period-label {
-  color: var(--color-text);
-  font-weight: 500;
-  font-size: var(--font-size-md);
-  line-height: 1.2; /* normal line height */
-  margin-right: var(--space-sm);
+.stats__legend-line--dashed {
+  height: 0;
+  border-top: 2px dashed var(--color-chart-neutral);
+  background: none;
 }
 
-.period-select {
-  min-width: 90px; /* consistent width */
-  height: 36px; /* same as buttons */
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-input-line);
-  font-size: var(--font-size-md);
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-md); /* match button shape */
-  display: flex;
-  align-items: center; /* centers text inside select */
-}
-.period-select:focus {
-  border-color: var(--color-accent);
+.stats__chart {
+  position: relative;
+  height: 280px;
 }
 
-/* ==========================================================================
-   Print styles
-   ========================================================================== */
+/* Phone */
+@media (max-width: 768px) {
+  .stats {
+    gap: var(--space-md);
+  }
 
+  .stats__card {
+    padding: var(--space-md);
+  }
+
+  .stats__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats__charts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+
+  .stats__chart {
+    height: 220px;
+  }
+}
+
+/* Print: the report on paper, without the controls */
 @media print {
-  .report-container {
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    color: #000;
+  .page-header__actions {
+    display: none;
   }
 
-  .report__chart {
-    height: 240px;
-    margin: 12pt 0;
-  }
-
-  .report__chart-canvas {
-    border: 1pt solid #000;
+  .stats__card {
+    break-inside: avoid;
     box-shadow: none;
-  }
-
-  .report__table {
     border: 1pt solid #000;
-    margin: 12pt 0;
   }
 
-  .report__table th,
-  .report__table td {
-    border-bottom: 1pt solid #000;
-  }
-
-  .report__block,
-  .report__list {
-    page-break-inside: avoid;
+  .stats__chart {
+    height: 240px;
   }
 }
 </style>

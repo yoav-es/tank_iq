@@ -2,7 +2,7 @@
 
 [project]
 name = "tankiq"
-version = "2.6.0"
+version = "2.7.0"
 description = "Simple and reliable system for fuel logging, tracking usage, costs, and efficiency."
 readme = "README.md"
 requires-python = ">=3.12"

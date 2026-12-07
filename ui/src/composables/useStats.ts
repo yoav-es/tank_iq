@@ -1,6 +1,6 @@
 // ui/src/composables/useStats.ts
 import { computed, Ref } from 'vue';
-import type { DetailedStats, FuelEntryDB } from '../types/FuelEntry';
+import type { DetailedStats } from '../types/FuelEntry';
 import { useFuelStore } from '../stores/fuelStore';
 import { formatCurrency } from '../utils/format';
 
@@ -47,12 +47,15 @@ const formatDistance = (km: number): string => Math.round(km).toLocaleString('en
 
 /**
  * One sentence comparing a period with the average period it is measured
- * against, e.g. "Your efficiency was higher than in an average year, and you
- * spent less."
+ * against, e.g. "Your efficiency was slightly higher than in an average year,
+ * and you spent less." Within 10% counts as "slightly", the same margin the
+ * insights use for "close to average".
  */
-function compareWithAverage(moreEfficient: boolean, spentMore: boolean, average: string): string {
+function compareWithAverage(efficiencyRatio: number, spentMore: boolean, average: string): string {
+  const direction = efficiencyRatio >= 1 ? 'higher' : 'lower';
+  const slightly = Math.abs(efficiencyRatio - 1) <= 0.1 ? 'slightly ' : '';
   return (
-    `Your efficiency was ${moreEfficient ? 'higher' : 'lower'} than in ${average}, ` +
+    `Your efficiency was ${slightly}${direction} than in ${average}, ` +
     `and you spent ${spentMore ? 'more' : 'less'}.`
   );
 }
@@ -94,7 +97,7 @@ export function useSummaryBlock(
         averageEfficiency: row.average_km_per_liter.toFixed(2),
         totalCost: formatCurrency(row.total_cost, currencyCode.value),
         comparison: compareWithAverage(
-          row.average_km_per_liter >= avgAllYears,
+          row.average_km_per_liter / avgAllYears,
           row.total_cost >= avgAllCost,
           'an average year',
         ),
@@ -119,7 +122,7 @@ export function useSummaryBlock(
         averageEfficiency: row.average_km_per_liter.toFixed(2),
         totalCost: formatCurrency(row.total_cost, currencyCode.value),
         comparison: compareWithAverage(
-          row.average_km_per_liter >= avgYearEff,
+          row.average_km_per_liter / avgYearEff,
           row.total_cost >= avgYearCost,
           `an average month of ${yearKey}`,
         ),
@@ -146,15 +149,4 @@ export function usePeriodLabels(detailedStats: Ref<DetailedStats | null>) {
     () => detailedStats.value?.monthly_stats.map((m) => m.period_label).reverse() ?? [],
   );
   return { yearlyLabels, monthlyLabels };
-}
-
-/**
- * Get entries for a given month key.
- *
- * @param entries - Array of FuelEntryDB items
- * @param monthKey - Month key string (e.g. "2025-11")
- * @returns Filtered and reversed entries for that month
- */
-export function getEntriesForMonth(entries: FuelEntryDB[], monthKey: string): FuelEntryDB[] {
-  return entries.filter((e) => e.date?.startsWith(monthKey)).reverse();
 }

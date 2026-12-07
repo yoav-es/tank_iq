@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.7.0] - 2026-12-07
+
+### Added
+- Statistics summary card (design step B4): "2025 at a glance" with four figures (distance, efficiency, spent on fuel, fill-ups), the summary sentence and the insights together, and a note on what the period is compared with.
+- Every Statistics chart has a description in words for screen readers; the efficiency chart shows your average as a dashed line, with a legend.
+- Browser tests: the period list by name, choosing another year, the chart descriptions, and the summary agreeing with the insights.
+
+### Changed
+- The Statistics page, design step B4: Yearly/Monthly and the period are in the page header; periods are listed as "November 2025" instead of "2025-11"; charts in cards with their heading on the card (no second title inside the chart), cost and distance side by side on a laptop; chart labels "Jan" or "5 Nov"; a year's efficiency is a line, a month's fill-ups are bars.
+- The Dashboard and Statistics draw their charts with one shared helper (`drawChart`, `chartOptions`); unused chart helpers were removed.
+- Bars are at most 56 px wide, so a month with two fill-ups no longer shows two giant bars, and the average line is drawn over the bars.
+
+### Fixed
+- The Statistics summary said "your efficiency was higher than in an average year" while the insight under it said "close to average". Within 10% (the margin the insights use) the sentence now says "slightly higher" or "slightly lower".
+
 ## [2.6.0] - 2026-12-07
 
 ### Added
