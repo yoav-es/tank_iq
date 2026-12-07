@@ -60,7 +60,7 @@ flowchart TB
     subgraph ui ["ui/src (Vue 3)"]
         views["views/<br/>Login · Dashboard · Stats · Log · Account · Privacy"]
         router["router/<br/>sign-in guard"]
-        composables["composables/<br/>useChart · useStats · useEntries · useFeedback"]
+        composables["composables/<br/>useChart · useStats · useEntries · useToast · useCountUp"]
         stores["stores/<br/>authStore · fuelStore · layoutStore"]
         service["services/api-service.ts"]
         router --> stores

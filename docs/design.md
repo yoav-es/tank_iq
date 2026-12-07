@@ -280,6 +280,8 @@ Decisions made while building it:
 - **Icons are drawn from the logo by a script** (`ui/scripts/make-icons.mjs`): the fuel pump in white on deep teal, at 192 and 512 px, a maskable one with the pump inside the area Android never crops, and a 180 px one for the iPhone home screen. The status bar takes the same deep teal.
 - **Fonts: only the Latin subsets are stored ahead;** the other alphabets load only if a page needs them.
 - **For trying it on a phone,** an opt-in `tunnel` service gives a temporary HTTPS address, and `TANKIQ_TRUSTED_ORIGINS` can now be set from `.env` so sign-in works from that address.
+- **Sharing is one command** (2.10.1–2.10.2): `scripts/share.ps1` starts the tunnel, reads its address from the tunnel's log with a regular expression, allows sign-in from it, prints it, copies it to the clipboard and draws it as a QR code to scan with the phone camera. Enter undoes both. The QR code comes from `qrencode` in a throwaway Alpine container (nothing to install) and is drawn in black and white half blocks, two rows of squares per line, so it scans on dark and light terminals; it was checked square by square against `qrencode`'s own output.
+- **It only works while this computer is on,** and the address changes each run, so an installed app has to be opened again from the new address. A permanent link needs deployment.
 
 ### Odometer entry (D1, 2.9.0)
 
