@@ -15,6 +15,6 @@ export interface User {
 export interface AccountExport {
   exported_at: string;
   account: { username: string; email: string; created_at: string };
-  vehicle: unknown;
+  vehicles: unknown[];
   entries: unknown[];
 }

@@ -98,10 +98,15 @@
         The units and currency every page shows and every form takes. Changing them changes only how
         your fill-ups are shown, not the fill-ups themselves. Amounts are not converted between
         currencies.
+        <template v-if="manyCars">
+          Each car has its own fill-ups and units: choose which one every page shows with Car, in
+          the menu.
+        </template>
       </p>
       <label class="field account__field">
         <span class="field__label">Name</span>
         <input
+          ref="carNameInput"
           v-model="car.name"
           class="input"
           type="text"
@@ -147,13 +152,22 @@
       <p v-if="carError" class="message message--error" role="alert">
         <CircleAlert :size="18" aria-hidden="true" />{{ carError }}
       </p>
-      <div>
+      <div class="account__actions">
         <button
           type="submit"
           class="button button--primary"
           :disabled="savingCar || !carChanged || !car.name.trim()"
         >
           {{ savingCar ? 'Saving…' : 'Save' }}
+        </button>
+        <button
+          type="button"
+          class="button button--secondary"
+          :disabled="savingCar || addingCar || vehicleStore.vehicles.length >= MAX_CARS"
+          :title="vehicleStore.vehicles.length >= MAX_CARS ? `Up to ${MAX_CARS} cars` : undefined"
+          @click="addCar"
+        >
+          <Plus :size="18" aria-hidden="true" />{{ addingCar ? 'Adding…' : 'Add a car' }}
         </button>
       </div>
     </form>
@@ -162,7 +176,7 @@
     <div class="account__card panel rise" style="--i: 3">
       <h2 class="account__title">Your data</h2>
       <p class="account__text">
-        Download everything TankIQ stores about you (your account details, your car and all your
+        Download everything TankIQ stores about you (your account details, your cars and all your
         entries) as a JSON file. For a spreadsheet, use Export CSV on the Log page.
       </p>
       <div>
@@ -244,7 +258,9 @@
       <div class="account__danger-row">
         <div>
           <strong>Delete all entries</strong>
-          <p class="account__text">Removes every fuel entry. Your account stays.</p>
+          <p class="account__text">
+            Removes every fill-up of {{ carName }}. The car and your account stay.
+          </p>
         </div>
         <button
           type="button"
@@ -256,10 +272,27 @@
         </button>
       </div>
 
+      <div v-if="manyCars" class="account__danger-row">
+        <div>
+          <strong>Delete this car</strong>
+          <p class="account__text">Removes {{ carName }} and all its fill-ups.</p>
+        </div>
+        <button
+          type="button"
+          class="button button--secondary button--danger-text"
+          :disabled="isDemo || confirming !== null"
+          @click="startConfirm('car')"
+        >
+          Delete this car
+        </button>
+      </div>
+
       <div class="account__danger-row">
         <div>
           <strong>Delete account</strong>
-          <p class="account__text">Removes your account and all your entries, and signs you out.</p>
+          <p class="account__text">
+            Removes your account, your cars and all your entries, and signs you out.
+          </p>
         </div>
         <button
           type="button"
@@ -314,9 +347,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { CircleAlert, Info } from 'lucide-vue-next';
+import { CircleAlert, Info, Plus } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../stores/authStore';
 import { useFuelStore } from '../stores/fuelStore';
@@ -355,9 +388,15 @@ function failureText(err: unknown, fallback: string): string {
 // -------------------- Your car --------------------
 const vehicleStore = useVehicleStore();
 
-/** The vehicle's current settings, as the form edits them */
+/** The server's limit (MAX_VEHICLES in app/models.py) */
+const MAX_CARS = 10;
+
+const manyCars = computed(() => vehicleStore.vehicles.length > 1);
+const carName = computed(() => vehicleStore.current?.name ?? 'your car');
+
+/** The shown car's settings, as the form edits them */
 function savedCar(): VehicleSettings {
-  const v = vehicleStore.vehicle;
+  const v = vehicleStore.current;
   return {
     name: v?.name ?? 'My car',
     distance_unit: v?.distance_unit ?? 'km',
@@ -368,6 +407,14 @@ function savedCar(): VehicleSettings {
 }
 
 const car = ref<VehicleSettings>(savedCar());
+// Another car chosen in the menu (or added): the form edits that one
+watch(
+  () => vehicleStore.current?.id,
+  () => {
+    car.value = savedCar();
+    carError.value = '';
+  },
+);
 const savingCar = ref(false);
 const carError = ref('');
 const carChanged = computed(() => JSON.stringify(car.value) !== JSON.stringify(savedCar()));
@@ -377,6 +424,26 @@ const currencyCodes = computed(() =>
     ? CURRENCY_CODES
     : [car.value.currency, ...CURRENCY_CODES],
 );
+
+const addingCar = ref(false);
+const carNameInput = ref<HTMLInputElement | null>(null);
+
+/** Add a car with the shown car's units, switch to it and let the user name it. */
+async function addCar(): Promise<void> {
+  carError.value = '';
+  addingCar.value = true;
+  try {
+    const name = `Car ${vehicleStore.vehicles.length + 1}`;
+    await vehicleStore.add({ ...savedCar(), name });
+    showToast(`Added ${name}: every page now shows it. Give it a name below.`, 'success');
+    await nextTick();
+    carNameInput.value?.select();
+  } catch (err) {
+    carError.value = failureText(err, 'Could not add a car. Please try again.');
+  } finally {
+    addingCar.value = false;
+  }
+}
 
 async function saveCar(): Promise<void> {
   carError.value = '';
@@ -488,7 +555,7 @@ async function submitPasswordChange(): Promise<void> {
 }
 
 // -------------------- Delete entries / account --------------------
-type Confirmable = 'entries' | 'account';
+type Confirmable = 'entries' | 'car' | 'account';
 
 const confirming = ref<Confirmable | null>(null);
 const confirmPassword = ref('');
@@ -496,14 +563,16 @@ const confirmError = ref('');
 const deleting = ref(false);
 const confirmInput = ref<HTMLInputElement | null>(null);
 
-const confirmText = computed(() =>
-  confirming.value === 'account'
-    ? 'Delete your account and all your entries?'
-    : 'Delete all your entries?',
-);
-const confirmButton = computed(() =>
-  confirming.value === 'account' ? 'Delete my account' : 'Delete all entries',
-);
+const confirmText = computed(() => {
+  if (confirming.value === 'account') return 'Delete your account and all your entries?';
+  if (confirming.value === 'car') return `Delete ${carName.value} and all its fill-ups?`;
+  return `Delete all fill-ups of ${carName.value}?`;
+});
+const confirmButton = computed(() => {
+  if (confirming.value === 'account') return 'Delete my account';
+  if (confirming.value === 'car') return 'Delete this car';
+  return 'Delete all entries';
+});
 
 async function startConfirm(what: Confirmable): Promise<void> {
   confirming.value = what;
@@ -527,6 +596,13 @@ async function submitConfirm(): Promise<void> {
     if (confirming.value === 'account') {
       await auth.deleteAccount(confirmPassword.value);
       await router.replace({ name: 'Login' });
+      return;
+    }
+    if (confirming.value === 'car') {
+      const name = carName.value;
+      await vehicleStore.remove(vehicleStore.currentIdOrThrow(), confirmPassword.value);
+      cancelConfirm();
+      showToast(`${name} and its fill-ups were deleted.`, 'success');
       return;
     }
     await fuelStore.clearAllEntries(confirmPassword.value);

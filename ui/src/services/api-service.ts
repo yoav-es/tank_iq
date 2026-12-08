@@ -133,54 +133,72 @@ export const getCurrentUser = async (): Promise<User | null> => {
   }
 };
 
-// --- Entries ---
+// --- Entries (always of one car) ---
 
-/** Create a new fuel entry. */
-export const createEntry = (entry: FuelEntryInput): Promise<FuelEntryDB> =>
-  request<FuelEntryDB>('/entries/', json('POST', entry));
+/** A path on one car: the entry routes take the car as ?vehicle_id= */
+const onCar = (path: string, vehicleId: number): string => `${path}?vehicle_id=${vehicleId}`;
 
-/** Import many entries in one request. Invalid rows are skipped and reported. */
-export const bulkImportEntries = (entries: FuelEntryInput[]): Promise<BulkImportResult> =>
-  request<BulkImportResult>('/entries/bulk', json('POST', entries));
+/** Create a new fuel entry for a car. */
+export const createEntry = (vehicleId: number, entry: FuelEntryInput): Promise<FuelEntryDB> =>
+  request<FuelEntryDB>(onCar('/entries/', vehicleId), json('POST', entry));
 
-/**
- * Fetch all fuel entries.
- * Pass an AbortSignal to cancel the request (e.g. when a view unmounts).
- */
-export const getEntries = (signal?: AbortSignal): Promise<EntryListResponse> =>
-  request<EntryListResponse>('/entries/', { signal });
-
-/** Update an existing fuel entry. */
-export const updateEntry = (id: number, entry: FuelEntryInput): Promise<FuelEntryDB> =>
-  request<FuelEntryDB>(`/entries/${id}`, json('PUT', entry));
-
-/** Delete a fuel entry by ID. */
-export const deleteEntry = (id: number): Promise<void> =>
-  request<void>(`/entries/${id}`, { method: 'DELETE' });
+/** Import many entries into a car in one request. Invalid rows are skipped and reported. */
+export const bulkImportEntries = (
+  vehicleId: number,
+  entries: FuelEntryInput[],
+): Promise<BulkImportResult> =>
+  request<BulkImportResult>(onCar('/entries/bulk', vehicleId), json('POST', entries));
 
 /**
- * Fetch detailed statistics.
+ * Fetch all of a car's fuel entries.
  * Pass an AbortSignal to cancel the request (e.g. when a view unmounts).
  */
-export const getDetailedStats = (signal?: AbortSignal): Promise<DetailedStats> =>
-  request<DetailedStats>('/stats/', { signal });
+export const getEntries = (vehicleId: number, signal?: AbortSignal): Promise<EntryListResponse> =>
+  request<EntryListResponse>(onCar('/entries/', vehicleId), { signal });
 
-/** Delete all of the signed-in user's entries; the password must be confirmed (403 if wrong). */
-export const purgeEntries = (password: string): Promise<void> =>
-  request<void>('/entries/', json('DELETE', { password }));
+/** Update an existing fuel entry of a car. */
+export const updateEntry = (
+  vehicleId: number,
+  id: number,
+  entry: FuelEntryInput,
+): Promise<FuelEntryDB> =>
+  request<FuelEntryDB>(onCar(`/entries/${id}`, vehicleId), json('PUT', entry));
 
-// --- Vehicle ---
+/** Delete a fuel entry of a car by ID. */
+export const deleteEntry = (vehicleId: number, id: number): Promise<void> =>
+  request<void>(onCar(`/entries/${id}`, vehicleId), { method: 'DELETE' });
 
-/** The user's vehicle: name, display units and currency (created with defaults if missing). */
-export const getVehicle = (): Promise<Vehicle> => request<Vehicle>('/vehicle');
+/**
+ * Fetch a car's detailed statistics.
+ * Pass an AbortSignal to cancel the request (e.g. when a view unmounts).
+ */
+export const getDetailedStats = (vehicleId: number, signal?: AbortSignal): Promise<DetailedStats> =>
+  request<DetailedStats>(onCar('/stats/', vehicleId), { signal });
 
-/** Change the vehicle's name, units or currency; stored entries do not change. */
-export const updateVehicle = (settings: VehicleSettings): Promise<Vehicle> =>
-  request<Vehicle>('/vehicle', json('PUT', settings));
+/** Delete all of a car's entries; the password must be confirmed (403 if wrong). */
+export const purgeEntries = (vehicleId: number, password: string): Promise<void> =>
+  request<void>(onCar('/entries/', vehicleId), json('DELETE', { password }));
+
+// --- Cars ---
+
+/** The user's cars, oldest first (never empty: the first is created with defaults). */
+export const listVehicles = (): Promise<Vehicle[]> => request<Vehicle[]>('/vehicles');
+
+/** Add a car (up to 10 per account). */
+export const createVehicle = (settings: VehicleSettings): Promise<Vehicle> =>
+  request<Vehicle>('/vehicles', json('POST', settings));
+
+/** Change a car's name, units or currency; stored entries do not change. */
+export const updateVehicle = (id: number, settings: VehicleSettings): Promise<Vehicle> =>
+  request<Vehicle>(`/vehicles/${id}`, json('PUT', settings));
+
+/** Delete a car and all its fill-ups (the password is required; not the last car). */
+export const deleteVehicle = (id: number, password: string): Promise<void> =>
+  request<void>(`/vehicles/${id}`, json('DELETE', { password }));
 
 // --- Account ---
 
-/** Everything stored about the signed-in user: account details and all entries. */
+/** Everything stored about the signed-in user: account details, cars and all entries. */
 export const exportAccount = (): Promise<AccountExport> =>
   request<AccountExport>('/account/export');
 
@@ -195,6 +213,6 @@ export const changePassword = (currentPassword: string, newPassword: string): Pr
     json('POST', { current_password: currentPassword, new_password: newPassword }),
   );
 
-/** Delete the account and all its entries (the password is required). */
+/** Delete the account, its cars and all entries (the password is required). */
 export const deleteAccount = (password: string): Promise<void> =>
   request<void>('/account', json('DELETE', { password }));

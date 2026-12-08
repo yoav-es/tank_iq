@@ -408,14 +408,11 @@ async function onDeleteEntry(entry: FuelEntryDB): Promise<void> {
       try {
         // Straight from the deleted entry, already in km and litres: nothing is rounded
         const { date, odometer, distance, liters, price_per_liter, notes } = entry;
-        const restored = await fuelStore.addEntry({
-          date,
-          odometer,
-          distance,
-          liters,
-          price_per_liter,
-          notes,
-        });
+        // ...and back on its own car, also if another car is shown by now
+        const restored = await fuelStore.addEntry(
+          { date, odometer, distance, liters, price_per_liter, notes },
+          entry.vehicle_id,
+        );
         highlight(restored.id);
         showToast(`Fill-up of ${when} restored`, 'success');
       } catch (err) {
@@ -479,6 +476,7 @@ function onCsvUpload(event: Event): void {
 function onExportCsv(): void {
   const rows = entries.value.map((e) => ({
     id: e.id,
+    vehicle_id: e.vehicle_id,
     date: e.date,
     distance: e.distance,
     liters: e.liters,

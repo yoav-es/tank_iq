@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.14.0] - 2026-12-08
+
+Phase 4, step E1 (app): more than one car.
+
+### Added
+- A Car menu (`CarPicker.vue`) under the logo, and in the phone's top bar, that chooses the car every page shows. It appears only once there is a second car.
+- Account page: "Add a car" (copies the shown car's units, named "Car 2", 3...; switches to it and selects the name to type over) and "Delete this car" in the Danger zone, with the password.
+- The chosen car is remembered in the browser (its id only) and used after a reload if it is still one of the user's cars.
+- Browser tests (`e2e/cars.spec.ts`): no picker with one car, a new car's own log, units per car and a reload, deleting a car.
+
+### Changed
+- The vehicle store holds all cars and the shown one. Every entry request sends `?vehicle_id=`. Switching cars reloads the fill-ups and statistics, and the Dashboard chart redraws.
+- Undo after a delete puts the fill-up back on its own car, even if another car is shown by then.
+- "Delete all entries" names the car whose fill-ups it deletes. The privacy notice and the data download text mention cars.
+- README feature list, and a "Phase 4" section in `docs/design.md` with E1's decisions.
+
 ## [2.13.1] - 2026-12-08
 
 ### Fixed

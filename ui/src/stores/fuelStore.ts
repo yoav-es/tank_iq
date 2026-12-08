@@ -8,6 +8,10 @@ import {
   BulkImportResult,
 } from '../types/FuelEntry';
 import * as apiService from '../services/api-service';
+import { useVehicleStore } from './vehicleStore';
+
+/** The car every request is about: the one the vehicle store shows. */
+const car = (): number => useVehicleStore().currentIdOrThrow();
 
 /**
  * State interface for fuel store.
@@ -23,7 +27,7 @@ interface FuelState {
 }
 
 /**
- * Pinia store for managing fuel entries and statistics.
+ * Pinia store for the current car's fuel entries and statistics (see vehicleStore).
  * Provides actions for CRUD operations, stats fetching, purge, and bulk import.
  */
 export const useFuelStore = defineStore('fuel', {
@@ -52,7 +56,7 @@ export const useFuelStore = defineStore('fuel', {
       this.isLoadingEntries = true;
       this.error = null;
       try {
-        const { entries, overall_stats } = await apiService.getEntries();
+        const { entries, overall_stats } = await apiService.getEntries(car());
         this.entries = entries;
         this.overallStats = overall_stats;
         this.lastUpdated = Date.now();
@@ -66,12 +70,13 @@ export const useFuelStore = defineStore('fuel', {
     },
 
     /**
-     * Add a new entry and refresh stats.
+     * Add a new entry and refresh stats. The entry goes to the current car,
+     * or to the car given (Undo puts a fill-up back on the car it came from).
      */
-    async addEntry(newEntryData: FuelEntryInput): Promise<FuelEntryDB> {
+    async addEntry(newEntryData: FuelEntryInput, vehicleId = car()): Promise<FuelEntryDB> {
       try {
-        const createdEntry = await apiService.createEntry(newEntryData);
-        this.entries.unshift(createdEntry);
+        const createdEntry = await apiService.createEntry(vehicleId, newEntryData);
+        if (vehicleId === car()) this.entries.unshift(createdEntry);
         await this.fetchEntriesAndStats();
         return createdEntry;
       } catch (err: unknown) {
@@ -85,7 +90,7 @@ export const useFuelStore = defineStore('fuel', {
      */
     async updateExistingEntry(id: number, updatedData: FuelEntryInput): Promise<FuelEntryDB> {
       try {
-        const updatedEntry = await apiService.updateEntry(id, updatedData);
+        const updatedEntry = await apiService.updateEntry(car(), id, updatedData);
         const index = this.entries.findIndex((entry) => entry.id === id);
         if (index !== -1) {
           this.entries[index] = updatedEntry;
@@ -103,7 +108,7 @@ export const useFuelStore = defineStore('fuel', {
      */
     async removeEntry(id: number): Promise<void> {
       try {
-        await apiService.deleteEntry(id);
+        await apiService.deleteEntry(car(), id);
         this.entries = this.entries.filter((entry) => entry.id !== id);
         await this.fetchEntriesAndStats();
       } catch (err: unknown) {
@@ -119,7 +124,7 @@ export const useFuelStore = defineStore('fuel', {
       this.isLoadingStats = true;
       this.error = null;
       try {
-        const stats = await apiService.getDetailedStats();
+        const stats = await apiService.getDetailedStats(car());
         this.detailedStats = stats;
         this.lastUpdated = Date.now();
       } catch (err: unknown) {
@@ -135,7 +140,7 @@ export const useFuelStore = defineStore('fuel', {
      */
     async clearAllEntries(password: string): Promise<void> {
       try {
-        await apiService.purgeEntries(password);
+        await apiService.purgeEntries(car(), password);
         this.entries = [];
         this.overallStats = null;
         this.detailedStats = null;
@@ -154,7 +159,7 @@ export const useFuelStore = defineStore('fuel', {
       try {
         // One request for all rows, then one refresh (not one request per row,
         // which would also run into the API's rate limits on larger files)
-        const result = await apiService.bulkImportEntries(entriesToImport);
+        const result = await apiService.bulkImportEntries(car(), entriesToImport);
         if (result.skipped.length) {
           console.warn('Rows skipped during import:', result.skipped);
         }

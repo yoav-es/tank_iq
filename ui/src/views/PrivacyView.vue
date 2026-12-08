@@ -77,9 +77,10 @@
           </tr>
           <tr>
             <td>
-              <strong>Your car:</strong> the name you give it, and the units and currency you choose
+              <strong>Your cars:</strong> the name you give each, and the units and currency you
+              choose for it; each fill-up records which car it belongs to
             </td>
-            <td>Showing your numbers the way you read them</td>
+            <td>Showing your numbers the way you read them, and each car's log on its own</td>
             <td>Providing the service (Art. 6(1)(b))</td>
           </tr>
           <tr>
@@ -145,7 +146,8 @@
       TankIQ sets one cookie, <code>tankiq_session</code>, which keeps you signed in. It is strictly
       necessary for the service, so it needs no consent banner; it cannot be read by page scripts
       and is not sent to other websites. Your dark-mode choice is saved in your browser only and
-      never sent to the server. There are no other cookies.
+      never sent to the server. Which of your cars you last chose to see is saved there too, so the
+      app opens on it next time. There are no other cookies.
     </p>
     <p>
       To open quickly and to be installable as an app, TankIQ keeps its own files (the page, its

@@ -17,6 +17,7 @@ This document describes how TankIQ looks and why: what the interface was like, w
 6. [Pages](#6-pages)
 7. [Accessibility](#7-accessibility)
 8. [Implementation plan](#8-implementation-plan)
+9. [Phase 4](#9-phase-4)
 
 ---
 
@@ -314,3 +315,22 @@ Decisions made while building it:
 The installed app already opens without a network (its files are cached), but the fill-ups come from the server, so offline it shows no data and cannot add any. Offline mode would keep the last data loaded on the device and queue new fill-ups to send later, with a message when the server refuses one (the odometer checks run there).
 
 It is parked because it needs a fixed address. The phone treats every address as a separate app with its own storage, and the share script's address changes on each run, so a fill-up queued under one address would never reach the next. With TankIQ run locally, the server being off is also the usual reason the app is "offline", and no client-side queue fixes that. Offline mode is worth building together with hosting or a named tunnel on a domain.
+
+## 9. Phase 4
+
+Phase 4 turns "one person, one petrol car" into "one person, any number of cars". Planned: more than one car (E1), electric cars (E2), and optionally comparing cars (E3).
+
+### More than one car (E1, 2.13.0–2.14.0)
+
+An account has up to 10 cars, and every fill-up belongs to one. A Car menu, under the logo (in the phone's top bar), chooses the car every page shows; the Account page edits the shown car, adds one ("Add a car") and deletes it (Danger zone, with the password).
+
+Decisions made while building it:
+- **The picker appears only with a second car.** An account with one car, the demo included, looks exactly as before.
+- **Entry routes take `?vehicle_id=`, and default to the first car.** Clients from before (and the old `/vehicle` routes, now deprecated) keep working unchanged, so this was a minor version, not a major one.
+- **The database refuses an entry on another user's car.** An entry's `(vehicle_id, user_id)` is a foreign key to `(vehicles.id, vehicles.user_id)`, so the rule holds even for code that skips the repository. The repository is scoped to user and car as well, and another user's car is a 404, like one that does not exist.
+- **Existing data moved in three steps** (migration 0009): add the column, link every entry to its user's first car (creating the default car where there was none), then make it required.
+- **Odometer readings are per car,** and their messages use that car's distance unit.
+- **The last car cannot be deleted:** every page needs a car to show. Deleting a car deletes its fill-ups, so it asks for the password, like deleting all entries.
+- **The chosen car is remembered in the browser** (only its id, used only if it is one of the signed-in user's cars), so a reload opens on it.
+- **Undo after a delete puts the fill-up back on its own car,** even if another car is shown by then.
+- **A new car copies the shown car's units** and is called "Car 2" (3, ...), with its name selected to type over: most households use one set of units.

@@ -18,6 +18,7 @@
           <span class="brand__logo" aria-hidden="true"><Fuel :size="18" /></span>
           <span>Tank<span class="brand__accent">IQ</span></span>
         </p>
+        <CarPicker />
         <nav aria-label="Main">
           <ul class="sidebar__list">
             <li v-for="item in navItems" :key="item.to">
@@ -56,6 +57,7 @@
           <span class="brand__logo" aria-hidden="true"><Fuel :size="16" /></span>
           <span>Tank<span class="brand__accent">IQ</span></span>
         </p>
+        <CarPicker compact class="topbar__car" />
         <ThemeToggle />
         <button
           type="button"
@@ -112,6 +114,7 @@ import {
 } from 'lucide-vue-next';
 import AppMeta from './components/AppMeta.vue';
 import AppToast from './components/AppToast.vue';
+import CarPicker from './components/CarPicker.vue';
 import ThemeToggle from './components/ThemeToggle.vue';
 import WheelBackground from './components/WheelBackground.vue';
 import { useAuthStore } from './stores/authStore';
@@ -385,6 +388,11 @@ const navItems = [
 
   .topbar .brand {
     flex: 1;
+  }
+
+  /* Room for the logo, the theme and sign-out buttons beside it */
+  .topbar__car {
+    max-width: 45vw;
   }
 
   .topbar__signout {

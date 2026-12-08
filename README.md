@@ -48,8 +48,9 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 - **Dark mode**, persisted between visits.
 - **Installable app** – on a phone or computer, install TankIQ from the browser: it gets its own icon and window and opens at once (the app's files are kept on the device; your data always comes from the server).
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
+- **More than one car** – add cars on the Account page and switch between them with the Car menu; each car has its own fill-ups, statistics, odometer and units.
 - **Units and currency** – kilometres or miles, liters or US or UK gallons, km/L, L/100 km or mpg, and your own currency, chosen on the Account page. Every page, form and chart follows; your fill-ups are stored the same way whatever you choose, so switching never changes them.
-- **Account page** – your car's name, units and currency; download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
+- **Account page** – each car's name, units and currency, add or delete a car; download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
 - **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
 - **Privacy notice** at `/privacy`, linked from every page: what is stored, why, where, for how long, and how to use your rights.
 - **REST API** with automatic OpenAPI docs at `/docs`.

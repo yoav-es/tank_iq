@@ -1,7 +1,7 @@
 // ui/src/types/Vehicle.ts
 import type { DistanceUnit, EfficiencyUnit, VolumeUnit } from '../utils/units';
 
-/** The user's car and the units and currency the app shows (GET/PUT /vehicle). */
+/** One of the user's cars, and the units and currency its fill-ups are shown in (/vehicles). */
 export interface VehicleSettings {
   name: string;
   distance_unit: DistanceUnit;

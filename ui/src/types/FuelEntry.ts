@@ -34,6 +34,8 @@ export interface FuelEntryInput extends Omit<FuelEntryBase, 'distance'> {
 export interface FuelEntryDB extends FuelEntryBase {
   /** Unique identifier */
   id: number;
+  /** The car this fill-up belongs to */
+  vehicle_id: number;
   /** Total cost for this entry */
   total_cost: number;
   /** Efficiency in km per liter */

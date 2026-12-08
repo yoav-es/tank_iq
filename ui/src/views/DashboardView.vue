@@ -368,7 +368,8 @@ onMounted(async () => {
   draw();
 });
 
-watch([viewMode, u], async () => {
+// Also when another car is chosen: its months replace the chart's
+watch([viewMode, u, chartPeriods], async () => {
   await nextTick();
   draw();
 });
