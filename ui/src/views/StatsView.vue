@@ -278,7 +278,7 @@ const titles = computed(() => {
   const name = formatPeriod(selectedPeriod.value ?? '');
   const each = viewMode.value === 'yearly' ? 'by month' : `by ${u.value.label.entry}`;
   return {
-    efficiency: `${u.value.label.efficiencyTitle} ${each}, ${name}`,
+    efficiency: `Efficiency ${each}, ${name}`,
     cost: `Spent on ${u.value.label.spentOn} ${each}`,
     distance: `Distance ${each}`,
   };

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.3] - 2026-12-08
+
+### Changed
+- The efficiency charts are called "Efficiency" for every car (Statistics: "Efficiency by month, 2026"; Dashboard: "Efficiency, last 12 months"). A fuel car's said "Fuel efficiency" while an electric car's said "Efficiency"; the kind of car is already clear from the Car menu and the units.
+
 ## [3.1.2] - 2026-12-08
 
 ### Fixed

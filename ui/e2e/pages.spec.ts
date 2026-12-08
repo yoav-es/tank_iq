@@ -165,9 +165,10 @@ test('Statistics: periods are listed by name, and each chart is described in wor
   await expect(year.locator('option:checked')).toHaveText('2025');
   await year.selectOption('2024');
   await expect(page.getByRole('heading', { name: '2024 at a glance' })).toBeVisible();
-  await expect(
-    page.getByRole('img', { name: /^Fuel efficiency by month, 2024\./ }),
-  ).toHaveAttribute('aria-label', /Highest .* km\/L \(\w{3}\), lowest .* Your average is/);
+  await expect(page.getByRole('img', { name: /^Efficiency by month, 2024\./ })).toHaveAttribute(
+    'aria-label',
+    /Highest .* km\/L \(\w{3}\), lowest .* Your average is/,
+  );
 
   await page.getByRole('button', { name: 'Monthly' }).click();
   await expect(page.getByLabel('Month').locator('option:checked')).toHaveText('November 2025');
@@ -214,14 +215,14 @@ test('Dashboard: the latest month on the key tile, compared with your average', 
   await page.getByRole('button', { name: 'Yearly' }).click();
   await expect(hero).toContainText('Average efficiency, 2025');
   await expect(hero).toContainText(/2024/);
-  await expect(page.getByRole('heading', { name: 'Fuel efficiency by year' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Efficiency by year' })).toBeVisible();
 });
 
 test('Dashboard: the chart is described in words, and the three latest fill-ups are listed', async ({
   page,
 }) => {
   await page.goto('/dashboard');
-  const chart = page.getByRole('img', { name: /^Fuel efficiency, last 12 months/ });
+  const chart = page.getByRole('img', { name: /^Efficiency, last 12 months/ });
   await expect(chart).toHaveAttribute('aria-label', /Your average is \d+\.\d km\/L/);
 
   const recent = page.getByRole('region', { name: 'Recent fill-ups' }).getByRole('listitem');

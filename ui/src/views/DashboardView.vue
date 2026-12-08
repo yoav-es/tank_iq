@@ -322,9 +322,7 @@ const chartPeriods = computed(() =>
   viewMode.value === 'month' ? periods.value.slice(-12) : periods.value,
 );
 const chartTitle = computed(() =>
-  viewMode.value === 'month'
-    ? `${u.value.label.efficiencyTitle}, last 12 months`
-    : `${u.value.label.efficiencyTitle} by year`,
+  viewMode.value === 'month' ? 'Efficiency, last 12 months' : 'Efficiency by year',
 );
 
 /** What the chart shows, in words, for screen readers */
