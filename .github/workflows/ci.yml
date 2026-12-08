@@ -51,6 +51,18 @@ jobs:
         env:
           TANKIQ_TEST_DATABASE_URL: postgresql+psycopg://tankiq:tankiq@localhost:5432/tankiq_test
 
+  reader:
+    name: Receipt reader (tests)
+    runs-on: ubuntu-latest
+    # The reader needs Tesseract and OpenCV, so its tests run in its own image.
+    # They use drawn digits and text, not photos: the sample photos are private.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the reader image
+        run: docker build -t tankiq-reader reader
+      - name: Tests
+        run: docker run --rm tankiq-reader python -m pytest -q tests
+
   frontend:
     name: Frontend (lint, format, type-check, build, audit)
     runs-on: ubuntu-latest

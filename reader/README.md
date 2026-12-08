@@ -1,0 +1,54 @@
+# Receipt reader
+
+Reads the numbers of a fill-up from photos, for TankIQ's receipt scanning (phase 5, [design notes section 11](../docs/design.md#11-phase-5-receipt-scanning)). Each input has its own photo:
+
+| Photo | Gives | How it is read |
+|---|---|---|
+| Receipt | litres, price per litre, total | Tesseract (Hebrew + English) on the cut-out receipt, then the litres × price = total check |
+| Pump screen | litres, total (price worked out) | 7-segment reader (dark digits on a light LCD) |
+| Trip meter | km since the last fill-up | 7-segment reader (lit digits) |
+
+Each value comes with how sure the reader is, so the app can highlight what to check. When nothing adds up the reader says "not found" rather than guessing.
+
+## Running it
+
+Everything runs in the reader's Docker image (Python, OpenCV, and Tesseract with its Hebrew and English data), from this folder:
+
+```bash
+docker build -t tankiq-reader .
+docker run --rm -v "$PWD:/app" tankiq-reader python -m pytest -q tests      # no photos needed
+docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_receipts.py
+docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
+```
+
+## Layout
+
+- `src/reader/receipt.py`: finds the receipt (the largest bright, colourless area), crops and thresholds it.
+- `src/reader/fields.py`: picks litres, price and total out of the text by the litres × price = total check.
+- `src/reader/display.py`: the 7-segment reader for the trip meter and the pump screen.
+- `src/reader/ocr.py`: Tesseract on an in-memory image (stdin to stdout, no temporary files).
+- `scripts/`: preparing photos, and one measuring script per step, scored against the labels.
+- `tests/`: unit tests on drawn digits and on text with real misreads; they need no photos.
+
+## Sample photos
+
+`data/photos/` and `data/labels.csv` are not in the repository (see `.gitignore`): the photos show a station, a date and a time. `scripts/prepare_photos.py` makes every copy upright, strips all metadata (GPS, phone model, time taken), shrinks it, and checks that nothing is left.
+
+## Results so far
+
+Measured on 8 labelled photos. The rules were tuned on these same photos, so the numbers are optimistic until new photos are added.
+
+| Step | Result |
+|---|---|
+| Plain Tesseract on the whole photo (baseline) | each receipt number found in at most 2 of 6 photos; displays never |
+| Receipt cut out first | no better on its own (6 of 18 numbers): the printer's dotted zero is read as 8, and curved paper fails |
+| + the litres × price = total check, with 8 and 9 allowed to be a misread zero | 12 of 18 fields exact, no wrong answers; the two curved receipts give "not found" |
+| 7-segment reader | 8 of 9 display numbers exact; the miss (an 8 read as 4) is marked unsure |
+
+Tried and dropped: turning the receipt upright from its outline. When a chrome ring merged into the outline, the estimate turned the receipt on its side.
+
+## Next
+
+- More photos, especially receipt, pump screen and trip meter taken separately, to measure the reader on photos it was not tuned on.
+- A single `read(photo, kind)` entry point for the app.
+- The machine-learning step: train a classifier on the cut-out digits and compare it with the hand-written rules.

@@ -1,17 +1,17 @@
-# scripts/prepare_receipt_samples.py
+# scripts/prepare_photos.py
 """
-Prepare receipt photos for the test set (tests/fixtures/receipts/): the photos
-are committed to a public repository, so nothing about the person who took them
-may stay in the files.
+Prepare receipt photos for the dataset (data/photos/). The dataset stays out of
+git for now (see .gitignore), but every photo is cleaned anyway, so it can be
+shared or published later without leaking anything about the person who took it.
 
-    python scripts/prepare_receipt_samples.py PHOTO_OR_FOLDER [...]
+    python scripts/prepare_photos.py PHOTO_OR_FOLDER [...]
 
 For each photo:
 - turns it upright (phones often store a photo sideways plus a "rotate me" tag);
 - drops every piece of metadata: GPS location, phone make and model, time taken,
   colour profile, comments;
 - shrinks it so the long side is at most 2000 pixels;
-- saves a clean JPEG copy as tests/fixtures/receipts/receipt-NN.jpg;
+- saves a clean JPEG copy as data/photos/photo-NN.jpg;
 - opens the copy again and checks that no metadata is left.
 
 The originals are never changed. This does not hide what can be SEEN in a photo:
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "receipts"
+OUTPUT = Path(__file__).resolve().parent.parent / "data" / "photos"
 MAX_SIDE = 2000
 # HEIC (iPhone) needs an extra library: share or export those photos as JPEG
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -87,17 +87,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    taken = {p.name for p in OUTPUT.glob("receipt-*.jpg")}
+    taken = {p.name for p in OUTPUT.glob("photo-*.jpg")}
     number = 1
     for source in photos(args.paths):
-        while f"receipt-{number:02d}.jpg" in taken:
+        while f"photo-{number:02d}.jpg" in taken:
             number += 1
-        target = OUTPUT / f"receipt-{number:02d}.jpg"
+        target = OUTPUT / f"photo-{number:02d}.jpg"
         removed = clean_copy(source, target)
         taken.add(target.name)
         note = f"removed: {', '.join(removed)}" if removed else "no metadata found"
         print(f"{source.name} -> {target.name} ({note})")
-    print(f"\nCheck each photo in {OUTPUT} for card numbers, plates and names before committing.")
+    print(f"\nCheck each photo in {OUTPUT} for card numbers, plates and names before sharing them.")
     return 0
 
 

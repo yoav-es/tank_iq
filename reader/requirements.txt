@@ -1,0 +1,8 @@
+# Runtime: image handling and the OCR engine's Python side (Tesseract itself is
+# installed in the Docker image, see Dockerfile)
+pillow>=13.0
+numpy>=2.3
+opencv-python-headless>=4.12
+
+# Tests (tests/ need no photos, so they can run anywhere)
+pytest>=9.0

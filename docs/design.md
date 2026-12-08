@@ -394,17 +394,22 @@ Typing at the pump is the main reason people stop logging. Phase 5 lets the user
 
 ### The flow
 
-1. **Receipt:** take a photo, choose a photo, or enter manually.
-2. **Trip meter:** enter manually. Reading the dashboard from a photo is left for later (see below).
+1. **Fuel:** photograph the receipt, photograph the pump's screen, or enter manually.
+2. **Trip meter:** photograph the trip meter, or enter manually.
 3. **Check and save:** the usual form opens filled in, with the fields the reader was unsure of highlighted. Nothing is saved until the user confirms, exactly like a typed entry.
+
+Each input has its own photo. A first idea was one photo with the receipt held beside the trip meter; the sample photos showed that the dashboard around the receipt (chrome rings touching it, warning lights as red as the trip meter) makes both harder to read, and a separate photo of each costs the user one tap.
 
 An electric car's step 1 reads a charging receipt or charger screen in kWh.
 
-### Reading the photo: Tesseract
+### Reading the photo
 
-The receipt is read on TankIQ's own server with **Tesseract**, the open-source OCR engine, and its Hebrew and English language data. Reading is two jobs: OCR turns the picture into text, and TankIQ's own code finds the fields in that text (the amount next to "ליטר" or "L", the price, the total, the date). A cross-check decides how sure each field is: amount × price per unit should equal the total.
+The reader lives in `reader/`, with its own Docker image, tests, measuring scripts and results ([reader/README.md](../reader/README.md)). It runs on TankIQ's own server.
 
-Alternatives considered: cloud receipt services (AWS Textract, Azure Document Intelligence, Google Document AI), cloud vision models (Claude and others) and local vision models. Tesseract was chosen for this version because it is free, the photo never leaves the server, CI can run the real reader on sample photos, and it is a common requirement in document-processing work. Its weak spot is a dashboard's 7-segment digits and a photo holding both receipt and dashboard, which a vision model reads far better. The reader sits behind an interface (the Strategy pattern, as with the energy types), so another reader can be added later without changing the rest.
+- **Receipt: Tesseract**, the open-source OCR engine, with its Hebrew and English language data, on the receipt cut out of the photo with OpenCV. TankIQ's own code then finds the fields in the text, and a cross-check decides which numbers are right: litres × price per litre, rounded to the agorot, is the total. The check also corrects the misread seen most (the printer's zero, which has a dot in it, read as 8), and works out the price when only litres and total were read. When nothing adds up, the reader says so instead of guessing.
+- **Pump screen and trip meter: a 7-segment reader.** Tesseract is trained on printed fonts and reads neither display. A 7-segment digit is simpler: once a digit is found, checking which of its seven segments are lit says which digit it is. The reader finds rows of equal-height digits, straightens italic ones, and picks the nearest digit pattern; how clearly that digit beat the runner-up marks unsure digits.
+
+Alternatives considered: cloud receipt services (AWS Textract, Azure Document Intelligence, Google Document AI), cloud vision models (Claude and others) and local vision models. Tesseract and OpenCV were chosen for this version because they are free, the photo never leaves the server, the reader can be measured and tested in CI, and they are common requirements in document-processing and computer-vision work. The reader sits behind an interface (the Strategy pattern, as with the energy types), so another reader can be added later without changing the rest.
 
 ### Data protection policy for photos
 
@@ -417,4 +422,4 @@ Decided before any code that touches a photo. A receipt can show a card number, 
 5. **No third party.** Reading happens on TankIQ's own server. A cloud reader, if ever added, would be opt-in, named in the privacy notice, and covered by an agreement with that provider.
 6. **Limits.** Only signed-in users can scan, with a per-user limit on top of the rate limits. Photos are limited in size and type, and in pixel count, so a crafted image cannot exhaust the server's memory.
 7. **Transparency.** The privacy notice says what scanning does with a photo, in these terms.
-8. **Test photos.** The sample receipts in `tests/fixtures/receipts/` are public, in the repository. Each is cropped or covered where it shows a card number, a number plate or a name, and cleaned of metadata by `scripts/prepare_receipt_samples.py`, which also checks that nothing is left.
+8. **Sample photos.** The photos the reader is measured on stay out of the repository (`reader/data/` is ignored by git): even with the card lines covered, a receipt shows a station, a date and a time. Each is cleaned of metadata by `reader/scripts/prepare_photos.py`, which also checks that nothing is left. The reader's tests use drawn digits and text with real misreads instead, so CI needs no photos. Publishing sample photos would first need the time and any card number, plate or name covered.
