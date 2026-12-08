@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.0.1] - 2026-12-08
+
+### Fixed
+- CI's smoke test through nginx still sent an entry with the old `liters` and `price_per_liter` fields, which 3.0.0 refuses (`422`), so the Docker job failed for 3.0.0. It now sends `amount` and `price_per_unit`.
+
 ## [3.0.0] - 2026-12-08
 
 Phase 4, step E2: electric cars.

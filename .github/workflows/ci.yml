@@ -97,7 +97,7 @@ jobs:
              && curl "${send[@]}" -X POST $api/auth/login \
                   -d '{"login": "ci-smoke", "password": "ci password 12345"}' \
              && curl "${send[@]}" -X POST $api/entries/ \
-                  -d '{"date": "2024-11-01", "liters": 40, "price_per_liter": 1.5, "distance": 600}' \
+                  -d '{"date": "2024-11-01", "amount": 40, "price_per_unit": 1.5, "distance": 600}' \
              && curl "${send[@]}" $api/stats/ | grep -q '"entry_count":1'; then
             exit 0
           fi
