@@ -27,12 +27,13 @@ docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 - `src/reader/fields.py`: picks litres, price and total out of the text by the litres × price = total check.
 - `src/reader/display.py`: the 7-segment reader for the trip meter and the pump screen.
 - `src/reader/ocr.py`: Tesseract on an in-memory image (stdin to stdout, no temporary files).
-- `scripts/`: preparing photos, and one measuring script per step, scored against the labels.
+- `src/reader/privacy.py`: the clean copy of a photo (upright, shrunk, no metadata, checked).
+- `scripts/`: adding photos (`add_photos.py`), and one measuring script per step, scored against the labels.
 - `tests/`: unit tests on drawn digits and on text with real misreads; they need no photos.
 
 ## Sample photos
 
-`data/photos/` and `data/labels.csv` are not in the repository (see `.gitignore`): the photos show a station, a date and a time. `scripts/prepare_photos.py` makes every copy upright, strips all metadata (GPS, phone model, time taken), shrinks it, and checks that nothing is left.
+`data/photos/` and `data/labels.csv` are not in the repository (see `.gitignore`): the photos show a station, a date and a time. `scripts/add_photos.py` adds new photos: it makes every copy upright, strips all metadata (GPS, phone model, time taken), shrinks it and checks that nothing is left, then labels it from TankIQ's CSV export by the date in the phone's file name. Cover card numbers, plates and names first, with a solid box.
 
 ## Results so far
 
