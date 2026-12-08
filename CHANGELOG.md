@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.14.1] - 2026-12-08
+
+### Fixed
+- The CI workflow file did not parse, so no CI job ran for 2.13.1 and 2.14.0. In 2.13.1's new nginx rate-limit step, the `\n` in curl's output format had been written as a real line break. Checked locally this time: the YAML parses, and the step runs and finds the 429s.
+
 ## [2.14.0] - 2026-12-08
 
 Phase 4, step E1 (app): more than one car.

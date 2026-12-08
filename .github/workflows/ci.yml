@@ -128,8 +128,7 @@ jobs:
           # 40 requests at once, past nginx's burst of 20: some must get 429
           # (with the default TANKIQ_RATE_LIMIT=on)
           codes=$(for i in $(seq 1 40); do
-            curl -s -o /dev/null -w '%{http_code}
-' http://localhost/api/health &
+            curl -s -o /dev/null -w '%{http_code}\n' http://localhost/api/health &
           done; wait)
           echo "$codes" | sort | uniq -c
           echo "$codes" | grep -q '^429$'
