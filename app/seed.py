@@ -96,8 +96,8 @@ def _auth_service(session: Session) -> AuthService:
 
 def reset_demo(session: Session, today: date | None = None) -> User:
     """
-    Create the demo account if missing, replace its entries with the demo data
-    and put its vehicle back to the default units.
+    Create the demo account if missing, put it back to one car with the
+    default units, and replace that car's entries with the demo data.
     """
     users = UserRepository(session)
     demo = users.find_demo()
@@ -108,13 +108,14 @@ def reset_demo(session: Session, today: date | None = None) -> User:
         demo.is_demo = True
         print(f"Created the demo account ({DEMO_USERNAME}).")
 
-    entries = EntryService(FuelEntryRepository(session, demo.id))
+    # Visitors may have added cars or changed the units: back to one car, the
+    # default one (deleting the other cars deletes their entries)
+    car = VehicleService(VehicleRepository(session, demo.id)).reset()
+    entries = EntryService(FuelEntryRepository(session, demo.id, car.id))
     entries.delete_all()
     result = entries.bulk_import(demo_entries(today or date.today()))
     if result.skipped:  # the generator is wrong; fail loudly rather than seed half the data
         raise RuntimeError(f"Demo data rejected: {result.skipped[0].error}")
-    # Visitors may have changed the units too
-    VehicleService(VehicleRepository(session, demo.id)).reset()
     print(f"Reset the demo data ({result.imported} entries).")
     return demo
 

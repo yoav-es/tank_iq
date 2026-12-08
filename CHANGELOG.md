@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.13.0] - 2026-12-08
+
+Phase 4, step E1 (backend): more than one car per account.
+
+### Added
+- `/vehicles`: list, add (up to 10 per account), read, change and delete cars. Deleting a car asks for the password, deletes its fill-ups, and is refused for the last car.
+- Every fill-up belongs to one car. The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or the first car without it. Entries in responses carry `vehicle_id`.
+- Migration 0009 in three steps: add `fuel_entries.vehicle_id`, give every account that has entries the default car if it had none and link its entries to its first car, then make the column required.
+- The database refuses an entry linked to another user's car: `(vehicle_id, user_id)` is a foreign key to `(vehicles.id, vehicles.user_id)`. Deleting a car deletes its entries.
+- Tests (`tests/test_cars.py`): cars per account, fill-ups and statistics per car, odometer checks per car, deleting cars, another user's car (404 on every route, refused by the database), export, demo reset and the migration.
+
+### Changed
+- Odometer readings are checked per car, and their messages use that car's distance unit.
+- The account export lists `vehicles` (all cars) instead of `vehicle`, and every entry names its car.
+- The daily demo reset also removes cars visitors added.
+- `GET` and `PUT /vehicle` still work, on the first car, and are marked deprecated.
+
 ## [2.12.4] - 2026-12-07
 
 ### Fixed

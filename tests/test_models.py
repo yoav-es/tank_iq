@@ -82,13 +82,20 @@ def test_fuel_entry_update_requires_all_fields():
     "db_data, expected_cost, expected_kmpl",
     [
         (
-            {**VALID_DATA, "id": 1, "total_cost": 78.275, "km_per_liter": 8.910891},
+            {
+                **VALID_DATA,
+                "id": 1,
+                "vehicle_id": 1,
+                "total_cost": 78.275,
+                "km_per_liter": 8.910891,
+            },
             78.275,
             8.910891,
         ),
         (
             {
                 "id": 5,
+                "vehicle_id": 2,
                 "date": "2023-01-01",
                 "liters": 25.0,
                 "price_per_liter": 1.0,
@@ -114,6 +121,7 @@ def test_fuel_entry_db_includes_id_and_fields():
     """FuelEntryDB includes id, total_cost, and km_per_liter."""
     entry = FuelEntryDB(
         id=1,
+        vehicle_id=1,
         date="2024-11-01",
         liters=20.0,
         price_per_liter=2.5,
@@ -230,6 +238,7 @@ def test_entry_list_structure():
     """EntryList includes list of FuelEntryDB and OverallStats."""
     entry1 = FuelEntryDB(
         id=1,
+        vehicle_id=1,
         date="2024-11-05",
         liters=30.0,
         price_per_liter=2.0,
@@ -240,6 +249,7 @@ def test_entry_list_structure():
     )
     entry2 = FuelEntryDB(
         id=2,
+        vehicle_id=1,
         date="2024-11-06",
         liters=25.0,
         price_per_liter=1.9,

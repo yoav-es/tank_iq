@@ -26,10 +26,16 @@ import app.auth
 from app.auth import AuthService
 from app.config import Settings
 from app.dependencies import SESSION_COOKIE
+from app.models import DEFAULT_VEHICLE
 from app.rate_limit import limiter
-from app.repositories import FuelEntryRepository, SessionRepository, UserRepository
+from app.repositories import (
+    FuelEntryRepository,
+    SessionRepository,
+    UserRepository,
+    VehicleRepository,
+)
 from app.server import create_app
-from app.tables import Base, User
+from app.tables import Base, User, Vehicle
 
 TEST_PASSWORD = "test password 123"
 
@@ -134,7 +140,22 @@ def session(app):
         yield db_session
 
 
+def add_car(session, user_id: int, name: str = "My car") -> Vehicle:
+    """A car for a user, saved to the test database (default units)."""
+    car = VehicleRepository(session, user_id).add(
+        Vehicle(**DEFAULT_VEHICLE.model_copy(update={"name": name}).model_dump())
+    )
+    session.commit()
+    return car
+
+
 @pytest.fixture
-def repository(session, user):
-    """The fuel entry repository of `user`, on the test database."""
-    return FuelEntryRepository(session, user.id)
+def vehicle(session, user):
+    """A car of `user`, on the test database."""
+    return add_car(session, user.id)
+
+
+@pytest.fixture
+def repository(session, user, vehicle):
+    """The fuel entry repository of `user`'s car, on the test database."""
+    return FuelEntryRepository(session, user.id, vehicle.id)

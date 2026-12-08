@@ -109,5 +109,5 @@ def test_odometer_messages_use_the_users_distance_unit(client):
 def test_account_export_includes_the_vehicle(client):
     client.put("/vehicle", json=US_CAR)
     export = client.get("/account/export").json()
-    assert export["vehicle"]["name"] == "Pickup"
-    assert export["vehicle"]["currency"] == "USD"
+    assert export["vehicles"][0]["name"] == "Pickup"
+    assert export["vehicles"][0]["currency"] == "USD"

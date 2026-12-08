@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from app.models import (
     DEFAULT_VEHICLE,
     MAX_DISTANCE_KM,
+    MAX_VEHICLES,
     BulkImportResult,
     BulkImportSkipped,
     DetailedStats,
@@ -52,7 +53,7 @@ class EntryNotFoundError(Exception):
 
 class EntryRuleError(Exception):
     """
-    An entry breaks a rule that depends on the user's other entries, such as
+    An entry breaks a rule that depends on the car's other entries, such as
     odometer readings going up with the date (reported to clients as 422).
     """
 
@@ -88,7 +89,7 @@ def _to_dict(entry: FuelEntry) -> dict[str, Any]:
 def _to_api(entry: FuelEntry) -> FuelEntryDB:
     """A stored entry plus its calculated fields (total cost, km/L)."""
     stats = calculate_entry_stats(entry.liters, entry.price_per_liter, entry.distance)
-    return FuelEntryDB.model_validate({**_to_dict(entry), **stats})
+    return FuelEntryDB.model_validate({**_to_dict(entry), "vehicle_id": entry.vehicle_id, **stats})
 
 
 def _to_period_stats(totals: PeriodTotals) -> TimePeriodStats:
@@ -116,34 +117,84 @@ def _validation_reason(exc: ValidationError) -> str:
 KM_PER_MILE = 1.609344
 
 
+class VehicleNotFoundError(Exception):
+    """The requested car does not exist, or is another user's (reported as 404)."""
+
+    def __init__(self, vehicle_id: int):
+        super().__init__(f"Vehicle {vehicle_id} not found")
+        self.vehicle_id = vehicle_id
+
+
+class VehicleRuleError(Exception):
+    """A change to the user's cars that is not allowed (reported to clients as 422)."""
+
+
 class VehicleService:
-    """The user's vehicle: its name, and the units and currency the app shows."""
+    """
+    The user's cars: their names, and the units and currency the app shows.
+
+    An account always has at least one car once it is used: the first is
+    created with the defaults (km, litres, km/L, ILS) when it is first asked
+    for, and the last one cannot be deleted.
+    """
 
     def __init__(self, repository: VehicleRepository):
         self.repository = repository
 
-    def get(self) -> VehicleOut:
-        """The vehicle; an account without one gets the default (km, litres, km/L, ILS)."""
-        return VehicleOut.model_validate(self._get_or_create())
+    def list(self) -> list[VehicleOut]:
+        """The user's cars, oldest first (never empty)."""
+        self._first_or_create()
+        return [VehicleOut.model_validate(vehicle) for vehicle in self.repository.list()]
 
-    def update(self, settings: VehicleSettings) -> VehicleOut:
-        vehicle = self._get_or_create()
+    def get(self, vehicle_id: int) -> VehicleOut:
+        return VehicleOut.model_validate(self.resolve(vehicle_id))
+
+    def resolve(self, vehicle_id: int | None = None) -> Vehicle:
+        """The car a request is about: the one named, or the user's first."""
+        if vehicle_id is None:
+            return self._first_or_create()
+        vehicle = self.repository.get(vehicle_id)
+        if vehicle is None:
+            raise VehicleNotFoundError(vehicle_id)
+        return vehicle
+
+    def create(self, settings: VehicleSettings) -> VehicleOut:
+        if self.repository.count() >= MAX_VEHICLES:
+            raise VehicleRuleError(f"An account can have up to {MAX_VEHICLES} cars.")
+        vehicle = self.repository.add(Vehicle(**settings.model_dump()))
+        logger.info("Created vehicle %s.", vehicle.id)
+        return VehicleOut.model_validate(vehicle)
+
+    def update(self, vehicle_id: int | None, settings: VehicleSettings) -> VehicleOut:
+        """Change a car's name, units or currency (the first car when no id is given)."""
+        vehicle = self.resolve(vehicle_id)
         for field, value in settings.model_dump().items():
             setattr(vehicle, field, value)
         logger.info("Updated vehicle %s.", vehicle.id)
         return VehicleOut.model_validate(vehicle)
 
-    def reset(self) -> VehicleOut:
-        """Back to the default name, units and currency (the daily demo reset)."""
-        return self.update(DEFAULT_VEHICLE)
+    def delete(self, vehicle_id: int) -> None:
+        """Delete a car and its entries; the last car stays."""
+        vehicle = self.resolve(vehicle_id)
+        if self.repository.count() <= 1:
+            raise VehicleRuleError("This is your only car: add another before deleting it.")
+        self.repository.delete(vehicle)
+        logger.warning("Deleted vehicle %s and its entries.", vehicle_id)
 
-    def distance_unit(self) -> str:
-        """km or mi, for messages; km while the account has no vehicle yet."""
-        vehicle = self.repository.get()
-        return vehicle.distance_unit if vehicle is not None else "km"
+    def reset(self) -> Vehicle:
+        """
+        Back to one car with the default name, units and currency, and none of
+        the others (the daily demo reset). Returns that car.
+        """
+        first = self._first_or_create()
+        for vehicle in self.repository.list():
+            if vehicle.id != first.id:
+                self.repository.delete(vehicle)
+        self.update(first.id, DEFAULT_VEHICLE)
+        return first
 
-    def _get_or_create(self) -> Vehicle:
-        vehicle = self.repository.get()
+    def _first_or_create(self) -> Vehicle:
+        vehicle = self.repository.first()
         if vehicle is None:
             vehicle = self.repository.add(Vehicle(**DEFAULT_VEHICLE.model_dump()))
             logger.info("Created the default vehicle %s.", vehicle.id)
@@ -151,16 +202,16 @@ class VehicleService:
 
 
 class EntryService:
-    """Use cases for fuel entries."""
+    """Use cases for the fuel entries of one car."""
 
-    def __init__(self, repository: FuelEntryRepository, vehicle: VehicleService | None = None):
+    def __init__(self, repository: FuelEntryRepository, distance_unit: str = "km"):
         self.repository = repository
-        # Only for messages: distances in them are given in the user's unit
-        self.vehicle = vehicle
+        # Only for messages: distances in them are given in the car's unit
+        self.distance_unit = distance_unit
 
     def _distance_text(self, km: float) -> str:
-        """A distance for a message, in the user's unit: "10,000 km" or "6,214 mi"."""
-        if self.vehicle is not None and self.vehicle.distance_unit() == "mi":
+        """A distance for a message, in the car's unit: "10,000 km" or "6,214 mi"."""
+        if self.distance_unit == "mi":
             return f"{km / KM_PER_MILE:,.0f} mi"
         return f"{km:,.0f} km"
 
@@ -187,7 +238,7 @@ class EntryService:
 
     def _checked_row(self, data: FuelEntryBase, entry_id: int | None = None) -> dict[str, Any]:
         """
-        Column values for an entry, checked against the user's other odometer
+        Column values for an entry, checked against the car's other odometer
         readings, with the distance worked out from the readings when it was
         left out.
 
@@ -274,7 +325,7 @@ class EntryService:
     # --- Reading and statistics ---
 
     def list_all(self) -> list[FuelEntryDB]:
-        """All of the user's entries, newest first (for the data export)."""
+        """All of the car's entries, newest first (for the data export)."""
         return [_to_api(entry) for entry in self.repository.list()]
 
     def list_with_stats(self) -> EntryList:

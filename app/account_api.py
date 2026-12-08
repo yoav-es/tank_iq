@@ -18,10 +18,11 @@ from app.dependencies import (
     SESSION_COOKIE,
     AuthServiceDep,
     CurrentUser,
-    EntryServiceDep,
+    SessionDep,
     SettingsDep,
     VehicleServiceDep,
     clear_session_cookie,
+    entry_service_for,
 )
 from app.models import (
     AccountExport,
@@ -39,10 +40,16 @@ router = APIRouter(prefix="/account", tags=["Account"])
 @router.get("/export", response_model=AccountExport)
 @limiter.limit(EXPORT_LIMIT)
 def export_my_data(
-    request: Request, user: CurrentUser, entries: EntryServiceDep, vehicle: VehicleServiceDep
+    request: Request, user: CurrentUser, session: SessionDep, vehicles: VehicleServiceDep
 ) -> Response:
-    """Download everything stored about the user (account, vehicle and all entries) as JSON."""
+    """Download everything stored about the user (account, cars and all entries) as JSON."""
     now = utc_now()
+    cars = vehicles.list()
+    entries = [
+        entry
+        for car in cars
+        for entry in entry_service_for(session, vehicles.resolve(car.id)).list_all()
+    ]
     export = AccountExport(
         exported_at=now,
         account=AccountInfo(
@@ -51,8 +58,8 @@ def export_my_data(
             # SQLite returns times without a zone; they are stored in UTC
             created_at=user.created_at.replace(tzinfo=user.created_at.tzinfo or UTC),
         ),
-        vehicle=vehicle.get(),
-        entries=entries.list_all(),
+        vehicles=cars,
+        entries=entries,
     )
     filename = f"tankiq-export-{user.username}-{now:%Y%m%d}.json"
     return JSONResponse(
@@ -98,6 +105,6 @@ def delete_my_account(
     auth: AuthServiceDep,
     settings: SettingsDep,
 ) -> None:
-    """Delete the account and all its entries (the password is required). Cannot be undone."""
+    """Delete the account, its cars and all entries (the password is required). Cannot be undone."""
     auth.delete_account(user, confirmation.password)
     clear_session_cookie(response, settings)

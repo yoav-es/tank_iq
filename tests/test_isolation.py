@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 
 from app.repositories import FuelEntryRepository
 from app.tables import FuelEntry, User
-from tests.conftest import TEST_PASSWORD
+from tests.conftest import TEST_PASSWORD, add_car
 
 A_ENTRY = {"date": "2024-11-01", "liters": 40.0, "price_per_liter": 1.5, "distance": 600.0}
 B_ENTRY = {"date": "2024-11-02", "liters": 20.0, "price_per_liter": 2.0, "distance": 250.0}
@@ -150,8 +150,8 @@ def test_deleting_an_account_deletes_its_entries(client, client_b, a_entry_id, b
 
 def test_repository_never_returns_other_users_rows(session, user, make_user):
     other = make_user("dummy2")
-    mine = FuelEntryRepository(session, user.id)
-    theirs = FuelEntryRepository(session, other.id)
+    mine = FuelEntryRepository(session, user.id, add_car(session, user.id).id)
+    theirs = FuelEntryRepository(session, other.id, add_car(session, other.id).id)
     theirs.add(FuelEntry(date=date(2024, 1, 1), liters=1, price_per_liter=1, distance=1))
     session.commit()
 

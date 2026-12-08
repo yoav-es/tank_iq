@@ -8,9 +8,11 @@ delete) and hides how rows are queried. The rest of the code never builds a
 query, so changing the database (e.g. SQLite -> PostgreSQL) or adding a filter
 that every query must apply happens in this one place.
 
-The fuel entry repository is scoped to one user: it is created with the
-signed-in user's id, sets it on every entry it adds and filters every query
-by it. Code above it cannot reach another user's entries, even by mistake.
+The fuel entry repository is scoped to one car of one user: it is created
+with the signed-in user's id and the car's id, sets both on every entry it
+adds and filters every query by both. Code above it cannot reach another
+user's entries, or another car's, even by mistake. The vehicle repository is
+scoped to the user in the same way.
 
 The repository does not commit: the per-request session commits once at the
 end (Unit of Work, see app/dependencies.py).
@@ -46,10 +48,25 @@ class VehicleRepository:
         self.session = session
         self.user_id = user_id
 
-    def get(self) -> Vehicle | None:
-        """This user's vehicle (the first, while there is one per account), or None."""
-        query = select(Vehicle).where(Vehicle.user_id == self.user_id).order_by(Vehicle.id)
+    def _owned(self):
+        return Vehicle.user_id == self.user_id
+
+    def list(self) -> Sequence[Vehicle]:
+        """This user's cars, oldest first."""
+        return self.session.scalars(select(Vehicle).where(self._owned()).order_by(Vehicle.id)).all()
+
+    def first(self) -> Vehicle | None:
+        """This user's oldest car (the one used when a request names none), or None."""
+        query = select(Vehicle).where(self._owned()).order_by(Vehicle.id)
         return self.session.scalars(query).first()
+
+    def get(self, vehicle_id: int) -> Vehicle | None:
+        """This user's car with this id, or None (also when another user owns it)."""
+        query = select(Vehicle).where(Vehicle.id == vehicle_id, self._owned())
+        return self.session.scalars(query).first()
+
+    def count(self) -> int:
+        return self.session.scalar(select(func.count(Vehicle.id)).where(self._owned())) or 0
 
     def add(self, vehicle: Vehicle) -> Vehicle:
         """Stage a new vehicle for this user, so its id is assigned."""
@@ -58,43 +75,53 @@ class VehicleRepository:
         self.session.flush()
         return vehicle
 
+    def delete(self, vehicle: Vehicle) -> None:
+        """Remove a car; the database deletes its entries with it."""
+        self.session.delete(vehicle)
+        self.session.flush()
+
 
 class FuelEntryRepository:
-    """Data access for one user's rows in the fuel_entries table."""
+    """Data access for the rows of one car of one user in the fuel_entries table."""
 
-    def __init__(self, session: Session, user_id: int):
+    def __init__(self, session: Session, user_id: int, vehicle_id: int):
         self.session = session
         self.user_id = user_id
+        self.vehicle_id = vehicle_id
 
     def _owned(self):
-        """The condition every query applies: entries of this repository's user."""
-        return FuelEntry.user_id == self.user_id
+        """The condition every query applies: entries of this user's car."""
+        return and_(FuelEntry.user_id == self.user_id, FuelEntry.vehicle_id == self.vehicle_id)
+
+    def _claim(self, entry: FuelEntry) -> None:
+        entry.user_id = self.user_id
+        entry.vehicle_id = self.vehicle_id
 
     def add(self, entry: FuelEntry) -> FuelEntry:
-        """Stage a new entry for this user, so its id is assigned."""
-        entry.user_id = self.user_id
+        """Stage a new entry for this car, so its id is assigned."""
+        self._claim(entry)
         self.session.add(entry)
         self.session.flush()
         return entry
 
     def add_many(self, entries: Iterable[FuelEntry]) -> int:
-        """Stage several new entries for this user; returns how many."""
+        """Stage several new entries for this car; returns how many."""
         entries = list(entries)
         for entry in entries:
-            entry.user_id = self.user_id
+            self._claim(entry)
         self.session.add_all(entries)
         self.session.flush()
         return len(entries)
 
     def get(self, entry_id: int) -> FuelEntry | None:
-        """This user's entry with this id, or None (also when another user owns it)."""
+        """This car's entry with this id, or None (also another car's or user's)."""
         query = select(FuelEntry).where(FuelEntry.id == entry_id, self._owned())
         return self.session.scalars(query).first()
 
     def list(
         self, start_date: date | None = None, end_date: date | None = None
     ) -> Sequence[FuelEntry]:
-        """This user's entries, newest first, optionally within a date range (inclusive)."""
+        """This car's entries, newest first, optionally within a date range (inclusive)."""
         query = select(FuelEntry).where(self._owned())
         if start_date is not None:
             query = query.where(FuelEntry.date >= start_date)
@@ -105,7 +132,7 @@ class FuelEntryRepository:
 
     def reading_before(self, day: date, entry_id: int | None = None) -> FuelEntry | None:
         """
-        This user's latest entry with an odometer reading before a fill-up on
+        This car's latest entry with an odometer reading before a fill-up on
         `day`. Fill-ups on the same day count as earlier when their id is lower
         (or always, for a new fill-up, which has no id yet). The entry itself
         never counts, also when its date is being changed.
@@ -121,7 +148,7 @@ class FuelEntryRepository:
         return self.session.scalars(query).first()
 
     def reading_after(self, day: date, entry_id: int | None = None) -> FuelEntry | None:
-        """This user's earliest entry with an odometer reading after a fill-up on `day`."""
+        """This car's earliest entry with an odometer reading after a fill-up on `day`."""
         later = FuelEntry.date > day
         query = select(FuelEntry).where(self._owned(), FuelEntry.odometer.is_not(None))
         if entry_id is not None:
@@ -136,13 +163,13 @@ class FuelEntryRepository:
         self.session.flush()
 
     def delete_all(self) -> int:
-        """Remove all of this user's entries; returns how many were removed."""
+        """Remove all of this car's entries; returns how many were removed."""
         result = self.session.execute(delete(FuelEntry).where(self._owned()))
         return result.rowcount
 
     def totals_by_period(self, by_month: bool) -> builtins.list[PeriodTotals]:
         """
-        This user's sums per year, or per year and month, newest first.
+        This car's sums per year, or per year and month, newest first.
 
         extract() is translated by SQLAlchemy into each database's own date
         function (strftime in SQLite, EXTRACT in PostgreSQL).
@@ -208,7 +235,7 @@ class UserRepository:
         return self.session.scalars(select(User).where(User.is_demo.is_(True))).first()
 
     def delete(self, user: User) -> None:
-        """Delete an account; the database deletes its entries and sessions with it."""
+        """Delete an account; the database deletes its cars, entries and sessions with it."""
         self.session.delete(user)
         self.session.flush()
 

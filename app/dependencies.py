@@ -7,7 +7,7 @@ Pattern: Dependency injection. Routes declare what they need as parameters
 for each request:
 
     request -> database session -> repositories -> services -> route
-                                                -> signed-in user
+                                                -> signed-in user -> chosen car
 
 No route creates its own collaborators, so each piece can be replaced in one
 place: tests swap the database through create_app(settings).
@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import Depends, Request, Response
+from fastapi import Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.auth import AuthService
@@ -29,7 +29,7 @@ from app.repositories import (
     VehicleRepository,
 )
 from app.services import EntryService, VehicleService
-from app.tables import User
+from app.tables import User, Vehicle
 
 SESSION_COOKIE = "tankiq_session"
 
@@ -129,21 +129,48 @@ def get_current_user(
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def get_entry_service(session: SessionDep, user: CurrentUser) -> EntryService:
-    """
-    The entry service for the signed-in user. Every route that uses it is
-    therefore closed to visitors who are not signed in (401), and sees only
-    the user's own entries (the repository is scoped to the user).
-    """
-    return EntryService(FuelEntryRepository(session, user.id), get_vehicle_service(session, user))
-
-
-EntryServiceDep = Annotated[EntryService, Depends(get_entry_service)]
-
-
 def get_vehicle_service(session: SessionDep, user: CurrentUser) -> VehicleService:
-    """The signed-in user's vehicle (units and currency)."""
+    """The signed-in user's cars (names, units and currency)."""
     return VehicleService(VehicleRepository(session, user.id))
 
 
 VehicleServiceDep = Annotated[VehicleService, Depends(get_vehicle_service)]
+
+
+def get_current_vehicle(
+    vehicles: VehicleServiceDep,
+    vehicle_id: Annotated[
+        int | None,
+        Query(description="The car whose fill-ups to use (see /vehicles); default: the first"),
+    ] = None,
+) -> Vehicle:
+    """
+    The car a request is about, from ?vehicle_id=. Another user's car is not
+    found (404), exactly like a car that does not exist. Without the
+    parameter it is the user's first car, so clients written before there
+    could be more than one car keep working.
+    """
+    return vehicles.resolve(vehicle_id)
+
+
+CurrentVehicle = Annotated[Vehicle, Depends(get_current_vehicle)]
+
+
+def entry_service_for(session: Session, vehicle: Vehicle) -> EntryService:
+    """The entry service for one car (its user is the car's user)."""
+    return EntryService(
+        FuelEntryRepository(session, vehicle.user_id, vehicle.id),
+        distance_unit=vehicle.distance_unit,
+    )
+
+
+def get_entry_service(session: SessionDep, vehicle: CurrentVehicle) -> EntryService:
+    """
+    The entry service for the signed-in user's chosen car. Every route that
+    uses it is therefore closed to visitors who are not signed in (401), and
+    sees only that car's entries (the repository is scoped to user and car).
+    """
+    return entry_service_for(session, vehicle)
+
+
+EntryServiceDep = Annotated[EntryService, Depends(get_entry_service)]

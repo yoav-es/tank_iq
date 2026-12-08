@@ -24,10 +24,12 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
     Text,
+    UniqueConstraint,
     false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -38,17 +40,34 @@ class Base(DeclarativeBase):
 
 
 class FuelEntry(Base):
-    """One fill-up, owned by one user (deleted with the account)."""
+    """
+    One fill-up of one of a user's cars (deleted with the car, and with the account).
+
+    The car is named by (vehicle_id, user_id) together, and that pair must be
+    a car of this user: the database itself refuses an entry linked to
+    another user's car, whatever the code above it does.
+    """
 
     __tablename__ = "fuel_entries"
-    # Every query asks for one user's entries ordered or filtered by date
-    __table_args__ = (Index("ix_fuel_entries_user_id_date", "user_id", "date"),)
+    __table_args__ = (
+        # The user's entries (account export, account deletion)
+        Index("ix_fuel_entries_user_id_date", "user_id", "date"),
+        # Every other query asks for one car's entries ordered or filtered by date
+        Index("ix_fuel_entries_vehicle_id_date", "vehicle_id", "date"),
+        ForeignKeyConstraint(
+            ["vehicle_id", "user_id"],
+            ["vehicles.id", "vehicles.user_id"],
+            ondelete="CASCADE",
+            name="fk_fuel_entries_vehicle_user",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE", name="fk_fuel_entries_user_id_users"),
         nullable=False,
     )
+    vehicle_id: Mapped[int] = mapped_column(Integer, nullable=False)
     date: Mapped[date_type] = mapped_column(Date, nullable=False)
     liters: Mapped[float] = mapped_column(Float, nullable=False)
     price_per_liter: Mapped[float] = mapped_column(Float, nullable=False)
@@ -57,7 +76,10 @@ class FuelEntry(Base):
     odometer: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     def __repr__(self) -> str:
-        return f"FuelEntry(id={self.id}, user_id={self.user_id}, date={self.date})"
+        return (
+            f"FuelEntry(id={self.id}, user_id={self.user_id}, "
+            f"vehicle_id={self.vehicle_id}, date={self.date})"
+        )
 
 
 class User(Base):
@@ -117,10 +139,13 @@ class Vehicle(Base):
     Entries are always stored in kilometres, litres and price per litre; the
     vehicle only says how to show them (the app converts at the screen), so
     changing the units never rewrites data. The currency is a label: amounts
-    are not converted. One per account for now.
+    are not converted. An account has one or more; its entries belong to one each.
     """
 
     __tablename__ = "vehicles"
+    # (id, user_id) is unique anyway (id is): this names the pair so entries
+    # can point at it, which ties each entry's car to the entry's own user.
+    __table_args__ = (UniqueConstraint("id", "user_id", name="uq_vehicles_id_user_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(

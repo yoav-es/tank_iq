@@ -169,6 +169,8 @@ class FuelEntryDB(FuelEntryFields):
     """
 
     id: int
+    # The car this fill-up belongs to (see /vehicles)
+    vehicle_id: int
     total_cost: float
     km_per_liter: float
 
@@ -318,10 +320,11 @@ DistanceUnit = Literal["km", "mi"]
 VolumeUnit = Literal["L", "gal_us", "gal_uk"]
 EfficiencyUnit = Literal["km_per_l", "l_per_100km", "mpg_us", "mpg_uk"]
 MAX_VEHICLE_NAME_LENGTH = 60
+MAX_VEHICLES = 10  # cars per account: a household's, with room to spare
 
 
 class VehicleSettings(BaseModel):
-    """A vehicle's name and display units, as sent by the client (PUT /vehicle)."""
+    """A vehicle's name and display units, as sent by the client (POST and PUT /vehicles)."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -334,7 +337,7 @@ class VehicleSettings(BaseModel):
 
 
 class VehicleOut(VehicleSettings):
-    """A stored vehicle (GET /vehicle)."""
+    """A stored vehicle (GET /vehicles)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -350,5 +353,6 @@ class AccountExport(BaseModel):
 
     exported_at: datetime
     account: AccountInfo
-    vehicle: VehicleOut
+    vehicles: list[VehicleOut]
+    # Every car's entries; each names its car with vehicle_id
     entries: list[FuelEntryDB]
