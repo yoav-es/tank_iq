@@ -18,6 +18,7 @@ This document describes how TankIQ looks and why: what the interface was like, w
 7. [Accessibility](#7-accessibility)
 8. [Implementation plan](#8-implementation-plan)
 9. [Phase 4](#9-phase-4)
+10. [Future development options](#10-future-development-options)
 
 ---
 
@@ -318,7 +319,7 @@ It is parked because it needs a fixed address. The phone treats every address as
 
 ## 9. Phase 4
 
-Phase 4 turns "one person, one petrol car" into "one person, any number of cars". Planned: more than one car (E1), electric cars (E2), and optionally comparing cars (E3).
+Phase 4 turns "one person, one petrol car" into "one person, any number of cars". Built: more than one car (E1) and electric cars (E2). Comparing cars (E3) was decided against; see the end of this section.
 
 ### More than one car (E1, 2.13.0–2.14.0)
 
@@ -354,3 +355,34 @@ Decisions made while building it:
 3. **Contract:** remove the old names only after the sunset date, once the logs show no one uses them.
 
 The other common route is a versioned API: keep `/v1` frozen with the old fields and put the new shape in `/v2`, retiring `/v1` on a published date. Expand-migrate-contract suits small changes like a rename; a version suits a change in meaning, which this one partly is (an amount is no longer always litres).
+
+### Decided against: comparing cars (E3)
+
+E3 would have put the user's cars side by side. Efficiency cannot be compared across kinds (km/L and kWh/100 km measure different things), so the comparison would have been cost per km. It was dropped: TankIQ is for personal use, and someone with two cars mostly wants to know what each one costs, not to rank them. Cost per km is kept as an option for each car's own statistics (section 10).
+
+## 10. Future development options
+
+Ideas that fit TankIQ but are not planned. Each would be its own step, planned and approved before it is built.
+
+### Year in review
+
+A year-end report on one's own data, in the style of a music app's "wrapped": a few full-screen cards to step through, offered on the Dashboard in December and January and kept for past years.
+- **Backend:** one route, e.g. `GET /stats/year-in-review?year=2026`, worked out in the database. Candidates: distance as a trip ("Tel Aviv to Paris and back"), money spent, the cheapest and dearest fill-up or charge, the best and busiest month, the longest gap between entries, this year against last year, CO₂ for a fuel car, and, for an electric car, what the same distance would have cost in petrol at that year's prices.
+- **Frontend:** the cards, with the motion the app already has (and none for users who ask for reduced motion).
+- **Demo:** it has three years of data, so it would show 2024 to 2026.
+
+### Cost per km
+
+One more figure on each car's Statistics: money spent divided by distance. It is the one number that means the same for a fuel car and an electric one.
+
+### Offline mode (C2)
+
+Parked until there is a fixed address (hosting, or a named tunnel on a domain); see section 8.
+
+### Hosting and accounts
+
+Hosting, sign-up and password reset are frozen for now: TankIQ runs locally, and accounts are created from the command line.
+
+### Not planned: social features
+
+Friends, comparing results with other users and sharing reports are out of scope. TankIQ stays a personal app.

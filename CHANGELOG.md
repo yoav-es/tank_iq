@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.4] - 2026-12-08
+
+### Documentation
+- Design notes: comparing cars (E3) is recorded as decided against, with the reason. A new section, "10. Future development options", lists ideas that fit TankIQ but are not planned: a year-end "year in review" report, cost per km per car, offline mode (parked), hosting and accounts (frozen), and social features (not planned).
+
 ## [3.1.3] - 2026-12-08
 
 ### Changed
