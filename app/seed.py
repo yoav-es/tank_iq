@@ -58,7 +58,7 @@ DEMO_NOTES = [
 def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> list[dict[str, Any]]:
     """
     About three years of believable fill-ups ending today: one every 6-13
-    days, 32-48 liters, fuel efficiency that dips in summer (air
+    days, 32-48 litres, fuel efficiency that dips in summer (air
     conditioning), and a price that drifts within a realistic range.
     """
     rng = random.Random(seed)
@@ -67,17 +67,17 @@ def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> list[dict[str, Any]
     day = today
     price = 7.0
     while day > start:
-        liters = round(rng.uniform(32, 48), 2)
+        amount = round(rng.uniform(32, 48), 2)
         summer = day.month in (6, 7, 8, 9)
-        km_per_liter = rng.gauss(15.5 if summer else 16.8, 1.2)
+        km_per_unit = rng.gauss(15.5 if summer else 16.8, 1.2)
         price = min(8.2, max(5.8, price + rng.uniform(-0.12, 0.12)))
         notes: str | None = rng.choice(DEMO_NOTES) if rng.random() < 0.15 else None
         rows.append(
             {
                 "date": day.isoformat(),
-                "liters": liters,
-                "price_per_liter": round(price, 2),
-                "distance": round(liters * km_per_liter, 1),
+                "amount": amount,
+                "price_per_unit": round(price, 2),
+                "distance": round(amount * km_per_unit, 1),
                 "notes": notes,
             }
         )

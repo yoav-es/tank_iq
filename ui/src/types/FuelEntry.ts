@@ -7,10 +7,10 @@ import type { UnitFormat } from '../utils/units';
 export interface FuelEntryBase {
   /** Date of entry in YYYY-MM-DD format (nullable) */
   date: string | null;
-  /** Liters of fuel filled */
-  liters: number;
-  /** Price per liter of fuel */
-  price_per_liter: number;
+  /** How much went in, in the car's base unit: litres of fuel or kWh */
+  amount: number;
+  /** Price per base unit (per litre or per kWh) */
+  price_per_unit: number;
   /** Distance driven since last fill */
   distance: number;
   /** Optional notes for the entry */
@@ -38,8 +38,8 @@ export interface FuelEntryDB extends FuelEntryBase {
   vehicle_id: number;
   /** Total cost for this entry */
   total_cost: number;
-  /** Efficiency in km per liter */
-  km_per_liter: number;
+  /** Efficiency in km per base unit (km/L or km/kWh) */
+  km_per_unit: number;
 }
 
 /**
@@ -47,11 +47,11 @@ export interface FuelEntryDB extends FuelEntryBase {
  */
 export interface OverallStats {
   total_distance: number;
-  total_liters: number;
+  total_amount: number;
   total_cost: number;
   entry_count: number;
-  average_km_per_liter: number;
-  average_cost_per_liter: number;
+  average_km_per_unit: number;
+  average_cost_per_unit: number;
   best_month_efficiency: number;
   best_year_efficiency: number;
 }
@@ -62,12 +62,12 @@ export interface OverallStats {
 export interface TimePeriodStats {
   /** Label for the period (e.g., "2024-07" or "2023") */
   period_label: string;
-  total_liters: number;
+  total_amount: number;
   total_cost: number;
   total_distance: number;
   count: number;
-  average_km_per_liter: number;
-  average_cost_per_liter: number;
+  average_km_per_unit: number;
+  average_cost_per_unit: number;
 }
 
 /**
@@ -99,14 +99,14 @@ export interface EntryListResponse {
 /**
  * What the fill-up form holds: numbers stay empty (null) until typed, instead of showing 0.
  * They are in the user's units (miles, gallons, price per gallon...); formToInput
- * converts them to the km, litres and price per litre the API takes.
+ * converts them to the km, base unit (litres or kWh) and price per base unit the API takes.
  */
 export interface FuelEntryForm {
   date: string;
   odometer: number | null;
   distance: number | null;
-  liters: number | null;
-  price_per_liter: number | null;
+  amount: number | null;
+  price_per_unit: number | null;
   notes: string;
 }
 
@@ -124,8 +124,8 @@ export function blankForm(): FuelEntryForm {
     date: todayIso(),
     odometer: null,
     distance: null,
-    liters: null,
-    price_per_liter: null,
+    amount: null,
+    price_per_unit: null,
     notes: '',
   };
 }
@@ -137,15 +137,15 @@ const round = (value: number, decimals: number): number => Number(value.toFixed(
  * A form filled in from a saved fill-up, for editing it, in the user's units.
  * Values are rounded to what the fields take (odometer to whole units, distance
  * to 0.1, the rest to 0.01): saving unchanged in miles or gallons can move a
- * stored value by that rounding; in km and litres nothing changes.
+ * stored value by that rounding; in km, litres and kWh nothing changes.
  */
 export function formFromEntry(entry: FuelEntryBase, u: UnitFormat): FuelEntryForm {
   return {
     date: entry.date ?? '',
     odometer: entry.odometer == null ? null : round(u.distanceValue(entry.odometer), 0),
     distance: round(u.distanceValue(entry.distance), 1),
-    liters: round(u.volumeValue(entry.liters), 2),
-    price_per_liter: round(u.priceValue(entry.price_per_liter), 2),
+    amount: round(u.amountValue(entry.amount), 2),
+    price_per_unit: round(u.priceValue(entry.price_per_unit), 2),
     notes: entry.notes ?? '',
   };
 }
@@ -157,7 +157,7 @@ function optionalNumber(value: number | null): number | null {
 
 /**
  * The values to send to the server, converted from the user's units to km,
- * litres and price per litre. An emptied liters or price field counts as 0;
+ * the base unit (litres or kWh) and the price per base unit. An emptied amount or price field counts as 0;
  * an empty odometer or distance is left out (null).
  */
 export function formToInput(form: FuelEntryForm, u: UnitFormat): FuelEntryInput {
@@ -167,8 +167,8 @@ export function formToInput(form: FuelEntryForm, u: UnitFormat): FuelEntryInput 
     date: form.date,
     odometer: odometer === null ? null : round(u.toKm(odometer), 1),
     distance: distance === null ? null : round(u.toKm(distance), 2),
-    liters: round(u.toLiters(Number(form.liters) || 0), 3),
-    price_per_liter: round(u.toPerLiter(Number(form.price_per_liter) || 0), 4),
+    amount: round(u.toBase(Number(form.amount) || 0), 3),
+    price_per_unit: round(u.toPerBase(Number(form.price_per_unit) || 0), 4),
     notes: form.notes,
   };
 }

@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.0.0] - 2026-12-08
+
+Phase 4, step E2: electric cars.
+
+### Breaking changes
+- Entries use generic names: `liters` is now `amount`, `price_per_liter` is `price_per_unit`, and the computed `km_per_liter` is `km_per_unit`. The amount is in the car's base unit: litres for a fuel car, kWh for an electric one.
+- Statistics: `total_liters` is `total_amount`, `average_km_per_liter` is `average_km_per_unit`, `average_cost_per_liter` is `average_cost_per_unit`.
+- Car settings: `volume_unit` is `amount_unit`.
+- The deprecated `GET` and `PUT /vehicle` routes are removed; use `/vehicles` and `/vehicles/{id}`.
+- CSV export's header is `date,distance,amount,price_per_unit,notes`. Import reads both this and the old header.
+
+### Added
+- A car runs on `fuel` or `electric` (`energy`, "Runs on" on the Account page). An electric car takes kWh and shows kWh/100 km, km/kWh or mi/kWh; one sent without units gets kWh and kWh/100 km.
+- Each kind of energy is one object (`app/energy.py`, and `ENERGY_TYPES` in `ui/src/utils/units.ts`): its base unit, limits, words and the units that suit it.
+- Limits per kind: up to 200 L per fill-up, 250 kWh per charge. Bulk import skips rows over the car's limit and says why.
+- The pages say "charge" instead of "fill-up" for an electric car: forms, buttons, messages, counts and chart labels.
+- A car's energy cannot change once it has entries (`422`).
+- Migration 0010 renames the columns (no value changes) and adds `vehicles.energy`, `fuel` for every existing car. Downgrading refuses while there are electric cars.
+- Tests (`tests/test_energy.py`) and a browser test for an electric car. The design notes explain the choices, and how such a change would be rolled out to real outside clients (expand, migrate, contract; or `/v1` and `/v2`).
+
 ## [2.14.1] - 2026-12-08
 
 ### Fixed

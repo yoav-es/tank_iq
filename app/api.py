@@ -164,7 +164,7 @@ def list_vehicles(request: Request, service: VehicleServiceDep) -> list[VehicleO
     """
     The user's cars, oldest first: each with its name, and the units and
     currency the app shows its fill-ups in. Never empty: an account gets its
-    first car (km, litres, km/L, ILS) when it first asks.
+    first car (fuel, km, litres, km/L, ILS) when it first asks.
     """
     return service.list()
 
@@ -179,7 +179,10 @@ def list_vehicles(request: Request, service: VehicleServiceDep) -> list[VehicleO
 def create_vehicle(
     request: Request, settings: VehicleSettings, service: VehicleServiceDep
 ) -> VehicleOut:
-    """Add a car (up to MAX_VEHICLES per account; 422 past that)."""
+    """
+    Add a car (up to MAX_VEHICLES per account; 422 past that). `energy` is
+    fuel or electric; units left out are that energy's defaults.
+    """
     return service.create(settings)
 
 
@@ -196,8 +199,9 @@ def update_vehicle(
     request: Request, vehicle_id: int, settings: VehicleSettings, service: VehicleServiceDep
 ) -> VehicleOut:
     """
-    Change a car's name, units or currency. Entries are always stored in km,
-    litres and price per litre, so none of them change.
+    Change a car's name, what it runs on, units or currency. Entries are
+    stored in km and the car's base unit (litres or kWh), so none of them
+    change. What the car runs on can change only while it has no entries (422).
     """
     return service.update(vehicle_id, settings)
 
@@ -218,23 +222,3 @@ def delete_vehicle(
     """
     auth.confirm_password(user, confirmation.password)
     service.delete(vehicle_id)
-
-
-# Before an account could have more than one car. Kept so older clients keep
-# working: they read and change the first car.
-
-
-@router.get("/vehicle", response_model=VehicleOut, tags=["Vehicles"], deprecated=True)
-@limiter.limit(READ_LIMIT)
-def read_first_vehicle(request: Request, service: VehicleServiceDep) -> VehicleOut:
-    """The user's first car. Use GET /vehicles instead."""
-    return service.get(service.resolve().id)
-
-
-@router.put("/vehicle", response_model=VehicleOut, tags=["Vehicles"], deprecated=True)
-@limiter.limit(WRITE_LIMIT)
-def update_first_vehicle(
-    request: Request, settings: VehicleSettings, service: VehicleServiceDep
-) -> VehicleOut:
-    """Change the user's first car. Use PUT /vehicles/{vehicle_id} instead."""
-    return service.update(None, settings)

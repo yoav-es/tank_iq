@@ -16,29 +16,29 @@ from tests.conftest import TEST_PASSWORD
 # --- Test Data ---
 ENTRY_1 = {
     "date": "2024-11-01",
-    "liters": 50.0,
-    "price_per_liter": 1.5,
+    "amount": 50.0,
+    "price_per_unit": 1.5,
     "distance": 800.0,
     "notes": "Long trip",
 }
 ENTRY_2 = {
     "date": "2024-11-02",
-    "liters": 25.0,
-    "price_per_liter": 1.6,
+    "amount": 25.0,
+    "price_per_unit": 1.6,
     "distance": 300.0,
     "notes": "Short trip",
 }
 ENTRY_3 = {
     "date": "2023-11-15",
-    "liters": 10.0,
-    "price_per_liter": 1.0,
+    "amount": 10.0,
+    "price_per_unit": 1.0,
     "distance": 100.0,
     "notes": "Annual entry",
 }
 ENTRY_4 = {
     "date": "2024-12-05",
-    "liters": 40.0,
-    "price_per_liter": 2.0,
+    "amount": 40.0,
+    "price_per_unit": 2.0,
     "distance": 600.0,
     "notes": "Next month",
 }
@@ -62,11 +62,11 @@ def test_create_entry_parametrized(client, entry):
     response = client.post("/entries/", json=entry)
     assert response.status_code == 201
     data = response.json()
-    assert data["liters"] == entry["liters"]
-    assert data["price_per_liter"] == entry["price_per_liter"]
+    assert data["amount"] == entry["amount"]
+    assert data["price_per_unit"] == entry["price_per_unit"]
     assert data["distance"] == entry["distance"]
-    assert data["total_cost"] == pytest.approx(entry["liters"] * entry["price_per_liter"])
-    assert data["km_per_liter"] == pytest.approx(entry["distance"] / entry["liters"])
+    assert data["total_cost"] == pytest.approx(entry["amount"] * entry["price_per_unit"])
+    assert data["km_per_unit"] == pytest.approx(entry["distance"] / entry["amount"])
 
 
 @pytest.mark.parametrize(
@@ -99,14 +99,14 @@ def test_update_entry(client):
     response = client.post("/entries/", json=ENTRY_1)
     entry_id = response.json()["id"]
 
-    updated = {**ENTRY_1, "liters": 60.0, "notes": "Updated trip"}
+    updated = {**ENTRY_1, "amount": 60.0, "notes": "Updated trip"}
     response = client.put(f"/entries/{entry_id}", json=updated)
     assert response.status_code == 200
     data = response.json()
-    assert data["liters"] == 60.0
+    assert data["amount"] == 60.0
     assert data["notes"] == "Updated trip"
-    assert data["total_cost"] == pytest.approx(60.0 * ENTRY_1["price_per_liter"])
-    assert data["km_per_liter"] == pytest.approx(ENTRY_1["distance"] / 60.0, rel=1e-3)
+    assert data["total_cost"] == pytest.approx(60.0 * ENTRY_1["price_per_unit"])
+    assert data["km_per_unit"] == pytest.approx(ENTRY_1["distance"] / 60.0, rel=1e-3)
 
 
 def test_delete_entry(client):
@@ -133,7 +133,7 @@ def test_export_csv_returns_valid_csv(client):
     csv_text = response.text.replace("\r\n", "\n")
 
     # Check headers
-    assert "id,date,liters,price_per_liter,distance,notes" in csv_text
+    assert "id,date,amount,price_per_unit,distance,notes" in csv_text
 
     # Check that at least one entry row is present
     assert "2024-11-01" in csv_text
@@ -177,7 +177,7 @@ def test_export_csv_without_trailing_slash(client):
 
 def test_create_entry_with_nan_returns_422_not_500(client):
     """Regression: a NaN value (valid in Python's JSON parser) must be a 422, not a server crash."""
-    body = '{"date": "2024-11-01", "liters": NaN, "price_per_liter": 1.5, "distance": 800.0}'
+    body = '{"date": "2024-11-01", "amount": NaN, "price_per_unit": 1.5, "distance": 800.0}'
     response = client.post("/entries/", content=body, headers={"Content-Type": "application/json"})
     assert response.status_code == 422
 
@@ -187,7 +187,7 @@ def test_create_entry_with_nan_returns_422_not_500(client):
 
 def test_bulk_import_inserts_valid_rows_and_reports_invalid_ones(client):
     """Valid rows are imported together; invalid rows are skipped with their index and reason."""
-    bad_row = {**ENTRY_2, "liters": -5}
+    bad_row = {**ENTRY_2, "amount": -5}
     response = client.post("/entries/bulk", json=[ENTRY_1, bad_row, ENTRY_3])
     assert response.status_code == 200
     body = response.json()

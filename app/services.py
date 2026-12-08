@@ -19,6 +19,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.energy import FUEL, EnergyType, energy_type
 from app.models import (
     DEFAULT_VEHICLE,
     MAX_DISTANCE_KM,
@@ -65,8 +66,8 @@ def _to_row(data: FuelEntryBase) -> dict[str, Any]:
     """Column values for a validated entry (the API sends dates as YYYY-MM-DD text)."""
     return {
         "date": date.fromisoformat(data.date),
-        "liters": data.liters,
-        "price_per_liter": data.price_per_liter,
+        "amount": data.amount,
+        "price_per_unit": data.price_per_unit,
         "distance": data.distance,
         "notes": data.notes,
         "odometer": data.odometer,
@@ -78,8 +79,8 @@ def _to_dict(entry: FuelEntry) -> dict[str, Any]:
     return {
         "id": entry.id,
         "date": entry.date.isoformat(),
-        "liters": entry.liters,
-        "price_per_liter": entry.price_per_liter,
+        "amount": entry.amount,
+        "price_per_unit": entry.price_per_unit,
         "distance": entry.distance,
         "notes": entry.notes,
         "odometer": entry.odometer,
@@ -88,7 +89,7 @@ def _to_dict(entry: FuelEntry) -> dict[str, Any]:
 
 def _to_api(entry: FuelEntry) -> FuelEntryDB:
     """A stored entry plus its calculated fields (total cost, km/L)."""
-    stats = calculate_entry_stats(entry.liters, entry.price_per_liter, entry.distance)
+    stats = calculate_entry_stats(entry.amount, entry.price_per_unit, entry.distance)
     return FuelEntryDB.model_validate({**_to_dict(entry), "vehicle_id": entry.vehicle_id, **stats})
 
 
@@ -97,15 +98,15 @@ def _to_period_stats(totals: PeriodTotals) -> TimePeriodStats:
     label = f"{totals.year:04d}"
     if totals.month is not None:
         label += f"-{totals.month:02d}"
-    liters = totals.total_liters
+    amount = totals.total_amount
     return TimePeriodStats(
         period_label=label,
-        total_liters=round(liters, 2),
+        total_amount=round(amount, 2),
         total_cost=round(totals.total_cost, 2),
         total_distance=round(totals.total_distance, 2),
         count=totals.count,
-        average_km_per_liter=round(totals.total_distance / liters, 2) if liters else 0.0,
-        average_cost_per_liter=round(totals.total_cost / liters, 2) if liters else 0.0,
+        average_km_per_unit=round(totals.total_distance / amount, 2) if amount else 0.0,
+        average_cost_per_unit=round(totals.total_cost / amount, 2) if amount else 0.0,
     )
 
 
@@ -134,7 +135,7 @@ class VehicleService:
     The user's cars: their names, and the units and currency the app shows.
 
     An account always has at least one car once it is used: the first is
-    created with the defaults (km, litres, km/L, ILS) when it is first asked
+    created with the defaults (fuel, km, litres, km/L, ILS) when it is first asked
     for, and the last one cannot be deleted.
     """
 
@@ -166,8 +167,18 @@ class VehicleService:
         return VehicleOut.model_validate(vehicle)
 
     def update(self, vehicle_id: int | None, settings: VehicleSettings) -> VehicleOut:
-        """Change a car's name, units or currency (the first car when no id is given)."""
+        """
+        Change a car's name, units or currency (the first car when no id is
+        given). What it runs on can change only while it has no entries: their
+        amounts would otherwise change meaning (litres would become kWh).
+        """
         vehicle = self.resolve(vehicle_id)
+        if settings.energy != vehicle.energy and self.repository.has_entries(vehicle.id):
+            kind = energy_type(vehicle.energy)
+            raise VehicleRuleError(
+                f"{vehicle.name} already has {kind.entry_name}s, so it stays {kind.car_name}. "
+                "Add another car for the other kind."
+            )
         for field, value in settings.model_dump().items():
             setattr(vehicle, field, value)
         logger.info("Updated vehicle %s.", vehicle.id)
@@ -202,12 +213,26 @@ class VehicleService:
 
 
 class EntryService:
-    """Use cases for the fuel entries of one car."""
+    """
+    Use cases for the entries of one car: fill-ups of a fuel car, charges of
+    an electric one. The car's energy type (app/energy.py) decides what an
+    amount may be; everything else is the same for both.
+    """
 
-    def __init__(self, repository: FuelEntryRepository, distance_unit: str = "km"):
+    def __init__(
+        self,
+        repository: FuelEntryRepository,
+        distance_unit: str = "km",
+        energy: EnergyType = FUEL,
+    ):
         self.repository = repository
         # Only for messages: distances in them are given in the car's unit
         self.distance_unit = distance_unit
+        self.energy = energy
+
+    def _amount_problem(self, data: FuelEntryBase) -> str | None:
+        """Why the amount or price does not suit this car, or None."""
+        return self.energy.check_amount(data.amount) or self.energy.check_price(data.price_per_unit)
 
     def _distance_text(self, km: float) -> str:
         """A distance for a message, in the car's unit: "10,000 km" or "6,214 mi"."""
@@ -246,6 +271,9 @@ class EntryService:
         the entry is saved: editing or deleting another fill-up later does not
         change it.
         """
+        problem = self._amount_problem(data)
+        if problem:
+            raise EntryRuleError(problem)
         row = _to_row(data)
         odometer = row["odometer"]
         if odometer is None:
@@ -310,6 +338,10 @@ class EntryService:
                 continue
             if data.distance is None:
                 skipped.append(BulkImportSkipped(index=index, error="Distance is required."))
+                continue
+            problem = self._amount_problem(data)
+            if problem:
+                skipped.append(BulkImportSkipped(index=index, error=problem))
                 continue
             valid.append(FuelEntry(**_to_row(data)))
 

@@ -100,12 +100,12 @@ export function sampleEntries(): Record<string, string | number>[] {
     .split(/\r?\n/)
     .slice(1)
     .map((line) => {
-      const [date, distance, liters, price, notes] = line.split(',');
+      const [date, distance, amount, price, notes] = line.split(',');
       return {
         date,
         distance: Number(distance),
-        liters: Number(liters),
-        price_per_liter: Number(price),
+        amount: Number(amount),
+        price_per_unit: Number(price),
         notes: notes ?? '',
       };
     });

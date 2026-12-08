@@ -85,17 +85,17 @@ export function useSummaryBlock(
     if (viewMode.value === 'yearly' && selectedYearRow.value) {
       const row = selectedYearRow.value;
       const avgAllYears =
-        ds.yearly_stats.reduce((s, y) => s + y.average_km_per_liter, 0) / ds.yearly_stats.length;
+        ds.yearly_stats.reduce((s, y) => s + y.average_km_per_unit, 0) / ds.yearly_stats.length;
       const avgAllCost =
         ds.yearly_stats.reduce((s, y) => s + y.total_cost, 0) / ds.yearly_stats.length;
 
       return {
         period: formatPeriod(row.period_label),
         totalDistance: units.value.distance(row.total_distance),
-        averageEfficiency: units.value.efficiency(row.average_km_per_liter, 2),
+        averageEfficiency: units.value.efficiency(row.average_km_per_unit, 2),
         totalCost: units.value.money(row.total_cost),
         comparison: compareWithAverage(
-          row.average_km_per_liter / avgAllYears,
+          row.average_km_per_unit / avgAllYears,
           row.total_cost >= avgAllCost,
           'an average year',
         ),
@@ -108,8 +108,8 @@ export function useSummaryBlock(
       const yearKey = row.period_label.slice(0, 4);
       const monthsSameYear = ds.monthly_stats.filter((m) => m.period_label.startsWith(yearKey));
       const avgYearEff = monthsSameYear.length
-        ? monthsSameYear.reduce((s, m) => s + m.average_km_per_liter, 0) / monthsSameYear.length
-        : row.average_km_per_liter;
+        ? monthsSameYear.reduce((s, m) => s + m.average_km_per_unit, 0) / monthsSameYear.length
+        : row.average_km_per_unit;
       const avgYearCost = monthsSameYear.length
         ? monthsSameYear.reduce((s, m) => s + m.total_cost, 0) / monthsSameYear.length
         : row.total_cost;
@@ -117,10 +117,10 @@ export function useSummaryBlock(
       return {
         period: formatPeriod(row.period_label),
         totalDistance: units.value.distance(row.total_distance ?? 0),
-        averageEfficiency: units.value.efficiency(row.average_km_per_liter, 2),
+        averageEfficiency: units.value.efficiency(row.average_km_per_unit, 2),
         totalCost: units.value.money(row.total_cost),
         comparison: compareWithAverage(
-          row.average_km_per_liter / avgYearEff,
+          row.average_km_per_unit / avgYearEff,
           row.total_cost >= avgYearCost,
           `an average month of ${yearKey}`,
         ),

@@ -35,7 +35,7 @@ async function reset(page: Page) {
       data: {
         name: 'My car',
         distance_unit: 'km',
-        volume_unit: 'L',
+        amount_unit: 'L',
         efficiency_unit: 'km_per_l',
         currency: 'ILS',
       },
@@ -44,7 +44,7 @@ async function reset(page: Page) {
   expect(metric.ok()).toBe(true);
 }
 
-/** A fill-up through the form, on a car in km and liters */
+/** A fill-up through the form, on a car in km and litres */
 async function addFillUp(page: Page, distance: string) {
   const form = page.getByRole('form', { name: 'New fill-up' });
   await form.getByLabel('Date').fill('2025-06-01');
@@ -108,7 +108,7 @@ test('each car keeps its own units, and the choice survives a reload', async ({ 
       data: {
         name: 'Pickup',
         distance_unit: 'mi',
-        volume_unit: 'gal_us',
+        amount_unit: 'gal_us',
         efficiency_unit: 'mpg_us',
         currency: 'USD',
       },
@@ -117,7 +117,7 @@ test('each car keeps its own units, and the choice survives a reload', async ({ 
   const pickup = (await created.json()) as Car;
   await paced(() =>
     page.request.post(`/api/entries/?vehicle_id=${pickup.id}`, {
-      data: { date: '2025-06-01', distance: 160.9344, liters: 10, price_per_liter: 2 },
+      data: { date: '2025-06-01', distance: 160.9344, amount: 10, price_per_unit: 2 },
     }),
   );
 
@@ -150,4 +150,38 @@ test('deleting a car asks for the password and deletes its fill-ups', async ({ p
   await expect(page.getByRole('combobox', { name: 'Car' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete this car' })).toHaveCount(0);
   expect((await cars(page.request)).map((car) => car.name)).toEqual(['My car']);
+});
+
+test('an electric car logs charges in kWh, and its kind is fixed once it has one', async ({
+  page,
+}) => {
+  await paced(() =>
+    page.request.post('/api/vehicles', { data: { name: 'EV', energy: 'electric' } }),
+  );
+  await page.goto('/log');
+  await picker(page).selectOption({ label: 'EV' });
+
+  const form = page.getByRole('form', { name: 'New charge' });
+  await form.getByLabel('Date').fill('2025-06-01');
+  await form.getByLabel('Distance (km)').fill('200');
+  await form.getByLabel('kWh', { exact: true }).fill('30');
+  await form.getByLabel('Price per kWh (₪)').fill('0.64');
+  await form.getByRole('button', { name: 'Add charge' }).click();
+  await expect(page.getByRole('status')).toContainText('Charge added');
+  const row = page.getByRole('row', { name: /1 Jun 2025/ });
+  await expect(row).toContainText('30.00');
+  await expect(row).toContainText('15.0 kWh/100 km');
+
+  // The server keeps the car electric now that it has a charge
+  const [, ev] = (await cars(page.request)) as (Car & Record<string, unknown>)[];
+  const change = await paced(() =>
+    page.request.put(`/api/vehicles/${ev.id}`, {
+      data: { ...ev, energy: 'fuel', amount_unit: 'L', efficiency_unit: 'km_per_l' },
+    }),
+  );
+  expect(change.status()).toBe(422);
+
+  // The fuel car keeps its own wording
+  await picker(page).selectOption({ label: 'My car' });
+  await expect(page.getByRole('form', { name: 'New fill-up' })).toBeVisible();
 });

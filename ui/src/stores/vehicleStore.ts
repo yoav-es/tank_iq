@@ -57,8 +57,9 @@ export const useVehicleStore = defineStore('vehicle', {
       const v = this.current;
       if (!v) return DEFAULT_UNITS;
       return {
+        energy: v.energy,
         distance: v.distance_unit,
-        volume: v.volume_unit,
+        amount: v.amount_unit,
         efficiency: v.efficiency_unit,
         currency: v.currency,
       };

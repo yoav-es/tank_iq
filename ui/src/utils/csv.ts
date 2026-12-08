@@ -43,10 +43,12 @@ function parseCsvRow(row: string): string[] {
 
 /**
  * Parse CSV rows into FuelEntryInput objects.
- * Expects header row: date,distance,liters,price_per_liter,notes
+ * Expects header row: date,distance,amount,price_per_unit,notes. Files from
+ * TankIQ before 3.0 (date,distance,liters,price_per_liter,notes) are read the
+ * same way: the columns are in the same order, only their names changed.
  *
  * - Supports quoted notes containing commas and quotes.
- * - Filters out rows with missing date or non-numeric distance/liters/price_per_liter.
+ * - Filters out rows with missing date or non-numeric distance/amount/price_per_unit.
  *
  * @param rows - Array of CSV rows including a header
  * @returns Array of FuelEntryInput objects
@@ -56,27 +58,32 @@ export function parseCsvRows(rows: string[]): FuelEntryInput[] {
 
   // Optionally validate header (lenient: trims and lowercases)
   const header = rows[0].split(',').map((h) => h.trim().toLowerCase());
-  const expected = ['date', 'distance', 'liters', 'price_per_liter', 'notes'];
-  const headerValid =
-    header.length >= expected.length && expected.every((col, idx) => header[idx] === col);
+  const headers = [
+    ['date', 'distance', 'amount', 'price_per_unit', 'notes'],
+    ['date', 'distance', 'liters', 'price_per_liter', 'notes'],
+  ];
+  const headerValid = headers.some(
+    (expected) =>
+      header.length >= expected.length && expected.every((col, idx) => header[idx] === col),
+  );
 
   const dataRows = headerValid ? rows.slice(1) : rows;
 
   return dataRows
     .map((row) => {
       const fields = parseCsvRow(row);
-      const [date, distance, liters, pricePerLiter, ...notesParts] = fields;
+      const [date, distance, amount, pricePerUnit, ...notesParts] = fields;
       const notesRaw = notesParts.length ? notesParts.join(',') : '';
       const entry: FuelEntryInput & { distance: number } = {
         date: (date ?? '').trim(),
         distance: Number((distance ?? '').trim()),
-        liters: Number((liters ?? '').trim()),
-        price_per_liter: Number((pricePerLiter ?? '').trim()),
+        amount: Number((amount ?? '').trim()),
+        price_per_unit: Number((pricePerUnit ?? '').trim()),
         notes: (notesRaw ?? '').trim(),
       };
       return entry;
     })
-    .filter((e) => !!e.date && !isNaN(e.distance) && !isNaN(e.liters) && !isNaN(e.price_per_liter));
+    .filter((e) => !!e.date && !isNaN(e.distance) && !isNaN(e.amount) && !isNaN(e.price_per_unit));
 }
 
 /**
@@ -99,13 +106,13 @@ function escapeCsvField(value: string | number | null | undefined): string {
  * @returns CSV string with header row
  */
 export function toCsv(entries: FuelEntryDB[]): string {
-  const header = 'date,distance,liters,price_per_liter,notes\n';
+  const header = 'date,distance,amount,price_per_unit,notes\n';
   const rows = entries.map((e) =>
     [
       escapeCsvField(e.date),
       escapeCsvField(e.distance),
-      escapeCsvField(e.liters),
-      escapeCsvField(e.price_per_liter),
+      escapeCsvField(e.amount),
+      escapeCsvField(e.price_per_unit),
       escapeCsvField(e.notes ?? ''),
     ].join(','),
   );

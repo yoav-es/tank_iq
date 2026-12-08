@@ -40,14 +40,14 @@
       />
     </div>
     <div class="field">
-      <label class="field__label" :for="`${idPrefix}-liters`">{{ u.label.volumeName }}</label>
+      <label class="field__label" :for="`${idPrefix}-amount`">{{ u.label.amountName }}</label>
       <input
-        :id="`${idPrefix}-liters`"
-        v-model.number="form.liters"
+        :id="`${idPrefix}-amount`"
+        v-model.number="form.amount"
         type="number"
         step="0.01"
         min="0.01"
-        :max="limits.volume"
+        :max="limits.amount"
         inputmode="decimal"
         required
         class="input"
@@ -55,11 +55,11 @@
     </div>
     <div class="field">
       <label class="field__label" :for="`${idPrefix}-price`">
-        Price per {{ u.label.volumeSingular }} ({{ u.label.currency }})
+        Price per {{ u.label.amountSingular }} ({{ u.label.currency }})
       </label>
       <input
         :id="`${idPrefix}-price`"
-        v-model.number="form.price_per_liter"
+        v-model.number="form.price_per_unit"
         type="number"
         step="0.01"
         min="0"
@@ -94,12 +94,13 @@ const form = defineModel<FuelEntryForm>({ required: true });
 // Values are typed in the user's units (see FuelEntryForm)
 const u = useUnits();
 
-// The server's limits (app/models.py), in the user's units, so the browser
-// stops a value that is too large before it is sent
+// The server's limits (app/models.py, and the car's energy type in
+// app/energy.py), in the car's units, so the browser stops a value that is too
+// large before it is sent
 const limits = computed(() => ({
   odometer: Math.floor(u.value.distanceValue(2_000_000)),
   distance: Math.floor(u.value.distanceValue(5000)),
-  volume: Math.floor(u.value.volumeValue(200)),
+  amount: Math.floor(u.value.amountValue(u.value.energy.maxAmount)),
   price: Math.floor(u.value.priceValue(1000)),
 }));
 

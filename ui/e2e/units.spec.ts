@@ -12,14 +12,18 @@ let user: TestUser;
 const METRIC = {
   name: 'My car',
   distance_unit: 'km',
-  volume_unit: 'L',
+  amount_unit: 'L',
   efficiency_unit: 'km_per_l',
   currency: 'ILS',
 };
 
+/** Change the user's first (and only) car */
 async function setVehicle(request: APIRequestContext, changes: Partial<typeof METRIC>) {
+  const [car] = (await (await paced(() => request.get('/api/vehicles'))).json()) as {
+    id: number;
+  }[];
   const response = await paced(() =>
-    request.put('/api/vehicle', { data: { ...METRIC, ...changes } }),
+    request.put(`/api/vehicles/${car.id}`, { data: { ...METRIC, ...changes } }),
   );
   expect(response.ok()).toBe(true);
 }
@@ -27,7 +31,7 @@ async function setVehicle(request: APIRequestContext, changes: Partial<typeof ME
 async function addEntry(request: APIRequestContext, data: Record<string, unknown>) {
   const response = await paced(() =>
     request.post('/api/entries/', {
-      data: { date: '2025-06-01', liters: 10, price_per_liter: 2, distance: 100, ...data },
+      data: { date: '2025-06-01', amount: 10, price_per_unit: 2, distance: 100, ...data },
     }),
   );
   expect(response.ok()).toBe(true);
@@ -61,7 +65,7 @@ test.beforeEach(async ({ page }) => {
   await reset(page);
 });
 
-test('a new account shows kilometres, liters, km/L and shekels', async ({ page }) => {
+test('a new account shows kilometres, litres, km/L and shekels', async ({ page }) => {
   await addEntry(page.request, {});
   await page.goto('/log');
   const row = page.getByRole('row', { name: /1 Jun 2025/ });
@@ -112,13 +116,13 @@ test('the units are chosen on the Account page and every page follows', async ({
 
   // The stored entry did not change
   const [stored] = await entries(page.request);
-  expect(stored).toMatchObject({ distance: 100, liters: 10, price_per_liter: 2 });
+  expect(stored).toMatchObject({ distance: 100, amount: 10, price_per_unit: 2 });
 });
 
-test('a fill-up typed in miles and gallons is stored in km and liters', async ({ page }) => {
+test('a fill-up typed in miles and gallons is stored in km and litres', async ({ page }) => {
   await setVehicle(page.request, {
     distance_unit: 'mi',
-    volume_unit: 'gal_us',
+    amount_unit: 'gal_us',
     efficiency_unit: 'mpg_us',
     currency: 'USD',
   });
@@ -134,8 +138,8 @@ test('a fill-up typed in miles and gallons is stored in km and liters', async ({
 
   const [stored] = await entries(page.request);
   expect(stored.distance).toBeCloseTo(160.93, 2);
-  expect(stored.liters).toBeCloseTo(15.142, 3);
-  expect(stored.price_per_liter).toBeCloseTo(0.9246, 4);
+  expect(stored.amount).toBeCloseTo(15.142, 3);
+  expect(stored.price_per_unit).toBeCloseTo(0.9246, 4);
 
   // Editing shows the values back in miles and gallons
   await page.getByRole('button', { name: 'Edit fill-up of 1 Jun 2025' }).click();
@@ -145,7 +149,7 @@ test('a fill-up typed in miles and gallons is stored in km and liters', async ({
   await expect(dialog.getByLabel('Price per gallon ($)')).toHaveValue('3.5');
 });
 
-test('UK gallons and liters per 100 km', async ({ page }) => {
+test('UK gallons and litres per 100 km', async ({ page }) => {
   await addEntry(page.request, {});
   await setVehicle(page.request, { efficiency_unit: 'mpg_uk' });
   await page.goto('/log');
@@ -156,7 +160,7 @@ test('UK gallons and liters per 100 km', async ({ page }) => {
   await expect(page.getByRole('row', { name: /1 Jun 2025/ })).toContainText('10.0 L/100 km');
 });
 
-test('in liters per 100 km the lower number is the better one', async ({ page }) => {
+test('in litres per 100 km the lower number is the better one', async ({ page }) => {
   // 10 km/L (10.0 L/100 km) and 20 km/L (5.0 L/100 km): the average is 15 km/L
   await addEntry(page.request, { date: '2025-06-01' });
   await addEntry(page.request, { date: '2025-06-10', distance: 200 });

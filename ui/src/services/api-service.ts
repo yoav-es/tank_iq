@@ -33,7 +33,7 @@ export const setUnauthorizedHandler = (handler: () => void): void => {
  * Turn a FastAPI error `detail` into a readable message.
  * - HTTP errors carry a string.
  * - Validation errors (422) carry a list like
- *   [{ loc: ['body', 'liters'], msg: 'Value error, Liters cannot exceed 200.' }].
+ *   [{ loc: ['body', 'amount'], msg: 'Value error, The amount cannot exceed 250.' }].
  */
 export const errorMessage = (detail: unknown, fallback: string): string => {
   if (typeof detail === 'string' && detail) return detail;

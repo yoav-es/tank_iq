@@ -3,7 +3,7 @@
 TankIQ Utilities Module
 
 This module provides helper functions for calculations, statistics,
-and data export. It includes methods to compute fuel entry metrics,
+and data export. It includes methods to compute entry metrics,
 aggregate overall statistics, determine best efficiencies, and
 convert entries into CSV format for reporting.
 """
@@ -20,27 +20,27 @@ logger = logging.getLogger(__name__)
 
 
 def calculate_entry_stats(
-    liters: float,
-    price_per_liter: float,
+    amount: float,
+    price_per_unit: float,
     distance: float,
 ) -> dict[str, float]:
     """
-    Calculate total cost and fuel efficiency (km/L) for a single entry.
+    Calculate total cost and efficiency (km per unit: km/L or km/kWh) for a single entry.
 
     Args:
-        liters (float): Amount of fuel in liters.
-        price_per_liter (float): Price per liter of fuel.
+        amount (float): Litres of fuel or kWh of electricity.
+        price_per_unit (float): Price per unit (litre or kWh).
         distance (float): Distance traveled.
 
     Returns:
-        Dict[str, float]: Dictionary containing total cost and km/L efficiency.
+        Dict[str, float]: Dictionary containing total cost and km per unit.
     """
-    total_cost = liters * price_per_liter
-    km_per_liter = distance / liters if liters else 0.0
+    total_cost = amount * price_per_unit
+    km_per_unit = distance / amount if amount else 0.0
 
     return {
         "total_cost": round(total_cost, 2),
-        "km_per_liter": round(km_per_liter, 2),
+        "km_per_unit": round(km_per_unit, 2),
     }
 
 
@@ -67,37 +67,37 @@ def get_overall_stats(
         logger.warning("Attempted to calculate overall statistics with an empty dataset.")
         return OverallStats(
             total_distance=0.0,
-            total_liters=0.0,
+            total_amount=0.0,
             total_cost=0.0,
             entry_count=0,
-            average_km_per_liter=0.0,
-            average_cost_per_liter=0.0,
+            average_km_per_unit=0.0,
+            average_cost_per_unit=0.0,
             best_month_efficiency=0.0,
             best_year_efficiency=0.0,
         )
 
-    total_liters = sum(entry["liters"] for entry in entries_raw)
+    total_amount = sum(entry["amount"] for entry in entries_raw)
     total_distance = sum(entry["distance"] for entry in entries_raw)
-    total_cost = sum(entry["liters"] * entry["price_per_liter"] for entry in entries_raw)
+    total_cost = sum(entry["amount"] * entry["price_per_unit"] for entry in entries_raw)
 
-    average_km_per_liter = total_distance / total_liters if total_liters else 0.0
-    average_cost_per_liter = total_cost / total_liters if total_liters else 0.0
+    average_km_per_unit = total_distance / total_amount if total_amount else 0.0
+    average_cost_per_unit = total_cost / total_amount if total_amount else 0.0
 
     stats = {
         "total_distance": round(total_distance, 2),
-        "total_liters": round(total_liters, 2),
+        "total_amount": round(total_amount, 2),
         "total_cost": round(total_cost, 2),
         "entry_count": entry_count,
-        "average_km_per_liter": round(average_km_per_liter, 2),
-        "average_cost_per_liter": round(average_cost_per_liter, 2),
+        "average_km_per_unit": round(average_km_per_unit, 2),
+        "average_cost_per_unit": round(average_cost_per_unit, 2),
         "best_month_efficiency": get_best_efficiency(monthly_stats or []),
         "best_year_efficiency": get_best_efficiency(yearly_stats or []),
     }
 
     # Sanity check for unrealistic data
-    if stats["average_cost_per_liter"] > 20:
+    if stats["average_cost_per_unit"] > 20:
         logger.warning(
-            "Average cost per liter looks unrealistic: %.2f", stats["average_cost_per_liter"]
+            "Average cost per unit looks unrealistic: %.2f", stats["average_cost_per_unit"]
         )
 
     logger.info("Overall statistics calculated successfully: %s", stats)
@@ -106,17 +106,17 @@ def get_overall_stats(
 
 def get_best_efficiency(period_stats: Sequence[TimePeriodStats]) -> float:
     """
-    Return the highest km/L across a given period.
+    Return the highest km per unit (km/L or km/kWh) across a given period.
 
     Args:
         period_stats (Sequence[TimePeriodStats]): List of time period statistics.
 
     Returns:
-        float: Maximum km/L efficiency or 0.0 if no data.
+        float: Maximum km per unit, or 0.0 if no data.
     """
     if not period_stats:
         return 0.0
-    return max(p.average_km_per_liter for p in period_stats)
+    return max(p.average_km_per_unit for p in period_stats)
 
 
 def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
@@ -134,7 +134,7 @@ def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
         return "No data to export"
 
     output = StringIO()
-    fieldnames = ["date", "liters", "price_per_liter", "distance", "notes"]
+    fieldnames = ["date", "amount", "price_per_unit", "distance", "notes"]
     if "id" in entries[0]:
         fieldnames.insert(0, "id")
 

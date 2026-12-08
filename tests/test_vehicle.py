@@ -8,19 +8,23 @@ stay in km, litres and price per litre whatever the units.
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.conftest import first_car, put_first_car
+
 # The `client` fixture (tests/conftest.py) is an app with its own temporary database.
 
 DEFAULTS = {
     "name": "My car",
+    "energy": "fuel",
     "distance_unit": "km",
-    "volume_unit": "L",
+    "amount_unit": "L",
     "efficiency_unit": "km_per_l",
     "currency": "ILS",
 }
 US_CAR = {
     "name": "Pickup",
+    "energy": "fuel",
     "distance_unit": "mi",
-    "volume_unit": "gal_us",
+    "amount_unit": "gal_us",
     "efficiency_unit": "mpg_us",
     "currency": "USD",
 }
@@ -28,41 +32,41 @@ US_CAR = {
 
 def test_an_account_starts_with_the_default_vehicle(client):
     """What the app showed before vehicles existed: km, litres, km/L and shekels."""
-    first = client.get("/vehicle")
+    first = first_car(client)
     assert first.status_code == 200
     assert {k: v for k, v in first.json().items() if k != "id"} == DEFAULTS
     # Asking again gives the same vehicle, not a new one
-    assert client.get("/vehicle").json()["id"] == first.json()["id"]
+    assert first_car(client).json()["id"] == first.json()["id"]
 
 
 def test_units_and_currency_can_be_changed(client):
-    response = client.put("/vehicle", json=US_CAR)
+    response = put_first_car(client, US_CAR)
     assert response.status_code == 200
-    assert {k: v for k, v in client.get("/vehicle").json().items() if k != "id"} == US_CAR
+    assert {k: v for k, v in first_car(client).json().items() if k != "id"} == US_CAR
 
 
 def test_changing_units_does_not_change_stored_entries(client):
     """Entries are stored in km and litres; the units only change how they are shown."""
     entry = client.post(
         "/entries/",
-        json={"date": "2025-01-01", "distance": 612.5, "liters": 41.2, "price_per_liter": 7.05},
+        json={"date": "2025-01-01", "distance": 612.5, "amount": 41.2, "price_per_unit": 7.05},
     ).json()
-    client.put("/vehicle", json=US_CAR)
+    put_first_car(client, US_CAR)
     again = client.get(f"/entries/{entry['id']}").json()
     assert again == entry
 
 
 def test_name_is_trimmed_and_required(client):
-    response = client.put("/vehicle", json={**DEFAULTS, "name": "  Family car  "})
+    response = put_first_car(client, {**DEFAULTS, "name": "  Family car  "})
     assert response.json()["name"] == "Family car"
-    assert client.put("/vehicle", json={**DEFAULTS, "name": "   "}).status_code == 422
+    assert put_first_car(client, {**DEFAULTS, "name": "   "}).status_code == 422
 
 
 @pytest.mark.parametrize(
     "field, value",
     [
         ("distance_unit", "furlongs"),
-        ("volume_unit", "barrel"),
+        ("amount_unit", "barrel"),
         ("efficiency_unit", "km_per_gal"),
         ("currency", "usd"),  # ISO codes are upper case
         ("currency", "DOLLAR"),
@@ -70,44 +74,44 @@ def test_name_is_trimmed_and_required(client):
     ],
 )
 def test_unknown_units_and_bad_currencies_are_rejected(client, field, value):
-    assert client.put("/vehicle", json={**DEFAULTS, field: value}).status_code == 422
+    assert put_first_car(client, {**DEFAULTS, field: value}).status_code == 422
 
 
 def test_each_user_has_their_own_vehicle(client, app, make_user, sign_in):
-    client.put("/vehicle", json=US_CAR)
+    put_first_car(client, US_CAR)
     with TestClient(app) as other:
         sign_in(other, make_user("dummy2"))
-        assert other.get("/vehicle").json()["currency"] == "ILS"
+        assert first_car(other).json()["currency"] == "ILS"
 
 
 def test_vehicle_needs_sign_in(anon_client):
-    assert anon_client.get("/vehicle").status_code == 401
-    assert anon_client.put("/vehicle", json=DEFAULTS).status_code == 401
+    assert anon_client.get("/vehicles/1").status_code == 401
+    assert anon_client.put("/vehicles/1", json=DEFAULTS).status_code == 401
 
 
 def test_odometer_messages_use_the_users_distance_unit(client):
     """Readings are stored in km; a driver who uses miles reads the message in miles."""
-    client.put("/vehicle", json=US_CAR)
+    put_first_car(client, US_CAR)
     client.post(
         "/entries/",
         json={
             "date": "2025-01-10",
             "distance": 500.0,
             "odometer": 16093.44,  # 10,000 miles
-            "liters": 40.0,
-            "price_per_liter": 1.0,
+            "amount": 40.0,
+            "price_per_unit": 1.0,
         },
     )
     response = client.post(
         "/entries/",
-        json={"date": "2025-01-20", "odometer": 15000.0, "liters": 40.0, "price_per_liter": 1.0},
+        json={"date": "2025-01-20", "odometer": 15000.0, "amount": 40.0, "price_per_unit": 1.0},
     )
     assert response.status_code == 422
     assert "higher than 10,000 mi" in response.json()["detail"]
 
 
 def test_account_export_includes_the_vehicle(client):
-    client.put("/vehicle", json=US_CAR)
+    put_first_car(client, US_CAR)
     export = client.get("/account/export").json()
     assert export["vehicles"][0]["name"] == "Pickup"
     assert export["vehicles"][0]["currency"] == "USD"

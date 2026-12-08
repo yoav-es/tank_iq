@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import AuthService
 from app.config import Settings
+from app.energy import energy_type
 from app.repositories import (
     FuelEntryRepository,
     SessionRepository,
@@ -161,6 +162,7 @@ def entry_service_for(session: Session, vehicle: Vehicle) -> EntryService:
     return EntryService(
         FuelEntryRepository(session, vehicle.user_id, vehicle.id),
         distance_unit=vehicle.distance_unit,
+        energy=energy_type(vehicle.energy),
     )
 
 

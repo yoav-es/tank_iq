@@ -7,7 +7,7 @@ import { compareEntries } from '../utils/compare';
  * Sort fields supported by the comparator
  */
 export type SortField =
-  'date' | 'distance' | 'liters' | 'price_per_liter' | 'total_cost' | 'km_per_liter';
+  'date' | 'distance' | 'amount' | 'price_per_unit' | 'total_cost' | 'km_per_unit';
 
 /**
  * Sort order supported by the comparator

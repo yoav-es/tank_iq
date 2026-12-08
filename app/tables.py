@@ -41,7 +41,7 @@ class Base(DeclarativeBase):
 
 class FuelEntry(Base):
     """
-    One fill-up of one of a user's cars (deleted with the car, and with the account).
+    One fill-up or charge of one of a user's cars (deleted with the car, and with the account).
 
     The car is named by (vehicle_id, user_id) together, and that pair must be
     a car of this user: the database itself refuses an entry linked to
@@ -69,8 +69,9 @@ class FuelEntry(Base):
     )
     vehicle_id: Mapped[int] = mapped_column(Integer, nullable=False)
     date: Mapped[date_type] = mapped_column(Date, nullable=False)
-    liters: Mapped[float] = mapped_column(Float, nullable=False)
-    price_per_liter: Mapped[float] = mapped_column(Float, nullable=False)
+    # In the car's base unit: litres for a fuel car, kWh for an electric one
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    price_per_unit: Mapped[float] = mapped_column(Float, nullable=False)
     distance: Mapped[float] = mapped_column(Float, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     odometer: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -134,11 +135,14 @@ class AuthSession(Base):
 
 class Vehicle(Base):
     """
-    A user's car, and how its numbers are shown and entered: units and currency.
+    A user's car: what it runs on, and how its numbers are shown and entered
+    (units and currency).
 
-    Entries are always stored in kilometres, litres and price per litre; the
-    vehicle only says how to show them (the app converts at the screen), so
-    changing the units never rewrites data. The currency is a label: amounts
+    `energy` (fuel or electric, see app/energy.py) says what its entries'
+    amounts are: litres or kWh. It cannot change once the car has entries.
+    Entries are stored in kilometres and that base unit; the display units
+    only say how to show them (the app converts at the screen), so changing
+    them never rewrites data. The currency is a label: amounts
     are not converted. An account has one or more; its entries belong to one each.
     """
 
@@ -152,9 +156,12 @@ class Vehicle(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(60), nullable=False)
+    energy: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="fuel", server_default="fuel"
+    )  # fuel, electric
     distance_unit: Mapped[str] = mapped_column(String(10), nullable=False)  # km, mi
-    volume_unit: Mapped[str] = mapped_column(String(10), nullable=False)  # L, gal_us, gal_uk
-    # km_per_l, l_per_100km, mpg_us, mpg_uk
+    amount_unit: Mapped[str] = mapped_column(String(10), nullable=False)  # L, gal_us, gal_uk, kWh
+    # km_per_l, l_per_100km, mpg_us, mpg_uk, kwh_per_100km, km_per_kwh, mi_per_kwh
     efficiency_unit: Mapped[str] = mapped_column(String(16), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)  # ISO 4217, e.g. ILS
 

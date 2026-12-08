@@ -19,8 +19,8 @@ export type Mode = 'month' | 'year';
  */
 export interface Stat {
   period_label: string; // e.g. "2025-11" or "2025"
-  average_km_per_liter?: number; // efficiency
-  average_cost_per_liter?: number; // price per liter
+  average_km_per_unit?: number; // efficiency
+  average_cost_per_unit?: number; // price per liter
   total_cost?: number; // aggregated cost per period
   total_distance?: number; // aggregated distance per period
 }
@@ -208,7 +208,7 @@ export function drawChart(
  * - Returns empty arrays if no valid data.
  */
 export function computeEfficiencyHistogramBins(
-  entries: { distance?: number; liters?: number }[],
+  entries: { distance?: number; amount?: number }[],
   u: UnitFormat,
 ): {
   labels: string[];
@@ -218,8 +218,8 @@ export function computeEfficiencyHistogramBins(
 
   const step = u.histogramStep;
   const efficiencies = entries
-    .filter((e) => e.distance && e.liters)
-    .map((e) => u.efficiencyValue(e.distance! / e.liters!));
+    .filter((e) => e.distance && e.amount)
+    .map((e) => u.efficiencyValue(e.distance! / e.amount!));
 
   if (!efficiencies.length) return { labels: [], counts: [] };
 

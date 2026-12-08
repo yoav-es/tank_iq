@@ -42,7 +42,7 @@
       class="panel stats__card stats__empty rise"
     >
       <h2 class="stats__card-title">Nothing to report yet</h2>
-      <p>Log a few fill-ups, and a report for each year and month will appear here.</p>
+      <p>Log a few {{ u.label.entry }}s, and a report for each year and month will appear here.</p>
     </div>
 
     <!-- The period at a glance -->
@@ -60,14 +60,14 @@
         </div>
         <div class="stats__figure">
           <dt>Efficiency</dt>
-          <dd class="num">{{ u.efficiency(selectedRow.average_km_per_liter, 2) }}</dd>
+          <dd class="num">{{ u.efficiency(selectedRow.average_km_per_unit, 2) }}</dd>
         </div>
         <div class="stats__figure">
           <dt>Spent on fuel</dt>
           <dd class="num">{{ u.money(selectedRow.total_cost, 0) }}</dd>
         </div>
         <div class="stats__figure">
-          <dt>Fill-ups</dt>
+          <dt>{{ u.label.Entry }}s</dt>
           <dd class="num">{{ formatNumber(selectedRow.count, 0) }}</dd>
         </div>
       </dl>
@@ -140,9 +140,11 @@
         style="--i: 5"
         aria-labelledby="spread-title"
       >
-        <h2 id="spread-title" class="stats__card-title">How efficient your fill-ups were</h2>
+        <h2 id="spread-title" class="stats__card-title">
+          How efficient your {{ u.label.entry }}s were
+        </h2>
         <p class="stats__note">
-          Every fill-up since you started, grouped by {{ u.label.efficiency }}.
+          Every {{ u.label.entry }} since you started, grouped by {{ u.label.efficiency }}.
         </p>
         <div class="stats__chart">
           <canvas ref="spreadCanvas" role="img" :aria-label="descriptions.spread"></canvas>
@@ -226,8 +228,8 @@ const insights = computed(() => {
     rows.reduce((sum, r) => sum + pick(r), 0) / rows.length;
   return {
     efficiency: efficiencyInsight(
-      row.average_km_per_liter,
-      mean((r) => r.average_km_per_liter),
+      row.average_km_per_unit,
+      mean((r) => r.average_km_per_unit),
     ),
     distance: distanceInsight(
       row.total_distance,
@@ -251,7 +253,7 @@ const points = computed(() => {
       .sort((a, b) => a.period_label.localeCompare(b.period_label))
       .map((m) => ({
         label: dateParts(`${m.period_label}-01`)?.month ?? m.period_label,
-        efficiency: u.value.efficiencyValue(m.average_km_per_liter),
+        efficiency: u.value.efficiencyValue(m.average_km_per_unit),
         cost: m.total_cost,
         distance: u.value.distanceValue(m.total_distance),
       }));
@@ -263,7 +265,7 @@ const points = computed(() => {
       const parts = dateParts(e.date);
       return {
         label: parts ? `${parts.day} ${parts.month}` : (e.date ?? ''),
-        efficiency: u.value.efficiencyValue(e.km_per_liter),
+        efficiency: u.value.efficiencyValue(e.km_per_unit),
         cost: e.total_cost,
         distance: u.value.distanceValue(e.distance),
       };
@@ -272,7 +274,7 @@ const points = computed(() => {
 
 const titles = computed(() => {
   const name = formatPeriod(selectedPeriod.value ?? '');
-  const each = viewMode.value === 'yearly' ? 'by month' : 'by fill-up';
+  const each = viewMode.value === 'yearly' ? 'by month' : `by ${u.value.label.entry}`;
   return {
     efficiency: `Fuel efficiency ${each}, ${name}`,
     cost: `Spent on fuel ${each}`,
@@ -280,7 +282,7 @@ const titles = computed(() => {
   };
 });
 
-const average = computed(() => store.overallStats?.average_km_per_liter ?? null);
+const average = computed(() => store.overallStats?.average_km_per_unit ?? null);
 const spread = computed(() => computeEfficiencyHistogramBins(store.entries, u.value));
 
 /** A chart's highest and lowest point, in words, for screen readers */
@@ -290,7 +292,7 @@ function describe(title: string, values: number[], show: (value: number) => stri
   const high = values.indexOf(Math.max(...values));
   const low = values.indexOf(Math.min(...values));
   return (
-    `${title}. ${list.length} ${viewMode.value === 'yearly' ? 'months' : 'fill-ups'}. ` +
+    `${title}. ${list.length} ${viewMode.value === 'yearly' ? 'months' : `${u.value.label.entry}s`}. ` +
     `Highest ${show(values[high])} (${list[high].label}), lowest ${show(values[low])} (${list[low].label}).`
   );
 }
@@ -319,8 +321,8 @@ const descriptions = computed(() => {
       (v) => `${formatNumber(v, 0)} ${f.label.distance}`,
     ),
     spread: bins.labels.length
-      ? `How efficient your fill-ups were: most fill-ups (${bins.counts[most]}) were ${bins.labels[most]}.`
-      : 'How efficient your fill-ups were: no data',
+      ? `How efficient your ${u.value.label.entry}s were: most ${u.value.label.entry}s (${bins.counts[most]}) were ${bins.labels[most]}.`
+      : `How efficient your ${u.value.label.entry}s were: no data`,
   };
 });
 
@@ -390,8 +392,8 @@ function drawSpread(): void {
     spreadCanvas.value,
     'bar',
     labels,
-    [{ ...buildDataset('bar', counts, 'neutral'), label: 'Fill-ups' }],
-    chartOptions('Fill-ups'),
+    [{ ...buildDataset('bar', counts, 'neutral'), label: `${u.value.label.Entry}s` }],
+    chartOptions(`${u.value.label.Entry}s`),
   );
 }
 

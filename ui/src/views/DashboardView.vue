@@ -27,7 +27,7 @@
           </button>
         </div>
         <router-link to="/log" class="button button--primary dashboard__add">
-          <Plus :size="18" aria-hidden="true" />Add fill-up
+          <Plus :size="18" aria-hidden="true" />Add {{ u.label.entry }}
         </router-link>
       </div>
     </header>
@@ -36,7 +36,8 @@
     <div v-if="!hasEntries && !fuelStore.isLoadingEntries" class="panel dashboard__empty rise">
       <h2 class="dashboard__card-title">Nothing to show yet</h2>
       <p>
-        Log your first fill-up, and your fuel efficiency, distance and spending will appear here.
+        Log your first {{ u.label.entry }}, and your efficiency, distance and spending will appear
+        here.
       </p>
     </div>
 
@@ -111,7 +112,7 @@
       <!-- The latest fill-ups -->
       <section class="panel dashboard__recent rise" style="--i: 6" aria-labelledby="recent-title">
         <div class="dashboard__recent-head">
-          <h2 id="recent-title" class="dashboard__card-title">Recent fill-ups</h2>
+          <h2 id="recent-title" class="dashboard__card-title">Recent {{ u.label.entry }}s</h2>
           <router-link to="/log" class="dashboard__view-all">
             View all<ArrowRight :size="16" aria-hidden="true" />
           </router-link>
@@ -122,7 +123,7 @@
             <span class="dashboard__muted">{{ u.distance(entry.distance) }}</span>
             <span>
               <span class="tag" :class="{ 'tag--good': isAboveAverage(entry) }">
-                {{ u.efficiency(entry.km_per_liter, 1) }}
+                {{ u.efficiency(entry.km_per_unit, 1) }}
                 <span v-if="isAboveAverage(entry)" class="u-visually-hidden">
                   , better than your average
                 </span>
@@ -163,7 +164,7 @@ const u = useUnits();
 // -------------------- Data --------------------
 const overall = computed(() => fuelStore.overallStats);
 const hasEntries = computed(() => fuelStore.entries.length > 0);
-const average = computed(() => overall.value?.average_km_per_liter ?? null);
+const average = computed(() => overall.value?.average_km_per_unit ?? null);
 
 /** Periods of the chosen view, oldest first */
 const periods = computed<Stat[]>(() => getStats(fuelStore.detailedStats, viewMode.value));
@@ -206,24 +207,24 @@ const greeting = computed(() => {
 
 const subtitle = computed(() => {
   const count = overall.value?.entry_count ?? fuelStore.entries.length;
-  if (!count) return 'No fill-ups yet';
+  if (!count) return `No ${u.value.label.entry}s yet`;
   const since = periodName(dates.value[0]?.slice(0, 7));
-  return `${formatNumber(count, 0)} ${count === 1 ? 'fill-up' : 'fill-ups'} since ${since}`;
+  return `${formatNumber(count, 0)} ${count === 1 ? u.value.label.entry : `${u.value.label.entry}s`} since ${since}`;
 });
 
 // -------------------- Key number --------------------
 const latestName = computed(() => periodName(latest.value?.period_label));
 const heroShown = useCountUp(() => {
-  const value = latest.value?.average_km_per_liter;
+  const value = latest.value?.average_km_per_unit;
   return value === undefined ? undefined : u.value.efficiencyValue(value);
 });
 
 /** How the latest month compares with your average, or the latest year with the year before */
 const heroNote = computed(() => {
-  const value = latest.value?.average_km_per_liter;
+  const value = latest.value?.average_km_per_unit;
   if (value === undefined) return null;
   const isMonth = viewMode.value === 'month';
-  const base = isMonth ? average.value : previous.value?.average_km_per_liter;
+  const base = isMonth ? average.value : previous.value?.average_km_per_unit;
   if (base === null || base === undefined) return null;
   const against = isMonth ? 'your average' : previous.value!.period_label;
   // The gap in the user's unit; better or worse decided on km/L, where higher
@@ -240,7 +241,7 @@ const heroNote = computed(() => {
 const sparkline = computed(() => {
   const values = periods.value
     .slice(-12)
-    .map((p) => u.value.efficiencyValue(p.average_km_per_liter ?? 0));
+    .map((p) => u.value.efficiencyValue(p.average_km_per_unit ?? 0));
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
@@ -259,7 +260,7 @@ const distanceShown = useCountUp(() => {
 });
 const costShown = useCountUp(() => overall.value?.total_cost);
 const priceShown = useCountUp(() => {
-  const perLiter = overall.value?.average_cost_per_liter;
+  const perLiter = overall.value?.average_cost_per_unit;
   return perLiter === undefined ? undefined : u.value.priceValue(perLiter);
 });
 
@@ -294,10 +295,10 @@ const tiles = computed(() => {
       label: 'Average price',
       // priceShown is already per the user's volume unit
       value: u.value.money(priceShown.value) || '—',
-      unit: `per ${u.value.label.volume}`,
+      unit: `per ${u.value.label.amount}`,
       note:
-        latest.value?.average_cost_per_liter !== undefined
-          ? `${u.value.price(latest.value.average_cost_per_liter)} in ${latestName.value}`
+        latest.value?.average_cost_per_unit !== undefined
+          ? `${u.value.price(latest.value.average_cost_per_unit)} in ${latestName.value}`
           : '',
     },
   ];
@@ -309,7 +310,7 @@ const recent = computed<FuelEntryDB[]>(() =>
 );
 
 function isAboveAverage(entry: FuelEntryDB): boolean {
-  return average.value !== null && entry.km_per_liter >= average.value;
+  return average.value !== null && entry.km_per_unit >= average.value;
 }
 
 // -------------------- Chart --------------------
@@ -328,10 +329,10 @@ const chartTitle = computed(() =>
 const chartSummary = computed(() => {
   const list = chartPeriods.value;
   if (!list.length) return 'No data yet';
-  const values = list.map((p) => u.value.efficiencyValue(p.average_km_per_liter ?? 0));
+  const values = list.map((p) => u.value.efficiencyValue(p.average_km_per_unit ?? 0));
   const lowest = list[values.indexOf(Math.min(...values))];
   const highest = list[values.indexOf(Math.max(...values))];
-  const km = (p: Stat) => u.value.efficiency(p.average_km_per_liter);
+  const km = (p: Stat) => u.value.efficiency(p.average_km_per_unit);
   return (
     `${chartTitle.value}, ${periodName(list[0].period_label)} to ${periodName(list.at(-1)!.period_label)}. ` +
     `Highest ${km(highest)} in ${periodName(highest.period_label)}, ` +
@@ -343,7 +344,7 @@ const chartSummary = computed(() => {
 function draw(): void {
   const list = chartPeriods.value;
   const f = u.value;
-  const data = list.map((p) => f.efficiencyValue(Number(p.average_km_per_liter ?? 0)));
+  const data = list.map((p) => f.efficiencyValue(Number(p.average_km_per_unit ?? 0)));
   const datasets: ChartData<'line' | 'bar'>['datasets'] = [
     { ...buildDataset('line', data, 'efficiency'), label: f.label.efficiency },
   ];

@@ -1,6 +1,6 @@
 # TankIQ – Fuel Logging System
 
-TankIQ tracks every fill-up of your car and turns them into insight: fuel efficiency, cost over time, and how each month or year compares to your average. It works in kilometres or miles, liters or gallons, and installs on a phone like an app.
+TankIQ tracks every fill-up of your car and turns them into insight: fuel efficiency, cost over time, and how each month or year compares to your average. It works for petrol and electric cars, in kilometres or miles, litres, gallons or kWh, and installs on a phone like an app.
 
 I built it to replace the Excel files I used to track my car, after trying a fuel-tracking app that lacked features I needed.
 
@@ -49,7 +49,8 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 - **Installable app** – on a phone or computer, install TankIQ from the browser: it gets its own icon and window and opens at once (the app's files are kept on the device; your data always comes from the server).
 - **Accounts** – sign-in page (username or email, and password); server-side sessions. Each user sees only their own entries. Pages need a signed-in user; an expired session leads back to sign-in and then to the page you were on. Accounts are created from the command line (no public sign-up yet).
 - **More than one car** – add cars on the Account page and switch between them with the Car menu; each car has its own fill-ups, statistics, odometer and units.
-- **Units and currency** – kilometres or miles, liters or US or UK gallons, km/L, L/100 km or mpg, and your own currency, chosen on the Account page. Every page, form and chart follows; your fill-ups are stored the same way whatever you choose, so switching never changes them.
+- **Fuel and electric cars** – each car runs on fuel (fill-ups) or electricity (charges); the app's words, units and limits follow the car shown.
+- **Units and currency** – kilometres or miles, litres or US or UK gallons (kWh for an electric car), km/L, L/100 km, mpg, kWh/100 km, km/kWh or mi/kWh, and your own currency, chosen on the Account page. Every page, form and chart follows; your fill-ups are stored the same way whatever you choose, so switching never changes them.
 - **Account page** – each car's name, units and currency, add or delete a car; download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
 - **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
 - **Privacy notice** at `/privacy`, linked from every page: what is stored, why, where, for how long, and how to use your rights.
@@ -287,12 +288,11 @@ An account can have up to 10 cars, and every fill-up belongs to one. The `/entri
 | `GET` | `/entries/export/` | CSV export, optional `start_date` / `end_date` (YYYY-MM-DD) |
 | `POST` | `/entries/bulk` | Import up to 1000 entries; invalid rows are skipped and reported |
 | `GET` | `/stats/` | Overall, monthly and yearly statistics |
-| `GET` | `/vehicles` | The user's cars, oldest first: name, units and currency (the first is created with km, litres, km/L and ILS if there is none) |
+| `GET` | `/vehicles` | The user's cars, oldest first: name, energy, units and currency (the first is created with km, litres, km/L and ILS if there is none) |
 | `POST` | `/vehicles` | Add a car (`422` past 10) |
 | `GET` | `/vehicles/{id}` | One car |
-| `PUT` | `/vehicles/{id}` | Change a car's name, units or currency; stored entries do not change |
+| `PUT` | `/vehicles/{id}` | Change a car's name, units or currency; stored entries do not change. Its `energy` can change only while it has no entries (`422`) |
 | `DELETE` | `/vehicles/{id}` | Delete a car and its entries; body `{"password": ...}`; the last car cannot be deleted (`422`) |
-| `GET`, `PUT` | `/vehicle` | Deprecated: the first car, for clients from before there could be more |
 | `GET` | `/health` | Health check |
 | `POST` | `/auth/login` | Sign in with `{"login": username or email, "password": ...}`; sets the session cookie |
 | `POST` | `/auth/logout` | Sign out (ends the session on the server) |
@@ -309,14 +309,14 @@ An account can have up to 10 cars, and every fill-up belongs to one. The `/entri
 Example entry:
 
 ```json
-{ "date": "2025-11-28", "liters": 42.5, "price_per_liter": 7.2, "distance": 610, "notes": "Highway trip" }
+{ "date": "2025-11-28", "amount": 42.5, "price_per_unit": 7.2, "distance": 610, "notes": "Highway trip" }
 ```
 
 Rate limits (both off with `TANKIQ_RATE_LIMIT=off`): nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
 
-Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up), odometer 0–2,000,000 km (optional), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
+Input limits: `amount` 0–200 L on a fuel car and 0–250 kWh on an electric one, `price_per_unit` 0–1000, distance 0–5000 km (since the previous fill-up), odometer 0–2,000,000 km (optional), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
 
-**Units.** The API always speaks kilometres, litres and price per litre (and CSV files use them too), whatever units the user has chosen: each car (`/vehicles`) only says how the app shows and takes numbers, and the frontend converts ([ui/src/utils/units.ts](ui/src/utils/units.ts)). Vehicle settings: `name` (1–60 characters), `distance_unit` `km` or `mi`, `volume_unit` `L`, `gal_us` or `gal_uk`, `efficiency_unit` `km_per_l`, `l_per_100km`, `mpg_us` or `mpg_uk`, and `currency` as an ISO 4217 code (`ILS`, `USD`...). The currency is a label: amounts are never converted.
+**Units.** An entry's `amount` is in its car's base unit: litres for a fuel car, kWh for an electric one; `price_per_unit` is per that unit and `km_per_unit` is km/L or km/kWh. The API always speaks kilometres and the base unit (and CSV files use them too), whatever units the user has chosen: each car (`/vehicles`) only says how the app shows and takes numbers, and the frontend converts ([ui/src/utils/units.ts](ui/src/utils/units.ts)). Vehicle settings: `name` (1–60 characters), `energy` `fuel` or `electric` (default `fuel`), `distance_unit` `km` or `mi`, `amount_unit` `L`, `gal_us` or `gal_uk` (fuel) or `kWh` (electric), `efficiency_unit` `km_per_l`, `l_per_100km`, `mpg_us` or `mpg_uk` (fuel) or `kwh_per_100km`, `km_per_kwh` or `mi_per_kwh` (electric), and `currency` as an ISO 4217 code (`ILS`, `USD`...). An electric car sent without units gets kWh and kWh/100 km; units that do not suit the car's energy return `422`. The currency is a label: amounts are never converted.
 
 ### Security of sign-in
 
@@ -333,7 +333,7 @@ The app is built so that personal data is minimal, protected and short-lived (GD
 
 | Principle | How TankIQ does it |
 |---|---|
-| Data minimisation | Stores a username, an email, a password hash and fuel entries; no names, tracking, analytics or third-party services. Fonts and icons are bundled with the app, and the Content-Security-Policy stops the pages from loading anything from other sites (a browser test checks it) |
+| Data minimisation | Stores a username, an email, a password hash and fill-ups or charges; no names, tracking, analytics or third-party services. Fonts and icons are bundled with the app, and the Content-Security-Policy stops the pages from loading anything from other sites (a browser test checks it) |
 | Access and portability | *Account → Download my data*: everything stored about the user, as JSON (`GET /account/export`) |
 | Rectification | Entries can be edited; the email can be changed (`POST /account/email`) |
 | Erasure | Delete all entries or the whole account at once; the database removes entries and sessions with the account. Deleted data leaves the backups within 7 days |
@@ -344,7 +344,7 @@ The app is built so that personal data is minimal, protected and short-lived (GD
 
 Not covered by code, and up to whoever runs it: HTTPS when deployed (`TANKIQ_COOKIE_SECURE=on`), naming the person responsible and a contact, a data-breach procedure, and an agreement with the hosting provider. The privacy notice is written for this project and is not legal advice.
 
-Efficiency is calculated as `distance / liters` (km/L), where `distance` is the distance driven since the previous fill-up.
+Efficiency is calculated as `distance / amount` (km/L or km/kWh), where `distance` is the distance driven since the previous fill-up.
 
 ---
 

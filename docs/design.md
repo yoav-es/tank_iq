@@ -334,3 +334,21 @@ Decisions made while building it:
 - **The chosen car is remembered in the browser** (only its id, used only if it is one of the signed-in user's cars), so a reload opens on it.
 - **Undo after a delete puts the fill-up back on its own car,** even if another car is shown by then.
 - **A new car copies the shown car's units** and is called "Car 2" (3, ...), with its name selected to type over: most households use one set of units.
+
+### Electric cars (E2, 3.0.0)
+
+A car runs on fuel or electricity, chosen on the Account page ("Runs on"). An electric car logs charges in kWh, shows kWh/100 km, km/kWh or mi/kWh, and every page says "charge" where a fuel car says "fill-up".
+
+Decisions made while building it:
+- **Generic fields, filled in by the car.** An entry stores an `amount`, a `price_per_unit` and gets a `km_per_unit`; the car's energy says what the unit is (litres or kWh). The names `liters` and `price_per_liter` are gone from the database (migration 0010 renames the columns, so no value changes), the API and CSV export. The alternative, separate `kwh` columns next to `liters`, would have left half the columns empty on every row and every statistic with two versions.
+- **One object per kind of energy** (`app/energy.py`, mirrored in `ui/src/utils/units.ts`). Each holds its base unit, its limits (200 L or 250 kWh per entry), its words ("fill-up", "charge") and the units that suit it. The service, the validation and the pages ask the car's energy type instead of testing `if electric` in many places, so a third kind (hydrogen, say) is one new object.
+- **The kind of a car is fixed once it has entries.** Changing it would silently turn 40 L into 40 kWh. An empty car can change freely; otherwise the answer is "add another car".
+- **Limits in two layers.** The request model checks the largest limit of any kind (it does not know the car yet); the service then checks the car's own limit, so 220 is refused on a fuel car and accepted on an electric one. Bulk import skips rows over the car's limit and says why.
+- **Old clients were removed, not kept.** This is a portfolio project with one client, the app itself, so 3.0.0 breaks the API on purpose: the old field names and the deprecated `/vehicle` routes are gone, with no aliases left behind. CSV import still reads files exported before 3.0 (same columns, old header), because those are the user's own files, not a client.
+
+**How this would be done with real outside clients.** Removing fields in one release is only reasonable when you own every client. With apps in users' phones or other teams calling the API, the change would be rolled out as *expand, migrate, contract*:
+1. **Expand:** add `amount` and `price_per_unit` next to `liters` and `price_per_liter`; accept either on input and return both.
+2. **Migrate:** mark the old fields and routes deprecated (in the OpenAPI schema, and with `Deprecation` and `Sunset` response headers giving the removal date), log which clients still use them, and tell their owners.
+3. **Contract:** remove the old names only after the sunset date, once the logs show no one uses them.
+
+The other common route is a versioned API: keep `/v1` frozen with the old fields and put the new shape in `/v2`, retiring `/v1` on a published date. Expand-migrate-contract suits small changes like a rename; a version suits a change in meaning, which this one partly is (an amount is no longer always litres).

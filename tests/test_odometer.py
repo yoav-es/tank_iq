@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 # The `client` fixture (tests/conftest.py) is an app with its own temporary database.
 
-FILL_UP = {"liters": 40.0, "price_per_liter": 7.0}
+FILL_UP = {"amount": 40.0, "price_per_unit": 7.0}
 
 
 def add(client, day: str, **values):
@@ -35,7 +35,7 @@ def test_distance_is_worked_out_from_the_previous_reading(client):
     response = add(client, "2025-01-10", odometer=10612.4)
     assert response.status_code == 201
     assert response.json()["distance"] == 612.4
-    assert response.json()["km_per_liter"] == round(612.4 / 40, 2)
+    assert response.json()["km_per_unit"] == round(612.4 / 40, 2)
 
 
 def test_given_distance_is_kept_next_to_a_reading(client):

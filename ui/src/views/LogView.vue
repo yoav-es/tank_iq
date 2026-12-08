@@ -39,22 +39,25 @@
     <!-- Laptop: the new fill-up form in a card -->
     <form class="panel log__new" aria-labelledby="new-title" @submit.prevent="onAddEntry">
       <h2 id="new-title" class="log__card-title">
-        <span class="log__card-icon" aria-hidden="true"><Plus :size="16" /></span>New fill-up
+        <span class="log__card-icon" aria-hidden="true"><Plus :size="16" /></span>New
+        {{ u.label.entry }}
       </h2>
       <div class="log__new-grid">
         <FillUpFields v-model="newForm" id-prefix="new" />
-        <button type="submit" class="button button--primary" :disabled="saving">Add fill-up</button>
+        <button type="submit" class="button button--primary" :disabled="saving">
+          Add {{ u.label.entry }}
+        </button>
       </div>
     </form>
 
     <!-- Phone: one large button opens the same form in a dialog -->
     <button type="button" class="button button--primary log__add-phone" @click="openAdd">
-      <Plus :size="20" aria-hidden="true" />Add fill-up
+      <Plus :size="20" aria-hidden="true" />Add {{ u.label.entry }}
     </button>
 
     <!-- The fill-ups: a table on a laptop, cards on a phone -->
     <section class="panel log__list" aria-labelledby="list-title">
-      <h2 id="list-title" class="u-visually-hidden">Fill-ups</h2>
+      <h2 id="list-title" class="u-visually-hidden">{{ u.label.Entry }}s</h2>
       <div class="log__toolbar">
         <label class="log__search">
           <Search :size="18" aria-hidden="true" />
@@ -77,10 +80,10 @@
       </div>
 
       <p v-if="!entries.length && !fuelStore.isLoadingEntries" class="log__empty">
-        No fill-ups yet. Add your first one above, or import a CSV file.
+        No {{ u.label.entry }}s yet. Add your first one above, or import a CSV file.
       </p>
       <p v-else-if="entries.length && !visibleEntries.length" class="log__empty">
-        No fill-ups have notes matching “{{ filterText }}”.
+        No {{ u.label.entry }}s have notes matching “{{ filterText }}”.
       </p>
 
       <template v-if="visibleEntries.length">
@@ -90,8 +93,8 @@
               <tr>
                 <th scope="col" class="log__cell--text">Date</th>
                 <th scope="col">Distance</th>
-                <th scope="col">{{ u.label.volumeName }}</th>
-                <th scope="col">Price/{{ u.label.volume }}</th>
+                <th scope="col">{{ u.label.amountName }}</th>
+                <th scope="col">Price/{{ u.label.amount }}</th>
                 <th scope="col">Total</th>
                 <th scope="col">Efficiency</th>
                 <th scope="col" class="log__cell--text">Notes</th>
@@ -111,12 +114,12 @@
                   </span>
                 </td>
                 <td>{{ u.distance(entry.distance, 1) }}</td>
-                <td>{{ formatNumber(u.volumeValue(entry.liters), 2, 2) }}</td>
-                <td>{{ u.price(entry.price_per_liter) }}</td>
+                <td>{{ formatNumber(u.amountValue(entry.amount), 2, 2) }}</td>
+                <td>{{ u.price(entry.price_per_unit) }}</td>
                 <td class="log__cell--strong">{{ u.money(entry.total_cost) }}</td>
                 <td>
                   <span class="tag" :class="{ 'tag--good': isAboveAverage(entry) }">
-                    {{ u.efficiency(entry.km_per_liter, 1) }}
+                    {{ u.efficiency(entry.km_per_unit, 1) }}
                     <span v-if="isAboveAverage(entry)" class="u-visually-hidden">
                       , better than your average
                     </span>
@@ -127,7 +130,7 @@
                   <button
                     type="button"
                     class="log__icon-button"
-                    :aria-label="`Edit fill-up of ${formatShortDate(entry.date)}`"
+                    :aria-label="`Edit ${u.label.entry} of ${formatShortDate(entry.date)}`"
                     title="Edit"
                     @click="openEdit(entry)"
                   >
@@ -136,7 +139,7 @@
                   <button
                     type="button"
                     class="log__icon-button log__icon-button--danger"
-                    :aria-label="`Delete fill-up of ${formatShortDate(entry.date)}`"
+                    :aria-label="`Delete ${u.label.entry} of ${formatShortDate(entry.date)}`"
                     title="Delete"
                     @click="onDeleteEntry(entry)"
                   >
@@ -172,9 +175,9 @@
                 <span class="log__cell--strong">{{ u.money(entry.total_cost) }}</span>
               </p>
               <p class="log__card-line log__card-line--sub">
-                <span>{{ u.volume(entry.liters) }}</span>
+                <span>{{ u.amount(entry.amount) }}</span>
                 <span :class="{ 'log__good-text': isAboveAverage(entry) }">
-                  {{ u.efficiency(entry.km_per_liter, 1) }}
+                  {{ u.efficiency(entry.km_per_unit, 1) }}
                 </span>
                 <span v-if="entry.odometer != null"> at {{ u.distance(entry.odometer, 0) }} </span>
                 <span v-if="entry.notes" class="log__card-notes">{{ entry.notes }}</span>
@@ -183,7 +186,7 @@
             <button
               type="button"
               class="log__icon-button"
-              :aria-label="`Edit fill-up of ${formatShortDate(entry.date)}`"
+              :aria-label="`Edit ${u.label.entry} of ${formatShortDate(entry.date)}`"
               @click="openEdit(entry)"
             >
               <Pencil :size="18" aria-hidden="true" />
@@ -191,7 +194,7 @@
             <button
               type="button"
               class="log__icon-button log__icon-button--danger"
-              :aria-label="`Delete fill-up of ${formatShortDate(entry.date)}`"
+              :aria-label="`Delete ${u.label.entry} of ${formatShortDate(entry.date)}`"
               @click="onDeleteEntry(entry)"
             >
               <Trash2 :size="18" aria-hidden="true" />
@@ -201,7 +204,7 @@
       </template>
 
       <!-- Pagination (hidden when everything fits on one page) -->
-      <nav v-if="totalPages > 1" class="log__pagination" aria-label="Fill-up pages">
+      <nav v-if="totalPages > 1" class="log__pagination" :aria-label="`${u.label.Entry} pages`">
         <button
           type="button"
           class="button button--secondary button--small"
@@ -224,8 +227,9 @@
 
     <p id="csv-format" class="log__hint">
       Import expects a CSV file with the columns
-      <code>date,distance,liters,price_per_liter,notes</code>, in that order, with that header row.
-      CSV files always use kilometres, liters and price per liter, whatever units you show.
+      <code>date,distance,amount,price_per_unit,notes</code>, in that order, with that header row.
+      CSV files always use kilometres, litres (kWh for an electric car) and the price per litre or
+      kWh, whatever units you show.
     </p>
 
     <!-- Edit a fill-up (and, on a phone, add one) -->
@@ -233,7 +237,9 @@
       <form class="log__dialog-form" @submit.prevent="onSaveDialog">
         <h2 id="dialog-title" class="log__card-title">
           {{
-            editingEntry ? `Edit fill-up of ${formatShortDate(editingEntry.date)}` : 'New fill-up'
+            editingEntry
+              ? `Edit ${u.label.entry} of ${formatShortDate(editingEntry.date)}`
+              : `New ${u.label.entry}`
           }}
         </h2>
         <div class="log__dialog-fields">
@@ -244,7 +250,7 @@
             Cancel
           </button>
           <button type="submit" class="button button--primary" :disabled="saving">
-            {{ editingEntry ? 'Save' : 'Add fill-up' }}
+            {{ editingEntry ? 'Save' : `Add ${u.label.entry}` }}
           </button>
         </div>
       </form>
@@ -293,15 +299,15 @@ function highlight(id: number): void {
 // -------------------- Lifecycle --------------------
 onMounted(async () => {
   await fuelStore.fetchEntriesAndStats();
-  if (fuelStore.error) showToast('Could not load your fill-ups.', 'error');
+  if (fuelStore.error) showToast(`Could not load your ${u.value.label.entry}s.`, 'error');
 });
 
 // -------------------- List: search, sort, pages --------------------
 const SORTS: Record<string, { label: string; field: SortField; order: SortOrder }> = {
   newest: { label: 'Newest first', field: 'date', order: 'newest' },
   oldest: { label: 'Oldest first', field: 'date', order: 'oldest' },
-  best: { label: 'Best efficiency', field: 'km_per_liter', order: 'newest' },
-  worst: { label: 'Worst efficiency', field: 'km_per_liter', order: 'oldest' },
+  best: { label: 'Best efficiency', field: 'km_per_unit', order: 'newest' },
+  worst: { label: 'Worst efficiency', field: 'km_per_unit', order: 'oldest' },
   cost: { label: 'Highest cost', field: 'total_cost', order: 'newest' },
   distance: { label: 'Longest distance', field: 'distance', order: 'newest' },
 };
@@ -321,15 +327,15 @@ const { filteredEntries, visibleEntries, currentPage, totalPages, prevPage, next
 
 const countText = computed(() => {
   const total = entries.value.length;
-  const noun = total === 1 ? 'fill-up' : 'fill-ups';
+  const noun = total === 1 ? u.value.label.entry : `${u.value.label.entry}s`;
   if (filterText.value) return `${filteredEntries.value.length} of ${total} ${noun} match`;
   return `${total.toLocaleString('en-GB')} ${noun}, ${SORTS[sortKey.value].label.toLowerCase()}`;
 });
 
 /** Teal tag: this fill-up did better than the overall average. */
 function isAboveAverage(entry: FuelEntryDB): boolean {
-  const average = overallStats.value?.average_km_per_liter;
-  return !!average && entry.km_per_liter >= average;
+  const average = overallStats.value?.average_km_per_unit;
+  return !!average && entry.km_per_unit >= average;
 }
 
 // -------------------- Add --------------------
@@ -341,11 +347,17 @@ async function addFillUp(form: FuelEntryForm): Promise<boolean> {
   try {
     const created = await fuelStore.addEntry(formToInput(form, u.value));
     highlight(created.id);
-    showToast(`Fill-up added: ${u.value.efficiency(created.km_per_liter, 1)}`, 'success');
+    showToast(
+      `${u.value.label.Entry} added: ${u.value.efficiency(created.km_per_unit, 1)}`,
+      'success',
+    );
     return true;
   } catch (err) {
     console.error('Failed to add entry', err);
-    showToast(err instanceof Error ? err.message : 'Could not add the fill-up.', 'error');
+    showToast(
+      err instanceof Error ? err.message : `Could not add the ${u.value.label.entry}.`,
+      'error',
+    );
     return false;
   } finally {
     saving.value = false;
@@ -388,11 +400,17 @@ async function onSaveDialog(): Promise<void> {
     await fuelStore.updateExistingEntry(entry.id, formToInput(dialogForm.value, u.value));
     dialog.value?.close();
     highlight(entry.id);
-    showToast(`Fill-up of ${formatShortDate(dialogForm.value.date)} saved`, 'success');
+    showToast(
+      `${u.value.label.Entry} of ${formatShortDate(dialogForm.value.date)} saved`,
+      'success',
+    );
   } catch (err) {
     // The dialog stays open with what was typed, so it can be corrected
     console.error('Failed to update entry', err);
-    showToast(err instanceof Error ? err.message : 'Could not save the fill-up.', 'error');
+    showToast(
+      err instanceof Error ? err.message : `Could not save the ${u.value.label.entry}.`,
+      'error',
+    );
   } finally {
     saving.value = false;
   }
@@ -404,25 +422,25 @@ async function onDeleteEntry(entry: FuelEntryDB): Promise<void> {
   const when = formatShortDate(entry.date);
   try {
     await fuelStore.removeEntry(entry.id);
-    showToast(`Fill-up of ${when} deleted`, 'success', async () => {
+    showToast(`${u.value.label.Entry} of ${when} deleted`, 'success', async () => {
       try {
-        // Straight from the deleted entry, already in km and litres: nothing is rounded
-        const { date, odometer, distance, liters, price_per_liter, notes } = entry;
+        // Straight from the deleted entry, already in km and the base unit: nothing is rounded
+        const { date, odometer, distance, amount, price_per_unit, notes } = entry;
         // ...and back on its own car, also if another car is shown by now
         const restored = await fuelStore.addEntry(
-          { date, odometer, distance, liters, price_per_liter, notes },
+          { date, odometer, distance, amount, price_per_unit, notes },
           entry.vehicle_id,
         );
         highlight(restored.id);
-        showToast(`Fill-up of ${when} restored`, 'success');
+        showToast(`${u.value.label.Entry} of ${when} restored`, 'success');
       } catch (err) {
         console.error('Failed to restore entry', err);
-        showToast('Could not restore the fill-up.', 'error');
+        showToast(`Could not restore the ${u.value.label.entry}.`, 'error');
       }
     });
   } catch (err) {
     console.error('Failed to delete entry', err);
-    showToast('Could not delete the fill-up.', 'error');
+    showToast(`Could not delete the ${u.value.label.entry}.`, 'error');
   }
 }
 
@@ -440,7 +458,7 @@ function onCsvUpload(event: Event): void {
     const rows = text.trim().split('\n');
 
     const headerFields = rows[0].trim().toLowerCase().split(',');
-    const expectedFields = ['date', 'distance', 'liters', 'price_per_liter', 'notes'];
+    const expectedFields = ['date', 'distance', 'amount', 'price_per_unit', 'notes'];
     if (
       headerFields.length !== expectedFields.length ||
       !headerFields.every((f, i) => f === expectedFields[i])
@@ -479,16 +497,16 @@ function onExportCsv(): void {
     vehicle_id: e.vehicle_id,
     date: e.date,
     distance: e.distance,
-    liters: e.liters,
-    price_per_liter: e.price_per_liter,
+    amount: e.amount,
+    price_per_unit: e.price_per_unit,
     notes: e.notes,
-    total_cost: e.total_cost ?? (e.liters && e.price_per_liter ? e.liters * e.price_per_liter : 0),
-    km_per_liter: e.km_per_liter ?? (e.distance && e.liters ? e.distance / e.liters : 0),
+    total_cost: e.total_cost ?? (e.amount && e.price_per_unit ? e.amount * e.price_per_unit : 0),
+    km_per_unit: e.km_per_unit ?? (e.distance && e.amount ? e.distance / e.amount : 0),
   }));
 
   const csvContent = toCsv(rows);
   downloadCsv(csvContent, 'fuel_log.csv');
-  showToast(`Exported ${entries.value.length} fill-ups to fuel_log.csv.`, 'success');
+  showToast(`Exported ${entries.value.length} ${u.value.label.entry}s to fuel_log.csv.`, 'success');
 }
 </script>
 

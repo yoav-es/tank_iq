@@ -95,9 +95,9 @@
     >
       <h2 id="car-title" class="account__title">Your car</h2>
       <p class="account__text">
-        The units and currency every page shows and every form takes. Changing them changes only how
-        your fill-ups are shown, not the fill-ups themselves. Amounts are not converted between
-        currencies.
+        What the car runs on, and the units and currency every page shows and every form takes.
+        Changing them changes only how your fill-ups are shown, not the fill-ups themselves. Amounts
+        are not converted between currencies.
         <template v-if="manyCars">
           Each car has its own fill-ups and units: choose which one every page shows with Car, in
           the menu.
@@ -115,6 +115,19 @@
           :disabled="savingCar"
         />
       </label>
+      <label class="field account__field">
+        <span class="field__label">Runs on</span>
+        <select
+          v-model="car.energy"
+          class="select"
+          :disabled="savingCar"
+          @change="fitUnitsToEnergy"
+        >
+          <option v-for="o in ENERGY_OPTIONS" :key="o.value" :value="o.value">
+            {{ o.label }}
+          </option>
+        </select>
+      </label>
       <div class="account__grid">
         <label class="field">
           <span class="field__label">Distance</span>
@@ -125,9 +138,9 @@
           </select>
         </label>
         <label class="field">
-          <span class="field__label">Fuel</span>
-          <select v-model="car.volume_unit" class="select" :disabled="savingCar">
-            <option v-for="o in VOLUME_OPTIONS" :key="o.value" :value="o.value">
+          <span class="field__label">{{ car.energy === 'electric' ? 'Energy' : 'Fuel' }}</span>
+          <select v-model="car.amount_unit" class="select" :disabled="savingCar">
+            <option v-for="o in unitOptions.amount" :key="o.value" :value="o.value">
               {{ o.label }}
             </option>
           </select>
@@ -135,7 +148,7 @@
         <label class="field">
           <span class="field__label">Efficiency</span>
           <select v-model="car.efficiency_unit" class="select" :disabled="savingCar">
-            <option v-for="o in EFFICIENCY_OPTIONS" :key="o.value" :value="o.value">
+            <option v-for="o in unitOptions.efficiency" :key="o.value" :value="o.value">
               {{ o.label }}
             </option>
           </select>
@@ -359,8 +372,9 @@ import type { VehicleSettings } from '../types/Vehicle';
 import {
   CURRENCY_CODES,
   DISTANCE_OPTIONS,
-  EFFICIENCY_OPTIONS,
-  VOLUME_OPTIONS,
+  ENERGY_OPTIONS,
+  ENERGY_TYPES,
+  optionsFor,
   currencyLabel,
 } from '../utils/units';
 import * as apiService from '../services/api-service';
@@ -399,14 +413,28 @@ function savedCar(): VehicleSettings {
   const v = vehicleStore.current;
   return {
     name: v?.name ?? 'My car',
+    energy: v?.energy ?? 'fuel',
     distance_unit: v?.distance_unit ?? 'km',
-    volume_unit: v?.volume_unit ?? 'L',
+    amount_unit: v?.amount_unit ?? 'L',
     efficiency_unit: v?.efficiency_unit ?? 'km_per_l',
     currency: v?.currency ?? 'ILS',
   };
 }
 
 const car = ref<VehicleSettings>(savedCar());
+/** Only the units that suit what the car runs on: kWh for an electric car */
+const unitOptions = computed(() => optionsFor(car.value.energy));
+
+/** Switched between fuel and electric: units that no longer fit become the new kind's defaults */
+function fitUnitsToEnergy(): void {
+  const kind = ENERGY_TYPES[car.value.energy];
+  if (!kind.amountUnits.includes(car.value.amount_unit)) {
+    car.value.amount_unit = kind.amountUnits[0];
+  }
+  if (!kind.efficiencyUnits.includes(car.value.efficiency_unit)) {
+    car.value.efficiency_unit = kind.efficiencyUnits[0];
+  }
+}
 // Another car chosen in the menu (or added): the form edits that one
 watch(
   () => vehicleStore.current?.id,

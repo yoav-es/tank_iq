@@ -21,7 +21,7 @@ from app.server import create_app
 from app.tables import AuthSession, User
 
 PASSWORD = "correct horse battery"
-ENTRY = {"date": "2024-11-01", "liters": 40.0, "price_per_liter": 1.5, "distance": 600.0}
+ENTRY = {"date": "2024-11-01", "amount": 40.0, "price_per_unit": 1.5, "distance": 600.0}
 
 
 @pytest.fixture

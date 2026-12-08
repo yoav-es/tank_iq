@@ -159,3 +159,15 @@ def vehicle(session, user):
 def repository(session, user, vehicle):
     """The fuel entry repository of `user`'s car, on the test database."""
     return FuelEntryRepository(session, user.id, vehicle.id)
+
+
+def first_car(test_client: TestClient):
+    """GET the signed-in user's first car (created with the defaults if there is none)."""
+    car_id = test_client.get("/vehicles").json()[0]["id"]
+    return test_client.get(f"/vehicles/{car_id}")
+
+
+def put_first_car(test_client: TestClient, json: dict):
+    """PUT new settings on the signed-in user's first car."""
+    car_id = test_client.get("/vehicles").json()[0]["id"]
+    return test_client.put(f"/vehicles/{car_id}", json=json)

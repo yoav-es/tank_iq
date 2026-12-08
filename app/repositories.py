@@ -35,7 +35,7 @@ class PeriodTotals:
 
     year: int
     month: int | None
-    total_liters: float
+    total_amount: float
     total_distance: float
     total_cost: float
     count: int
@@ -67,6 +67,13 @@ class VehicleRepository:
 
     def count(self) -> int:
         return self.session.scalar(select(func.count(Vehicle.id)).where(self._owned())) or 0
+
+    def has_entries(self, vehicle_id: int) -> bool:
+        """Whether this user's car has any entries."""
+        query = select(FuelEntry.id).where(
+            FuelEntry.user_id == self.user_id, FuelEntry.vehicle_id == vehicle_id
+        )
+        return self.session.scalars(query.limit(1)).first() is not None
 
     def add(self, vehicle: Vehicle) -> Vehicle:
         """Stage a new vehicle for this user, so its id is assigned."""
@@ -182,9 +189,9 @@ class FuelEntryRepository:
         query = (
             select(
                 *group,
-                func.sum(FuelEntry.liters),
+                func.sum(FuelEntry.amount),
                 func.sum(FuelEntry.distance),
-                func.sum(FuelEntry.liters * FuelEntry.price_per_liter),
+                func.sum(FuelEntry.amount * FuelEntry.price_per_unit),
                 func.count(FuelEntry.id),
             )
             .where(self._owned())
@@ -195,14 +202,14 @@ class FuelEntryRepository:
         totals = []
         for row in self.session.execute(query):
             if by_month:
-                y, m, liters, distance, cost, count = row
+                y, m, amount, distance, cost, count = row
             else:
-                (y, liters, distance, cost, count), m = row, None
+                (y, amount, distance, cost, count), m = row, None
             totals.append(
                 PeriodTotals(
                     year=int(y),
                     month=int(m) if m is not None else None,
-                    total_liters=liters or 0.0,
+                    total_amount=amount or 0.0,
                     total_distance=distance or 0.0,
                     total_cost=cost or 0.0,
                     count=count,

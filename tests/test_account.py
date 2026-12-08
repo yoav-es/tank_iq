@@ -15,9 +15,9 @@ from app.config import Settings, get_settings
 from app.repositories import SessionRepository, UserRepository
 from app.seed import DEMO_USERNAME, create_dev_accounts, demo_entries, reset_demo
 from app.tables import AuthSession, FuelEntry, User, Vehicle
-from tests.conftest import TEST_PASSWORD
+from tests.conftest import TEST_PASSWORD, first_car, put_first_car
 
-ENTRY = {"date": "2024-03-01", "liters": 40.0, "price_per_liter": 7.1, "distance": 640.0}
+ENTRY = {"date": "2024-03-01", "amount": 40.0, "price_per_unit": 7.1, "distance": 640.0}
 NEW_PASSWORD = "a brand new password"
 
 
@@ -117,7 +117,7 @@ def test_change_password_checks_the_new_password(client):
 
 def test_delete_account_removes_the_user_entries_and_sessions(client, user, session):
     client.post("/entries/", json=ENTRY)
-    client.get("/vehicle")  # creates the vehicle
+    first_car(client)  # creates the vehicle
 
     response = client.request("DELETE", "/account", json={"password": TEST_PASSWORD})
 
@@ -212,8 +212,8 @@ def test_demo_data_is_valid_and_spans_three_years():
     assert dates == sorted(dates)
     assert dates[-1] == date(2026, 1, 31)
     assert (dates[-1] - dates[0]).days > 365 * 3 - 14
-    assert all(32 <= row["liters"] <= 48 for row in rows)
-    assert all(5.8 <= row["price_per_liter"] <= 8.2 for row in rows)
+    assert all(32 <= row["amount"] <= 48 for row in rows)
+    assert all(5.8 <= row["price_per_unit"] <= 8.2 for row in rows)
     assert demo_entries(date(2026, 1, 31)) == rows  # the same every time
 
 
@@ -234,12 +234,12 @@ def test_reset_demo_restores_the_data(app, demo_user, anon_client, session):
 def test_reset_demo_puts_the_units_back(app, demo_user, anon_client):
     """A visitor who switched the demo to miles does not leave it that way for the next."""
     anon_client.post("/auth/demo")
-    anon_client.put("/vehicle", json={"name": "Visitor's car", "distance_unit": "mi"})
+    put_first_car(anon_client, {"name": "Visitor's car", "distance_unit": "mi"})
 
     with app.state.session_factory.begin() as db_session:
         reset_demo(db_session, today=date(2026, 1, 31))
 
-    vehicle = anon_client.get("/vehicle").json()
+    vehicle = first_car(anon_client).json()
     assert vehicle["name"] == "My car"
     assert vehicle["distance_unit"] == "km"
 

@@ -11,13 +11,14 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.energy import ENERGY_TYPES, MAX_AMOUNT, MAX_PRICE_PER_UNIT, Energy
 
 # --- Input limits ---
 # Generous upper bounds for a private car: they reject typos and abuse
 # (e.g. an odometer reading typed into "distance"), not real fill-ups.
-MAX_LITERS = 200.0  # largest common passenger-car/van tanks are ~100 L
-MAX_PRICE_PER_LITER = 1000.0  # covers prices per litre in all major currencies
+# Amounts and prices have a limit per kind of car too (app/energy.py).
 MAX_DISTANCE_KM = 5000.0  # far beyond any single tank's range
 MAX_ODOMETER_KM = 2_000_000.0  # well past the highest readings of real cars
 MAX_NOTES_LENGTH = 500
@@ -30,12 +31,15 @@ _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # --- 1. Shared Fields ---
 class FuelEntryFields(BaseModel):
     """
-    Fields common to all fuel entries, without input validation.
+    Fields common to all entries (fill-ups and charges), without input validation.
+
+    `amount` and `price_per_unit` are in the car's base unit: litres for a
+    fuel car, kWh for an electric one (see app/energy.py).
     """
 
     date: str
-    liters: float
-    price_per_liter: float
+    amount: float
+    price_per_unit: float
     distance: float
     notes: str | None = None
     # The odometer reading at this fill-up (km), when the user gave one
@@ -77,28 +81,29 @@ class FuelEntryBase(FuelEntryFields):
             raise ValueError("Date cannot be in the future.")
         return value
 
-    @field_validator("liters")
+    @field_validator("amount")
     @classmethod
-    def validate_liters(cls, value: float) -> float:
+    def validate_amount(cls, value: float) -> float:
         """
-        Ensure liters is greater than zero and within a realistic tank size.
+        Ensure the amount is greater than zero and within the largest limit of
+        any kind of car (the car's own limit is checked by EntryService).
         """
         if value <= 0:
-            raise ValueError("Liters must be greater than zero.")
-        if value > MAX_LITERS:
-            raise ValueError(f"Liters cannot exceed {MAX_LITERS:g}.")
+            raise ValueError("The amount must be greater than zero.")
+        if value > MAX_AMOUNT:
+            raise ValueError(f"The amount cannot exceed {MAX_AMOUNT:g}.")
         return value
 
-    @field_validator("price_per_liter")
+    @field_validator("price_per_unit")
     @classmethod
     def validate_price(cls, value: float) -> float:
         """
-        Ensure price_per_liter is non-negative and within a realistic range.
+        Ensure price_per_unit is non-negative and within a realistic range.
         """
         if value < 0:
             raise ValueError("Value must be non-negative.")
-        if value > MAX_PRICE_PER_LITER:
-            raise ValueError(f"Price per liter cannot exceed {MAX_PRICE_PER_LITER:g}.")
+        if value > MAX_PRICE_PER_UNIT:
+            raise ValueError(f"The price per unit cannot exceed {MAX_PRICE_PER_UNIT:g}.")
         return value
 
     @field_validator("distance")
@@ -172,7 +177,7 @@ class FuelEntryDB(FuelEntryFields):
     # The car this fill-up belongs to (see /vehicles)
     vehicle_id: int
     total_cost: float
-    km_per_liter: float
+    km_per_unit: float
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -184,11 +189,11 @@ class OverallStats(BaseModel):
     """
 
     total_distance: float
-    total_liters: float
+    total_amount: float
     total_cost: float
     entry_count: int
-    average_km_per_liter: float
-    average_cost_per_liter: float
+    average_km_per_unit: float
+    average_cost_per_unit: float
     best_month_efficiency: float
     best_year_efficiency: float
 
@@ -201,12 +206,12 @@ class TimePeriodStats(BaseModel):
     """
 
     period_label: str  # Example: "2024-07" or "2023"
-    total_liters: float
+    total_amount: float
     total_cost: float
     total_distance: float
     count: int  # Number of entries in this period
-    average_km_per_liter: float
-    average_cost_per_liter: float
+    average_km_per_unit: float
+    average_cost_per_unit: float
 
 
 # --- 6. Detailed Stats Response Model ---
@@ -313,27 +318,59 @@ class AccountInfo(BaseModel):
     created_at: datetime
 
 
-# --- Vehicle: units and currency ---
-# Entries are stored in km, litres and price per litre; these say how the app
-# shows and takes them. The frontend converts (ui/src/utils/units.ts).
+# --- Vehicle: energy, units and currency ---
+# Entries are stored in km and the car's base unit (litres or kWh, see
+# app/energy.py); these say how the app shows and takes them. The frontend
+# converts (ui/src/utils/units.ts).
 DistanceUnit = Literal["km", "mi"]
-VolumeUnit = Literal["L", "gal_us", "gal_uk"]
-EfficiencyUnit = Literal["km_per_l", "l_per_100km", "mpg_us", "mpg_uk"]
+AmountUnit = Literal["L", "gal_us", "gal_uk", "kWh"]
+EfficiencyUnit = Literal[
+    "km_per_l", "l_per_100km", "mpg_us", "mpg_uk", "kwh_per_100km", "km_per_kwh", "mi_per_kwh"
+]
 MAX_VEHICLE_NAME_LENGTH = 60
 MAX_VEHICLES = 10  # cars per account: a household's, with room to spare
 
 
 class VehicleSettings(BaseModel):
-    """A vehicle's name and display units, as sent by the client (POST and PUT /vehicles)."""
+    """
+    A car's name, what it runs on, and its display units, as sent by the
+    client (POST and PUT /vehicles). The units must suit the energy: an
+    electric car's amounts are in kWh, a fuel car's in litres or gallons.
+    Units left out are the energy's defaults.
+    """
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=MAX_VEHICLE_NAME_LENGTH)
+    energy: Energy = "fuel"
     distance_unit: DistanceUnit = "km"
-    volume_unit: VolumeUnit = "L"
+    amount_unit: AmountUnit = "L"
     efficiency_unit: EfficiencyUnit = "km_per_l"
     # An ISO 4217 code; only a label, amounts are never converted
     currency: str = Field(default="ILS", pattern=r"^[A-Z]{3}$")
+
+    @model_validator(mode="before")
+    @classmethod
+    def default_units_for_the_energy(cls, data):
+        """An electric car sent without units gets kWh and kWh/100 km, not litres."""
+        if isinstance(data, dict) and data.get("energy") in ENERGY_TYPES:
+            kind = ENERGY_TYPES[data["energy"]]
+            data = {
+                "amount_unit": kind.amount_units[0],
+                "efficiency_unit": kind.efficiency_units[0],
+                **data,
+            }
+        return data
+
+    @model_validator(mode="after")
+    def units_suit_the_energy(self):
+        kind = ENERGY_TYPES[self.energy]
+        car = f"{kind.car_name.capitalize()}'s"  # "A fuel car's", "An electric car's"
+        if self.amount_unit not in kind.amount_units:
+            raise ValueError(f"{car} amounts are in {', '.join(kind.amount_units)}.")
+        if self.efficiency_unit not in kind.efficiency_units:
+            raise ValueError(f"{car} efficiency is shown in {', '.join(kind.efficiency_units)}.")
+        return self
 
 
 class VehicleOut(VehicleSettings):

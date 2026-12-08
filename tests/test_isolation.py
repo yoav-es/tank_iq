@@ -17,8 +17,8 @@ from app.repositories import FuelEntryRepository
 from app.tables import FuelEntry, User
 from tests.conftest import TEST_PASSWORD, add_car
 
-A_ENTRY = {"date": "2024-11-01", "liters": 40.0, "price_per_liter": 1.5, "distance": 600.0}
-B_ENTRY = {"date": "2024-11-02", "liters": 20.0, "price_per_liter": 2.0, "distance": 250.0}
+A_ENTRY = {"date": "2024-11-01", "amount": 40.0, "price_per_unit": 1.5, "distance": 600.0}
+B_ENTRY = {"date": "2024-11-02", "amount": 20.0, "price_per_unit": 2.0, "distance": 250.0}
 
 
 @pytest.fixture
@@ -88,10 +88,10 @@ def test_another_users_entry_is_not_found(client_b, a_entry_id):
 def test_statistics_count_only_own_entries(client, client_b, a_entry_id, b_entry_id):
     a_stats = client.get("/stats/").json()
     assert a_stats["overall_stats"]["entry_count"] == 1
-    assert a_stats["overall_stats"]["total_liters"] == A_ENTRY["liters"]
+    assert a_stats["overall_stats"]["total_amount"] == A_ENTRY["amount"]
     assert [m["count"] for m in a_stats["monthly_stats"]] == [1]
     assert [y["count"] for y in a_stats["yearly_stats"]] == [1]
-    assert client_b.get("/stats/").json()["overall_stats"]["total_liters"] == B_ENTRY["liters"]
+    assert client_b.get("/stats/").json()["overall_stats"]["total_amount"] == B_ENTRY["amount"]
 
 
 def test_export_contains_only_own_entries(client, client_b, a_entry_id, b_entry_id):
@@ -152,7 +152,7 @@ def test_repository_never_returns_other_users_rows(session, user, make_user):
     other = make_user("dummy2")
     mine = FuelEntryRepository(session, user.id, add_car(session, user.id).id)
     theirs = FuelEntryRepository(session, other.id, add_car(session, other.id).id)
-    theirs.add(FuelEntry(date=date(2024, 1, 1), liters=1, price_per_liter=1, distance=1))
+    theirs.add(FuelEntry(date=date(2024, 1, 1), amount=1, price_per_unit=1, distance=1))
     session.commit()
 
     assert mine.list() == []

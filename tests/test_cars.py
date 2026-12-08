@@ -22,8 +22,8 @@ from tests.conftest import TEST_PASSWORD, add_car
 
 # Fixtures (tests/conftest.py): `client` is signed in as dummy1, on its own test database.
 
-FILL_UP = {"date": "2025-03-01", "liters": 40.0, "price_per_liter": 7.0, "distance": 600.0}
-VAN = {"name": "Van", "distance_unit": "km", "volume_unit": "L", "efficiency_unit": "km_per_l"}
+FILL_UP = {"date": "2025-03-01", "amount": 40.0, "price_per_unit": 7.0, "distance": 600.0}
+VAN = {"name": "Van", "distance_unit": "km", "amount_unit": "L", "efficiency_unit": "km_per_l"}
 
 
 def new_car(client, **values) -> int:
@@ -69,7 +69,7 @@ def test_a_car_added_first_is_the_first_car(client):
     """An account that adds a car before anything asked for one gets no extra default car."""
     response = client.post("/vehicles", json=VAN)
     assert [car["name"] for car in client.get("/vehicles").json()] == ["Van"]
-    assert client.get("/vehicle").json()["id"] == response.json()["id"]
+    assert first_car(client) == response.json()["id"]
 
 
 def test_the_number_of_cars_is_limited(client):
@@ -91,15 +91,6 @@ def test_cars_need_sign_in(anon_client):
     assert anon_client.get("/vehicles").status_code == 401
     assert anon_client.post("/vehicles", json=VAN).status_code == 401
     assert anon_client.get("/vehicles/1").status_code == 401
-
-
-def test_the_old_single_car_routes_use_the_first_car(client):
-    """GET and PUT /vehicle, from before there could be more cars, still work."""
-    first = first_car(client)
-    new_car(client)
-    assert client.get("/vehicle").json()["id"] == first
-    client.put("/vehicle", json={**VAN, "name": "Family car"})
-    assert client.get(f"/vehicles/{first}").json()["name"] == "Family car"
 
 
 # --- Each car has its own fill-ups ---
@@ -250,8 +241,8 @@ def test_the_database_refuses_an_entry_on_another_users_car(session, user, make_
             user_id=user.id,
             vehicle_id=their_car.id,
             date=date(2025, 3, 1),
-            liters=40,
-            price_per_liter=7,
+            amount=40,
+            price_per_unit=7,
             distance=600,
         )
     )

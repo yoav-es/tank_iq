@@ -25,29 +25,29 @@ from tests.conftest import TEST_PASSWORD
 # --- Test Data ---
 ENTRY_1 = {
     "date": "2024-11-01",
-    "liters": 50.0,
-    "price_per_liter": 1.5,
+    "amount": 50.0,
+    "price_per_unit": 1.5,
     "distance": 800.0,
     "notes": "Long trip (2024 Nov)",
 }
 ENTRY_2 = {
     "date": "2024-11-02",
-    "liters": 25.0,
-    "price_per_liter": 1.6,
+    "amount": 25.0,
+    "price_per_unit": 1.6,
     "distance": 300.0,
     "notes": "Short trip (2024 Nov)",
 }
 ENTRY_3 = {
     "date": "2023-11-15",
-    "liters": 10.0,
-    "price_per_liter": 1.0,
+    "amount": 10.0,
+    "price_per_unit": 1.0,
     "distance": 100.0,
     "notes": "Annual entry (2023 Nov)",
 }
 ENTRY_4 = {
     "date": "2024-12-05",
-    "liters": 40.0,
-    "price_per_liter": 2.0,
+    "amount": 40.0,
+    "price_per_unit": 2.0,
     "distance": 600.0,
     "notes": "Next month (2024 Dec)",
 }
@@ -64,7 +64,7 @@ def test_list_entries_empty(client):
     stats = data["overall_stats"]
     assert stats["entry_count"] == 0
     assert stats["total_distance"] == 0.0
-    assert stats["average_km_per_liter"] == 0.0
+    assert stats["average_km_per_unit"] == 0.0
 
 
 @pytest.mark.parametrize(
@@ -81,9 +81,9 @@ def test_create_entry_parametrized(client, entry, expected_cost, expected_kmpl):
     response = client.post("/entries/", json=entry)
     assert response.status_code == 201
     data = response.json()
-    assert data["liters"] == entry["liters"]
+    assert data["amount"] == entry["amount"]
     assert data["total_cost"] == pytest.approx(expected_cost)
-    assert data["km_per_liter"] == pytest.approx(expected_kmpl)
+    assert data["km_per_unit"] == pytest.approx(expected_kmpl)
 
 
 @pytest.mark.parametrize(
@@ -109,10 +109,10 @@ def test_stats_counts(
     assert response.status_code == 200
     overall = response.json()["overall_stats"]
     assert overall["entry_count"] == expected_count
-    assert overall["total_liters"] == pytest.approx(expected_liters)
+    assert overall["total_amount"] == pytest.approx(expected_liters)
     assert overall["total_distance"] == pytest.approx(expected_distance)
     assert overall["total_cost"] == pytest.approx(expected_cost)
-    assert overall["average_km_per_liter"] == pytest.approx(expected_kmpl, rel=1e-2)
+    assert overall["average_km_per_unit"] == pytest.approx(expected_kmpl, rel=1e-2)
 
 
 def test_get_detailed_stats_empty(client):
@@ -122,7 +122,7 @@ def test_get_detailed_stats_empty(client):
     data = response.json()
     overall = data["overall_stats"]
     assert overall["entry_count"] == 0
-    assert overall["total_liters"] == 0.0
+    assert overall["total_amount"] == 0.0
     assert data["monthly_stats"] == []
     assert data["yearly_stats"] == []
 
@@ -136,10 +136,10 @@ def test_get_detailed_stats_multi_period(client):
     data = response.json()
     overall = data["overall_stats"]
     assert overall["entry_count"] == 4
-    assert overall["total_liters"] == 125.0
+    assert overall["total_amount"] == 125.0
     assert overall["total_distance"] == 1800.0
     assert overall["total_cost"] == 205.0
-    assert overall["average_km_per_liter"] == pytest.approx(14.40, rel=1e-2)
+    assert overall["average_km_per_unit"] == pytest.approx(14.40, rel=1e-2)
 
     monthly = sorted(data["monthly_stats"], key=lambda x: x["period_label"])
     assert [m["period_label"] for m in monthly] == ["2023-11", "2024-11", "2024-12"]
@@ -151,8 +151,8 @@ def test_get_detailed_stats_multi_period(client):
 def _stored_entry(**overrides) -> FuelEntry:
     values = {
         "date": date(2024, 11, 1),
-        "liters": 50.0,
-        "price_per_liter": 1.5,
+        "amount": 50.0,
+        "price_per_unit": 1.5,
         "distance": 800.0,
         "notes": "Trip",
     }
