@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.5] - 2026-12-08
+
+### Changed
+- The README's demo GIF is recorded again: the tour now also switches to the demo's electric car in the Car menu, before dark mode (`ui/scripts/record-demo.mjs`).
+
+### Fixed
+- Dashboard: in the big efficiency card, a long unit broke in the middle ("kWh/100" and "km" on two lines). It now stays whole and moves below the number when the card is narrow.
+
 ## [3.1.4] - 2026-12-08
 
 ### Documentation

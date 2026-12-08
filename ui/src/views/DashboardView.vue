@@ -464,6 +464,10 @@ onUnmounted(() => {
 }
 
 .dashboard__hero-unit {
+  /* "kWh/100 km" stays whole: on a narrow card it moves below the number
+     instead of breaking after "kWh/100" */
+  display: inline-block;
+  white-space: nowrap;
   margin-left: 0.15em;
   font-size: var(--font-size-lg);
   font-weight: 500;

@@ -1,6 +1,6 @@
 // Records the README's demo GIF (docs/images/demo.gif) from the running app:
 // "Try the demo", the Dashboard, adding a fill-up on the Log, back to the
-// Dashboard, dark mode. Run with the Docker stack up and the demo sign-in on:
+// Dashboard, the electric car from the Car menu, dark mode. Run with the Docker stack up and the demo sign-in on:
 //
 //   npx playwright install ffmpeg   (first time only: Playwright records video with it)
 //   node scripts/record-demo.mjs    (PW_CHANNEL=msedge to use Edge instead of Playwright's Chromium)
@@ -63,6 +63,14 @@ try {
 
   await menu.getByRole('link', { name: 'Dashboard' }).click();
   await page.getByRole('heading', { level: 1 }).waitFor();
+  await pause(3500);
+
+  // The demo's second car: charges in kWh, efficiency in kWh/100 km
+  await page
+    .getByRole('complementary')
+    .getByRole('combobox', { name: 'Car' })
+    .selectOption({ label: 'Electric car' });
+  await page.getByRole('heading', { name: 'Recent charges' }).waitFor();
   await pause(3500);
 
   await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
