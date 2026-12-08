@@ -9,12 +9,14 @@ export default defineConfig({
     // Installable app (PWA): a web app manifest and a service worker.
     // The service worker keeps the app's own files (HTML, JS, CSS, fonts, icons)
     // so it opens at once; API calls always go to the server, so the numbers are
-    // never out of date. A new version takes over at the next page load.
+    // never out of date. A new version takes over as soon as the browser finds
+    // it, and the page reloads onto it (see src/serviceWorker.ts).
     VitePWA({
       registerType: 'autoUpdate',
-      // Registered from a separate file, not an inline script: the CSP allows only
-      // scripts from this site (script-src 'self')
-      injectRegister: 'script',
+      // Registered by the app itself (src/serviceWorker.ts), not by a separate
+      // script, so the page can reload onto a new version instead of running
+      // the cached old one
+      injectRegister: false,
       manifest: {
         id: '/',
         name: 'TankIQ',
@@ -46,6 +48,10 @@ export default defineConfig({
         // ... except the API, which must always reach the server
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // A new version takes over as soon as it is installed. Without this it
+        // waits until every TankIQ tab (and the installed app) is closed, and
+        // open pages keep running the old app against the new server
+        skipWaiting: true,
         // Take charge of the page that installed it too, not only from the next visit
         clientsClaim: true,
       },

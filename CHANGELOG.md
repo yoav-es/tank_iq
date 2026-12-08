@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.1] - 2026-12-08
+
+### Fixed
+- An open or installed app kept running the old version after an update: the service worker was built without `skipWaiting`, so a new version waited until every TankIQ tab was closed, and a reload did not help. After 3.0.0 renamed the entry fields, that old app showed an electric car with no kWh or price values, empty fields in the edit dialog and charts at 0. A new version now takes over as soon as the browser finds it, and the page reloads onto it: at once right after opening, otherwise at the next move to another page, so nothing being typed is lost. An open page checks for a new version every hour. Tested by installing one build in a browser, deploying the next and opening the page once.
+- `registerSW.js` is gone (the app registers the service worker itself), so nginx's no-cache rule and the PWA browser test no longer name it.
+
 ## [3.1.0] - 2026-12-08
 
 ### Added

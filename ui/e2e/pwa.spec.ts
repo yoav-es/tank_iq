@@ -97,7 +97,7 @@ test('the service worker takes over, but the API always goes to the server', asy
 test('files that must not be stale are checked on every visit; built files are kept', async ({
   request,
 }) => {
-  for (const path of ['/', '/index.html', '/sw.js', '/registerSW.js', '/manifest.webmanifest']) {
+  for (const path of ['/', '/index.html', '/sw.js', '/manifest.webmanifest']) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);
     expect(response.headers()['cache-control'], path).toBe('no-cache');

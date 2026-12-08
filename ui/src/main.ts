@@ -6,6 +6,7 @@ import router from './router';
 import { useLayoutStore } from './stores/layoutStore';
 import { useAuthStore } from './stores/authStore';
 import { setUnauthorizedHandler } from './services/api-service';
+import { keepAppUpToDate } from './serviceWorker';
 // Fonts are bundled with the app, so no visitor's browser contacts a font service
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource/space-grotesk/700.css';
@@ -19,6 +20,9 @@ app.use(router);
 
 // Apply the saved theme
 useLayoutStore(pinia).init();
+
+// Installable app: never keep running an old version after an update
+keepAppUpToDate(router);
 
 // When the API says the session is gone (expired, or signed out in another
 // tab), forget the user and show the sign-in page, then return to this page.
