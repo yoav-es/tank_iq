@@ -19,6 +19,7 @@ This document describes how TankIQ looks and why: what the interface was like, w
 8. [Implementation plan](#8-implementation-plan)
 9. [Phase 4](#9-phase-4)
 10. [Future development options](#10-future-development-options)
+11. [Phase 5: receipt scanning](#11-phase-5-receipt-scanning)
 
 ---
 
@@ -386,3 +387,34 @@ Hosting, sign-up and password reset are frozen for now: TankIQ runs locally, and
 ### Not planned: social features
 
 Friends, comparing results with other users and sharing reports are out of scope. TankIQ stays a personal app.
+
+## 11. Phase 5: receipt scanning
+
+Typing at the pump is the main reason people stop logging. Phase 5 lets the user photograph the receipt instead: the app reads it and fills in the form, and the user checks it and saves. It was the flagship feature of the original plan.
+
+### The flow
+
+1. **Receipt:** take a photo, choose a photo, or enter manually.
+2. **Trip meter:** enter manually. Reading the dashboard from a photo is left for later (see below).
+3. **Check and save:** the usual form opens filled in, with the fields the reader was unsure of highlighted. Nothing is saved until the user confirms, exactly like a typed entry.
+
+An electric car's step 1 reads a charging receipt or charger screen in kWh.
+
+### Reading the photo: Tesseract
+
+The receipt is read on TankIQ's own server with **Tesseract**, the open-source OCR engine, and its Hebrew and English language data. Reading is two jobs: OCR turns the picture into text, and TankIQ's own code finds the fields in that text (the amount next to "ליטר" or "L", the price, the total, the date). A cross-check decides how sure each field is: amount × price per unit should equal the total.
+
+Alternatives considered: cloud receipt services (AWS Textract, Azure Document Intelligence, Google Document AI), cloud vision models (Claude and others) and local vision models. Tesseract was chosen for this version because it is free, the photo never leaves the server, CI can run the real reader on sample photos, and it is a common requirement in document-processing work. Its weak spot is a dashboard's 7-segment digits and a photo holding both receipt and dashboard, which a vision model reads far better. The reader sits behind an interface (the Strategy pattern, as with the energy types), so another reader can be added later without changing the rest.
+
+### Data protection policy for photos
+
+Decided before any code that touches a photo. A receipt can show a card number, a station and a time, which together say where someone was and when.
+
+1. **One purpose.** A photo is used only to suggest the fields of the entry being added, for the signed-in user who sent it.
+2. **Never stored.** The photo is held in memory for the one request that reads it. It is not written to disk (Tesseract reads it from its input stream, not from a temporary file), the database, logs or backups, and it is gone when the answer is sent.
+3. **The text read from it is not kept either.** Only the values the user confirms are saved, as an ordinary entry. Neither the photo nor the recognised text is logged, including in error messages.
+4. **Metadata never arrives.** Phones store the GPS location, the phone model and the time in a photo. The browser redraws the photo to shrink it before upload, which leaves the metadata behind, so the server never receives it; the server ignores any that comes anyway.
+5. **No third party.** Reading happens on TankIQ's own server. A cloud reader, if ever added, would be opt-in, named in the privacy notice, and covered by an agreement with that provider.
+6. **Limits.** Only signed-in users can scan, with a per-user limit on top of the rate limits. Photos are limited in size and type, and in pixel count, so a crafted image cannot exhaust the server's memory.
+7. **Transparency.** The privacy notice says what scanning does with a photo, in these terms.
+8. **Test photos.** The sample receipts in `tests/fixtures/receipts/` are public, in the repository. Each is cropped or covered where it shows a card number, a number plate or a name, and cleaned of metadata by `scripts/prepare_receipt_samples.py`, which also checks that nothing is left.
