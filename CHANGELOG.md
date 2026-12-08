@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [2.13.1] - 2026-12-08
+
+### Fixed
+- Browser tests that failed now and then in CI: the pages' own API requests ran into nginx's per-IP limit (10 a second, bursts of 20), which stayed on while the backend's limits were off. The tests now load pages faster than a person does. 2.12.4's `paced()` helper covered only the tests' own API calls.
+
+### Changed
+- `TANKIQ_RATE_LIMIT=off` now turns off nginx's per-IP limit too. `nginx.conf` is a template: the nginx image fills in `TANKIQ_` variables at start (only those). A `map` gives requests an empty limit key when the limit is off, and nginx does not count those. The default stays on.
+- CI: a new step proves nginx's limit is on by default (40 requests at once must get some 429s), before the browser tests turn it off.
+
 ## [2.13.0] - 2026-12-08
 
 Phase 4, step E1 (backend): more than one car per account.

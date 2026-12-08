@@ -123,10 +123,22 @@ jobs:
           # scratch database and compare: proves the backups can be restored
           docker compose exec -T backup sh /scripts/backup.sh --once
           docker compose exec -T backup sh /scripts/restore-check.sh
+      - name: Rate limit test through nginx
+        run: |
+          # 40 requests at once, past nginx's burst of 20: some must get 429
+          # (with the default TANKIQ_RATE_LIMIT=on)
+          codes=$(for i in $(seq 1 40); do
+            curl -s -o /dev/null -w '%{http_code}
+' http://localhost/api/health &
+          done; wait)
+          echo "$codes" | sort | uniq -c
+          echo "$codes" | grep -q '^429$'
       - name: Turn off rate limits for the browser tests
-        # The browser tests sign in many times a minute; the backend tests
-        # cover the limits themselves. --wait: until the backend is healthy.
-        run: TANKIQ_RATE_LIMIT=off docker compose up -d --wait backend
+        # The browser tests sign in many times a minute and load pages faster
+        # than a person (nginx's 10 requests a second); the backend tests cover
+        # the limits themselves, and the step before this proves nginx's.
+        # --wait: until both are healthy.
+        run: TANKIQ_RATE_LIMIT=off docker compose up -d --wait backend frontend
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24" # same as frontend.dockerfile

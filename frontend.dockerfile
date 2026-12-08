@@ -33,7 +33,10 @@ USER 101
 
 # Copy built assets
 COPY --from=build --chown=101:101 /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# nginx.conf is a template: the entrypoint fills in the TANKIQ_ variables at
+# start and writes /etc/nginx/conf.d/default.conf (rate limits on by default)
+ENV TANKIQ_RATE_LIMIT=on     NGINX_ENVSUBST_FILTER=^TANKIQ_
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 8080
 

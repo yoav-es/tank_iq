@@ -258,7 +258,7 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 | `TANKIQ_SESSION_DAYS` | backend | `7` | Days a sign-in lasts without use; using the app extends it |
 | `TANKIQ_COOKIE_SECURE` | backend | `off` | Send the session cookie over HTTPS only. **Turn on when deployed with HTTPS** |
 | `TANKIQ_TRUSTED_ORIGINS` | backend | Vite dev server (`http://localhost:5173`) | Origins besides the app's own that may send changes (POST/PUT/DELETE) |
-| `TANKIQ_RATE_LIMIT` | backend | `on` | Set to `off` to disable API rate limits (e.g. for load testing) |
+| `TANKIQ_RATE_LIMIT` | backend, frontend | `on` | Set to `off` to disable API rate limits, the backend's and nginx's (e.g. for the browser tests or load testing) |
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
 | `TANKIQ_INACTIVE_ACCOUNT_DAYS` | backend | `730` | Accounts not used for this many days are deleted with their entries (`python -m app.maintenance`, daily in Docker). If you change it, change the privacy page too |
 | `TANKIQ_DEMO_LOGIN` | backend | `off` (`on` in Docker Compose) | Offer "Try the demo" on the sign-in page (needs the demo account from `python -m app.seed`) |
@@ -311,7 +311,7 @@ Example entry:
 { "date": "2025-11-28", "liters": 42.5, "price_per_liter": 7.2, "distance": 610, "notes": "Highway trip" }
 ```
 
-Rate limits: nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
+Rate limits (both off with `TANKIQ_RATE_LIMIT=off`): nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
 
 Input limits: litres 0–200, price per litre 0–1000, distance 0–5000 km (since the previous fill-up), odometer 0–2,000,000 km (optional), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
 
@@ -383,7 +383,7 @@ npx playwright install chromium    # first time only (or PW_CHANNEL=msedge to us
 npm run test:e2e
 ```
 
-Afterwards, `docker compose up -d backend` (without the variable; in PowerShell, `Remove-Item Env:TANKIQ_RATE_LIMIT` first) turns the limits back on. If the limits are still on, the tests stop at the start and say so.
+This turns off nginx's per-IP limit too: the tests load pages faster than a person does. Afterwards, `docker compose up -d backend frontend` (without the variable; in PowerShell, `Remove-Item Env:TANKIQ_RATE_LIMIT` first) turns the limits back on. If the limits are still on, the tests stop at the start and say so.
 
 ---
 

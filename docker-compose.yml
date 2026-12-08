@@ -18,6 +18,9 @@ services:
       dockerfile: frontend.dockerfile   # your frontend Dockerfile
     ports:
       - "80:8080"                       # serve frontend at http://localhost (nginx listens on 8080 inside)
+    environment:
+      # off: no per-IP request limit in nginx either (the browser tests)
+      TANKIQ_RATE_LIMIT: ${TANKIQ_RATE_LIMIT:-on}
     depends_on:
       - backend
     restart: unless-stopped
