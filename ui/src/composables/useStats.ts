@@ -5,19 +5,24 @@ import { useFuelStore } from '../stores/fuelStore';
 import type { UnitFormat } from '../utils/units';
 
 /**
- * Provide insight into fuel efficiency compared to average.
+ * Provide insight into efficiency compared to average.
  *
  * Always given in km/L (the stored form, whatever the user's units), so a
- * HIGHER value means LOWER fuel consumption.
+ * HIGHER value means LOWER consumption (km/L, or km/kWh for an electric car).
  *
- * @param value - Current efficiency value (km/L)
- * @param avg - Average efficiency value (km/L)
+ * @param value - Current efficiency value (km per base unit)
+ * @param avg - Average efficiency value (km per base unit)
+ * @param consumption - What is consumed: "fuel consumption" or "energy use"
  * @returns Textual insight string
  */
-export function efficiencyInsight(value: number, avg: number): string {
-  if (value > avg * 1.1) return 'fuel consumption was lower than usual';
-  if (value < avg * 0.9) return 'fuel consumption was higher than usual';
-  return 'fuel consumption was close to average';
+export function efficiencyInsight(
+  value: number,
+  avg: number,
+  consumption = 'fuel consumption',
+): string {
+  if (value > avg * 1.1) return `${consumption} was lower than usual`;
+  if (value < avg * 0.9) return `${consumption} was higher than usual`;
+  return `${consumption} was close to average`;
 }
 
 /**

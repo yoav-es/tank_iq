@@ -286,7 +286,7 @@ const tiles = computed(() => {
       note: dates.value.length ? `since ${periodName(dates.value[0].slice(0, 7))}` : '',
     },
     {
-      label: 'Spent on fuel',
+      label: `Spent on ${u.value.label.spentOn}`,
       value: u.value.money(costShown.value, 0) || '—',
       unit: '',
       note: perMonth ? `${perMonth} a month on average` : '',
@@ -322,7 +322,9 @@ const chartPeriods = computed(() =>
   viewMode.value === 'month' ? periods.value.slice(-12) : periods.value,
 );
 const chartTitle = computed(() =>
-  viewMode.value === 'month' ? 'Fuel efficiency, last 12 months' : 'Fuel efficiency by year',
+  viewMode.value === 'month'
+    ? `${u.value.label.efficiencyTitle}, last 12 months`
+    : `${u.value.label.efficiencyTitle} by year`,
 );
 
 /** What the chart shows, in words, for screen readers */

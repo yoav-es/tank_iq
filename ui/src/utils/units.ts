@@ -47,6 +47,12 @@ export interface EnergyType {
   maxAmount: number;
   /** What one entry is called: "fill-up" or "charge" */
   entryName: string;
+  /** What the money goes on: "Spent on fuel", "Spent on charging" */
+  spentOn: string;
+  /** What efficiency measures: "fuel consumption", "energy use" */
+  consumption: string;
+  /** A chart's title: "Fuel efficiency", "Efficiency" */
+  efficiencyTitle: string;
   /** Units amounts and efficiency can be shown in; the first are the defaults */
   amountUnits: AmountUnit[];
   efficiencyUnits: EfficiencyUnit[];
@@ -58,6 +64,9 @@ export const ENERGY_TYPES: Record<Energy, EnergyType> = {
     unit: 'L',
     maxAmount: 200,
     entryName: 'fill-up',
+    spentOn: 'fuel',
+    consumption: 'fuel consumption',
+    efficiencyTitle: 'Fuel efficiency',
     amountUnits: ['L', 'gal_us', 'gal_uk'],
     efficiencyUnits: ['km_per_l', 'l_per_100km', 'mpg_us', 'mpg_uk'],
   },
@@ -66,6 +75,9 @@ export const ENERGY_TYPES: Record<Energy, EnergyType> = {
     unit: 'kWh',
     maxAmount: 250,
     entryName: 'charge',
+    spentOn: 'charging',
+    consumption: 'energy use',
+    efficiencyTitle: 'Efficiency',
     amountUnits: ['kWh'],
     efficiencyUnits: ['kwh_per_100km', 'km_per_kwh', 'mi_per_kwh'],
   },
@@ -257,6 +269,12 @@ export function unitFormat(units: Units) {
     /** "fill-up" or "charge", and with a capital: "Fill-up" */
     entry: kind.entryName,
     Entry: capitalize(kind.entryName),
+    /** "fuel" or "charging": "Spent on fuel" */
+    spentOn: kind.spentOn,
+    /** "fuel consumption" or "energy use" */
+    consumption: kind.consumption,
+    /** "Fuel efficiency" or "Efficiency" */
+    efficiencyTitle: kind.efficiencyTitle,
   };
 
   return {

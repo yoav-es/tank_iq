@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.2] - 2026-12-08
+
+### Fixed
+- An electric car's pages still said "Spent on fuel", "Fuel efficiency" and "fuel consumption". They now say "Spent on charging", "Efficiency" and "energy use" (the words come from the car's energy type, next to "fill-up" and "charge"). The privacy notice no longer speaks only of fuel.
+- The demo's browser test now checks the electric car's pages never say "fuel".
+
 ## [3.1.1] - 2026-12-08
 
 ### Fixed

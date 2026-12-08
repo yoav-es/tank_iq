@@ -63,7 +63,7 @@
           <dd class="num">{{ u.efficiency(selectedRow.average_km_per_unit, 2) }}</dd>
         </div>
         <div class="stats__figure">
-          <dt>Spent on fuel</dt>
+          <dt>Spent on {{ u.label.spentOn }}</dt>
           <dd class="num">{{ u.money(selectedRow.total_cost, 0) }}</dd>
         </div>
         <div class="stats__figure">
@@ -73,7 +73,8 @@
       </dl>
       <p class="stats__sentence">
         In {{ summaryBlock.period }} you drove {{ summaryBlock.totalDistance }} at an average of
-        {{ summaryBlock.averageEfficiency }}, and spent {{ summaryBlock.totalCost }} on fuel.
+        {{ summaryBlock.averageEfficiency }}, and spent {{ summaryBlock.totalCost }} on
+        {{ u.label.spentOn }}.
         {{ summaryBlock.comparison }}
       </p>
       <ul v-if="insights" class="stats__insights">
@@ -230,6 +231,7 @@ const insights = computed(() => {
     efficiency: efficiencyInsight(
       row.average_km_per_unit,
       mean((r) => r.average_km_per_unit),
+      u.value.label.consumption,
     ),
     distance: distanceInsight(
       row.total_distance,
@@ -276,8 +278,8 @@ const titles = computed(() => {
   const name = formatPeriod(selectedPeriod.value ?? '');
   const each = viewMode.value === 'yearly' ? 'by month' : `by ${u.value.label.entry}`;
   return {
-    efficiency: `Fuel efficiency ${each}, ${name}`,
-    cost: `Spent on fuel ${each}`,
+    efficiency: `${u.value.label.efficiencyTitle} ${each}, ${name}`,
+    cost: `Spent on ${u.value.label.spentOn} ${each}`,
     distance: `Distance ${each}`,
   };
 });

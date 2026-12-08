@@ -27,6 +27,9 @@ test('the demo has an electric car too, with charges in kWh', async ({ page }) =
   await expect(picker.locator('option:checked')).toHaveText('My car');
   await picker.selectOption({ label: 'Electric car' });
   await expect(page.getByRole('heading', { name: 'Recent charges' })).toBeVisible();
+  // Regression: the electric car's pages said "Spent on fuel"
+  await expect(page.getByText('Spent on charging')).toBeVisible();
+  await expect(page.getByText(/fuel/i)).toHaveCount(0);
 
   await page.getByRole('complementary').getByRole('link', { name: 'Log' }).click();
   const form = page.getByRole('form', { name: 'New charge' });

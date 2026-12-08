@@ -18,9 +18,9 @@
     <p class="privacy__updated">Last updated: {{ LAST_UPDATED }}</p>
 
     <p class="privacy__summary">
-      TankIQ stores only what it needs to log your fuel: your account and your fill-ups. There are
-      no ads, no tracking, no analytics and no third-party services, and nothing is sold or shared.
-      You can download or delete your data yourself at any time.
+      TankIQ stores only what it needs to log your driving: your account, your cars and their
+      fill-ups or charges. There are no ads, no tracking, no analytics and no third-party services,
+      and nothing is sold or shared. You can download or delete your data yourself at any time.
     </p>
 
     <nav class="privacy__toc" aria-label="On this page">
