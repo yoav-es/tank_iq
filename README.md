@@ -22,7 +22,7 @@ cd tank_iq
 powershell -ExecutionPolicy Bypass -File .\start.ps1     # Windows PowerShell
 ```
 
-The script creates the settings file with a random database password, builds and starts everything (a few minutes the first time), and opens <http://localhost>. Press **Try the demo** to look around with three years of sample data: nothing to set up, no account to create. Stop with `docker compose down`.
+The script creates the settings file with a random database password, builds and starts everything (a few minutes the first time), and opens <http://localhost>. Press **Try the demo** to look around with sample data, a petrol car with three years of fill-ups and an electric car with a year of charges: nothing to set up, no account to create. Stop with `docker compose down`.
 
 ## What this project shows
 
@@ -52,7 +52,7 @@ The [frontend design](docs/design.md) document explains how the interface looks 
 - **Fuel and electric cars** – each car runs on fuel (fill-ups) or electricity (charges); the app's words, units and limits follow the car shown.
 - **Units and currency** – kilometres or miles, litres or US or UK gallons (kWh for an electric car), km/L, L/100 km, mpg, kWh/100 km, km/kWh or mi/kWh, and your own currency, chosen on the Account page. Every page, form and chart follows; your fill-ups are stored the same way whatever you choose, so switching never changes them.
 - **Account page** – each car's name, units and currency, add or delete a car; download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
-- **Try the demo** – a shared demo account with three years of sample data, one click from the sign-in page; its data is put back every day.
+- **Try the demo** – a shared demo account with two cars of sample data (petrol and electric), one click from the sign-in page; its data is put back every day.
 - **Privacy notice** at `/privacy`, linked from every page: what is stored, why, where, for how long, and how to use your rights.
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
@@ -168,7 +168,7 @@ Create an account (asks for a password of at least 12 characters):
 docker compose exec backend python -m app.cli create-user --username alice --email alice@example.com
 ```
 
-Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with about three years of sample data and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
+Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with two cars, a petrol one with about three years of fill-ups and an electric one with a year of charges (mostly at home, now and then at a fast charger), and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
 
 ### Install it on a phone
 

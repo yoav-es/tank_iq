@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.0] - 2026-12-08
+
+### Added
+- The demo has a second car, an electric one, so visitors see both kinds: a year of generated charges (18–45 kWh, about 6–7 km per kWh, a little less in summer), most at home at about 0.64 per kWh and about one in five at a fast charger (1.90–2.60, noted "Fast charger"). The petrol car stays first, so the demo opens as before; the Car menu now appears in it.
+- Tests for the charges and the demo's two cars, and a browser test that opens the electric car in the demo.
+
+### Fixed
+- The daily demo reset would have failed if a visitor had emptied the first car, made it electric and logged a charge: a car's kind cannot change while it has entries. The reset now empties the first car before putting it back.
+
+### Notes
+- The README's demo GIF was recorded before the Car menu; it is still accurate for the petrol car, but can be re-recorded with `node scripts/record-demo.mjs` in `ui/`.
+
 ## [3.0.1] - 2026-12-08
 
 ### Fixed

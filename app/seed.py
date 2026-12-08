@@ -5,7 +5,9 @@ TankIQ seed data: the demo account, and optional accounts for development.
     python -m app.seed                  # create the demo account, reset its data
     python -m app.seed --dev-accounts   # also create dummy1 and dummy2 (empty)
 
-The demo account ("demo") is shared by every visitor who presses "Try the
+The demo account ("demo") has two cars, a petrol one with about three years
+of fill-ups and an electric one with a year of charges, so visitors see both
+kinds. It is shared by every visitor who presses "Try the
 demo" (when TANKIQ_DEMO_LOGIN is on). Visitors may add, edit and delete its
 entries, so this script is run once a day (the daily-jobs service in
 docker-compose.yml) to put back the original data. It can be run any number of
@@ -27,6 +29,8 @@ from sqlalchemy.orm import Session
 from app.auth import AuthService
 from app.config import get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
+from app.energy import ELECTRIC
+from app.models import VehicleSettings
 from app.repositories import (
     FuelEntryRepository,
     SessionRepository,
@@ -43,6 +47,8 @@ DEV_USERNAMES = ("dummy1", "dummy2")
 # Fixed seed: every reset produces the same entries (shifted to end today)
 DEMO_DATA_SEED = 2024
 DEMO_DATA_YEARS = 3
+DEMO_EV_NAME = "Electric car"
+DEMO_EV_DAYS = 365
 
 DEMO_NOTES = [
     "Highway trip",
@@ -86,6 +92,45 @@ def demo_entries(today: date, seed: int = DEMO_DATA_SEED) -> list[dict[str, Any]
     return rows
 
 
+def demo_charges(today: date, seed: int = DEMO_DATA_SEED) -> list[dict[str, Any]]:
+    """
+    A year of believable charges ending today: one every 2-6 days, 18-45 kWh,
+    6-7 km per kWh (a little less in summer, with the air conditioning on).
+    Most are at home, at the night rate; about one in five is at a public fast
+    charger, which costs three to four times as much.
+    """
+    rng = random.Random(seed)
+    start = today - timedelta(days=DEMO_EV_DAYS)
+    rows: list[dict[str, Any]] = []
+    day = today
+    while day > start:
+        amount = round(rng.uniform(18, 45), 2)
+        summer = day.month in (6, 7, 8, 9)
+        km_per_unit = rng.gauss(6.1 if summer else 6.7, 0.35)
+        public = rng.random() < 0.2
+        price = rng.uniform(1.9, 2.6) if public else rng.uniform(0.6, 0.68)
+        notes = "Fast charger" if public else None
+        rows.append(
+            {
+                "date": day.isoformat(),
+                "amount": amount,
+                "price_per_unit": round(price, 2),
+                "distance": round(amount * km_per_unit, 1),
+                "notes": notes,
+            }
+        )
+        day -= timedelta(days=rng.randint(2, 6))
+    rows.reverse()
+    return rows
+
+
+def _import(entries: EntryService, rows: list[dict[str, Any]]) -> int:
+    result = entries.bulk_import(rows)
+    if result.skipped:  # the generator is wrong; fail loudly rather than seed half the data
+        raise RuntimeError(f"Demo data rejected: {result.skipped[0].error}")
+    return result.imported
+
+
 def _auth_service(session: Session) -> AuthService:
     return AuthService(
         UserRepository(session),
@@ -96,8 +141,9 @@ def _auth_service(session: Session) -> AuthService:
 
 def reset_demo(session: Session, today: date | None = None) -> User:
     """
-    Create the demo account if missing, put it back to one car with the
-    default units, and replace that car's entries with the demo data.
+    Create the demo account if missing and put back its two cars and their
+    data: the first car with the default units and the demo fill-ups, and an
+    electric car with the demo charges. Cars visitors added are deleted.
     """
     users = UserRepository(session)
     demo = users.find_demo()
@@ -108,15 +154,26 @@ def reset_demo(session: Session, today: date | None = None) -> User:
         demo.is_demo = True
         print(f"Created the demo account ({DEMO_USERNAME}).")
 
-    # Visitors may have added cars or changed the units: back to one car, the
-    # default one (deleting the other cars deletes their entries)
-    car = VehicleService(VehicleRepository(session, demo.id)).reset()
-    entries = EntryService(FuelEntryRepository(session, demo.id, car.id))
-    entries.delete_all()
-    result = entries.bulk_import(demo_entries(today or date.today()))
-    if result.skipped:  # the generator is wrong; fail loudly rather than seed half the data
-        raise RuntimeError(f"Demo data rejected: {result.skipped[0].error}")
-    print(f"Reset the demo data ({result.imported} entries).")
+    today = today or date.today()
+    vehicles = VehicleRepository(session, demo.id)
+    # Empty the first car before resetting it: a visitor may have made it
+    # electric, and a car's energy can only change while it has no entries
+    first = vehicles.first()
+    if first is not None:
+        EntryService(FuelEntryRepository(session, demo.id, first.id)).delete_all()
+    # Back to one car, the default one (deleting the others deletes their entries)
+    cars = VehicleService(vehicles)
+    car = cars.reset()
+    fill_ups = _import(
+        EntryService(FuelEntryRepository(session, demo.id, car.id)), demo_entries(today)
+    )
+
+    ev = cars.create(VehicleSettings(name=DEMO_EV_NAME, energy="electric"))
+    charges = _import(
+        EntryService(FuelEntryRepository(session, demo.id, ev.id), energy=ELECTRIC),
+        demo_charges(today),
+    )
+    print(f"Reset the demo data ({fill_ups} fill-ups, {charges} charges).")
     return demo
 
 

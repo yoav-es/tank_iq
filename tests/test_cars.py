@@ -276,7 +276,10 @@ def test_reset_demo_removes_the_cars_visitors_added(app, anon_client):
     with app.state.session_factory.begin() as db_session:
         reset_demo(db_session, today=date(2026, 1, 31))
 
-    assert [car["name"] for car in anon_client.get("/vehicles").json()] == ["My car"]
+    assert [car["name"] for car in anon_client.get("/vehicles").json()] == [
+        "My car",
+        "Electric car",
+    ]
     assert len(anon_client.get("/entries/").json()["entries"]) == entries
 
 

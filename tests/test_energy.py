@@ -6,6 +6,7 @@ amount and a price per unit); the car's energy type says what they mean, which
 units fit, and how much one entry can be.
 """
 
+from datetime import date
 from typing import get_args
 
 import pytest
@@ -14,6 +15,8 @@ from alembic import command
 from app.db import _alembic_config, create_db_engine, run_migrations
 from app.energy import ELECTRIC, ENERGY_TYPES, FUEL, MAX_AMOUNT, Energy
 from app.models import VehicleSettings
+from app.seed import demo_charges, demo_entries, reset_demo
+from tests.conftest import first_car, put_first_car
 
 # Fixtures (tests/conftest.py): `client` is signed in as dummy1, on its own test database.
 
@@ -176,3 +179,68 @@ def test_existing_cars_become_fuel_cars_and_keep_their_numbers(tmp_path):
     engine.dispose()
     assert tuple(car) == ("fuel", "gal_us")
     assert tuple(entry) == (41.25, 7.12, 612.5)
+
+
+# --- The demo's electric car ---
+
+
+def test_demo_charges_are_valid_and_span_a_year():
+    rows = demo_charges(date(2026, 1, 31))
+    dates = [date.fromisoformat(row["date"]) for row in rows]
+
+    assert dates == sorted(dates)
+    assert dates[-1] == date(2026, 1, 31)
+    assert (dates[-1] - dates[0]).days > 365 - 7
+    assert all(18 <= row["amount"] <= 45 for row in rows)
+    home = [row for row in rows if row["notes"] is None]
+    public = [row for row in rows if row["notes"] == "Fast charger"]
+    assert home and public
+    assert all(0.6 <= row["price_per_unit"] <= 0.68 for row in home)
+    assert all(1.9 <= row["price_per_unit"] <= 2.6 for row in public)
+    assert demo_charges(date(2026, 1, 31)) == rows  # the same every time
+
+
+def _reset(app):
+    with app.state.session_factory.begin() as db_session:
+        reset_demo(db_session, today=date(2026, 1, 31))
+
+
+def test_the_demo_has_a_fuel_car_and_an_electric_one(app, anon_client):
+    app.state.settings.demo_login = True
+    _reset(app)
+    anon_client.post("/auth/demo")
+
+    fuel, ev = anon_client.get("/vehicles").json()
+    assert (fuel["name"], fuel["energy"], fuel["amount_unit"]) == ("My car", "fuel", "L")
+    assert (ev["name"], ev["energy"], ev["amount_unit"]) == ("Electric car", "electric", "kWh")
+    assert ev["efficiency_unit"] == "kwh_per_100km"
+
+    charges = anon_client.get(f"/entries/?vehicle_id={ev['id']}").json()
+    assert len(charges["entries"]) == len(demo_charges(date(2026, 1, 31)))
+    assert 6 <= charges["overall_stats"]["average_km_per_unit"] <= 7
+    # The first car, shown when no car is chosen, is still the fuel one
+    fill_ups = anon_client.get("/entries/").json()["entries"]
+    assert len(fill_ups) == len(demo_entries(date(2026, 1, 31)))
+
+
+def test_reset_demo_puts_back_a_first_car_a_visitor_made_electric(app, anon_client):
+    """Its energy can only change while it is empty, so the reset empties it first."""
+    app.state.settings.demo_login = True
+    _reset(app)
+    anon_client.post("/auth/demo")
+    # Visitors cannot delete everything at once (that needs the password), but
+    # can delete the entries one by one
+    for entry in anon_client.get("/entries/").json()["entries"]:
+        anon_client.delete(f"/entries/{entry['id']}")
+    put_first_car(anon_client, {"name": "Visitor EV", "energy": "electric"})
+    anon_client.post(
+        "/entries/",
+        json={"date": "2026-01-30", "amount": 30, "price_per_unit": 0.6, "distance": 200},
+    )
+    assert first_car(anon_client).json()["energy"] == "electric"
+
+    _reset(app)
+
+    fuel, ev = anon_client.get("/vehicles").json()
+    assert (fuel["name"], fuel["energy"]) == ("My car", "fuel")
+    assert ev["energy"] == "electric"

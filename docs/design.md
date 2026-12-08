@@ -346,6 +346,8 @@ Decisions made while building it:
 - **Limits in two layers.** The request model checks the largest limit of any kind (it does not know the car yet); the service then checks the car's own limit, so 220 is refused on a fuel car and accepted on an electric one. Bulk import skips rows over the car's limit and says why.
 - **Old clients were removed, not kept.** This is a portfolio project with one client, the app itself, so 3.0.0 breaks the API on purpose: the old field names and the deprecated `/vehicle` routes are gone, with no aliases left behind. CSV import still reads files exported before 3.0 (same columns, old header), because those are the user's own files, not a client.
 
+- **The demo has both kinds** (3.1.0): its first car is the petrol one, so the demo opens as before, and the Car menu shows an electric car with a year of charges. Most are at home at the night rate and about one in five at a fast charger, so the price chart shows why charging at home matters. The daily reset empties the first car before resetting it, since a visitor may have emptied it and made it electric, and a car's kind can only change while it is empty.
+
 **How this would be done with real outside clients.** Removing fields in one release is only reasonable when you own every client. With apps in users' phones or other teams calling the API, the change would be rolled out as *expand, migrate, contract*:
 1. **Expand:** add `amount` and `price_per_unit` next to `liters` and `price_per_liter`; accept either on input and return both.
 2. **Migrate:** mark the old fields and routes deprecated (in the OpenAPI schema, and with `Deprecation` and `Sunset` response headers giving the removal date), log which clients still use them, and tell their owners.

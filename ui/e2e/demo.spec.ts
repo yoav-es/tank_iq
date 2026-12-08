@@ -17,6 +17,24 @@ test('Try the demo signs in to the shared demo account with sample data', async 
   expect(entries.entries.length).toBeGreaterThan(100);
 });
 
+test('the demo has an electric car too, with charges in kWh', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Try the demo' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // The fuel car is shown first; the electric one is in the Car menu
+  const picker = page.getByRole('complementary').getByRole('combobox', { name: 'Car' });
+  await expect(picker.locator('option:checked')).toHaveText('My car');
+  await picker.selectOption({ label: 'Electric car' });
+  await expect(page.getByRole('heading', { name: 'Recent charges' })).toBeVisible();
+
+  await page.getByRole('complementary').getByRole('link', { name: 'Log' }).click();
+  const form = page.getByRole('form', { name: 'New charge' });
+  await expect(form.getByLabel('kWh', { exact: true })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Price/kWh' })).toBeVisible();
+  await expect(page.getByRole('row').nth(1)).toContainText('kWh/100 km');
+});
+
 test('the demo account cannot change its email or password, or delete anything', async ({
   page,
 }) => {
