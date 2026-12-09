@@ -18,6 +18,8 @@ def test_version_is_the_same_everywhere():
     assert pyproject == __version__
     assert package["version"] == __version__
     assert lock["version"] == lock["packages"][""]["version"] == __version__
+    openapi = json.loads((ROOT / "ui" / "openapi.json").read_text(encoding="utf-8"))
+    assert openapi["info"]["version"] == __version__
 
 
 def test_health_reports_the_version(anon_client):

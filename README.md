@@ -374,6 +374,15 @@ ruff check app tests && ruff format --check app tests   # lint and format
 pip-audit -r requirements.txt                           # known vulnerabilities
 ```
 
+**API types.** The frontend's TypeScript types for the API are generated from the backend's own description of it (OpenAPI, what `/docs` shows), not written by hand. After changing a Pydantic model or a route:
+
+```bash
+python scripts/export_openapi.py   # writes ui/openapi.json
+cd ui && npm run generate:api      # writes ui/src/types/api.ts
+```
+
+A backend test fails while `ui/openapi.json` is out of date, and CI's frontend job fails while `api.ts` is; then `npm run type-check` shows every place the frontend has to follow the change.
+
 **Python dependencies** are listed with the versions allowed in `requirements.in` (runtime) and `requirements-dev.in` (tests and tools). `requirements.txt` and `requirements-dev.txt` are generated from them with every package pinned, for Linux and Windows alike. After editing an `.in` file, regenerate both with [uv](https://docs.astral.sh/uv/):
 
 ```bash
