@@ -72,13 +72,48 @@ def boxes(mask: np.ndarray, join: int) -> list[tuple[int, int, int, int]]:
     return [tuple(stats[i][:4]) for i in range(1, count)]
 
 
-def digit_rows(mask: np.ndarray, join: int) -> list[list[tuple[int, int, int, int]]]:
+def join_stacked(blobs: list[tuple[int, int, int, int]]) -> list[tuple[int, int, int, int]]:
+    """Join blobs lying one above the other with a small gap: the pieces of one digit.
+
+    The trip meter's 7 has no middle segment, so its top (a, b) and its lower
+    stroke (c) do not touch. Each piece is half a digit tall and was dropped as
+    too short, so a leading 7 went missing (728.7 read as 72.8).
+
+    Each piece joins at most once, and only with a piece of similar height into
+    a digit-shaped box: joining in a chain once merged a whole display with its
+    lit frame."""
+    result, used = [], set()
+    for i, (x, y, w, h) in enumerate(blobs):
+        if i in used:
+            continue
+        for j in range(i + 1, len(blobs)):
+            if j in used:
+                continue
+            x2, y2, w2, h2 = blobs[j]
+            overlap = min(x + w, x2 + w2) - max(x, x2)
+            gap = max(y, y2) - min(y + h, y2 + h2)
+            left, top = min(x, x2), min(y, y2)
+            width, height = max(x + w, x2 + w2) - left, max(y + h, y2 + h2) - top
+            if (overlap >= 0.3 * min(w, w2) and 0 <= gap <= 0.5 * min(h, h2)
+                    and max(h, h2) <= 2 * min(h, h2) and 1 <= height / width <= 3):
+                x, y, w, h = left, top, width, height
+                used.add(j)
+                break
+        result.append((x, y, w, h))
+    return result
+
+
+def digit_rows(mask: np.ndarray, join: int, stacked: bool = False) -> list[list[tuple[int, int, int, int]]]:
     """Rows of digit-shaped blobs: about the same height, side by side, close together.
-    Tallest row first."""
+    Tallest row first. stacked: first join pieces of a digit lying one above the
+    other (not on the pump, whose two rows of digits are stacked too)."""
     min_height = mask.shape[0] // 50
+    found = boxes(mask, join)
+    if stacked:
+        found = join_stacked([b for b in found if b[3] >= min_height // 2])
     # Blurred or dotted digits can join into one wide blob, so wide blobs are kept;
     # read_row splits them again.
-    blobs = [b for b in boxes(mask, join) if b[3] >= min_height and 0.25 <= b[3] / b[2] <= 10]
+    blobs = [b for b in found if b[3] >= min_height and 0.25 <= b[3] / b[2] <= 10]
     rows, used = [], set()
     for seed in sorted(blobs, key=lambda b: -b[3]):
         if seed in used:
@@ -215,7 +250,7 @@ def as_number(digits: list[Digit], decimals: int) -> float | None:
 def read_trip(photo: np.ndarray) -> tuple[float | None, list[Digit]]:
     """The trip distance in km (one decimal). The tallest digit row is the trip meter."""
     mask = lit_mask(photo)
-    rows = digit_rows(mask, join=5)
+    rows = digit_rows(mask, join=5, stacked=True)
     if not rows:
         return None, []
     digits = read_row(mask, rows[0])

@@ -28,7 +28,7 @@ docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 - `src/reader/display.py`: the 7-segment reader for the trip meter and the pump screen.
 - `src/reader/ocr.py`: Tesseract on an in-memory image (stdin to stdout, no temporary files).
 - `src/reader/privacy.py`: the clean copy of a photo (upright, shrunk, no metadata, checked).
-- `scripts/`: adding photos (`add_photos.py`), and one measuring script per step, scored against the labels.
+- `scripts/`: adding photos (`add_photos.py`), the labels and the dev/test split (`dataset.py`), and the measuring scripts, scored against the labels.
 - `tests/`: unit tests on drawn digits and on text with real misreads; they need no photos.
 
 ## Sample photos
@@ -52,10 +52,25 @@ What the fair test showed:
 - The trip meter's misses mostly drop a leading 7 (728.7 read as 72.8, 747.3 as 47.3).
 - The only new pump-screen photo was not read at all.
 
+### After the fixes
+
+Since the fixes, the newer photos are split: **dev** photos may be studied while fixing, and **test** photos (every third) are only scored. Each number is right, wrong, or not sure. Not sure means it is left for you to type in or check, so a wrong answer, which the app would fill in, is the one to avoid.
+
+| | Receipt fields | Display numbers |
+|---|---|---|
+| tuned (photos 001–008) | 6 right, 12 not sure, **0 wrong** | 6 right, 3 not sure, **0 wrong** |
+| dev | 6 right, 33 not sure, **0 wrong** | 14 right, 2 not sure, **0 wrong** |
+| test | 9 right, 15 not sure, **0 wrong** | 5 right, 3 not sure, **0 wrong** |
+
+- Receipts: the worked-out price is gone. When nothing multiplies out, all three fields are typed in.
+- Trip meter: this display's 7 has no middle segment, so its two halves do not touch and each was too short to count as a digit. Pieces lying one above the other are now joined. Before, the dev set had 2 wrong and the test set 1 wrong.
+- Pump screen: the sky reflected in the screen floods the threshold. No setting read it reliably, and some gave confident wrong readings, so with 2 pump photos it is left as not sure.
+
 Tried and dropped: turning the receipt upright from its outline. When a chrome ring merged into the outline, the estimate turned the receipt on its side.
 
 ## Next
 
-- Fix what the fair test found: no answer rather than a worked-out price, the lost leading 7, the pump screen. Keep some photos aside to test the fixes on.
+- Fewer "not sure" receipts: most are curved or creased paper where Tesseract misses one of the three numbers.
+- More pump-screen photos, ideally without reflections, before tuning the pump reader.
 - A single `read(photo, kind)` entry point for the app.
 - The machine-learning step: train a classifier on the cut-out digits and compare it with the hand-written rules.

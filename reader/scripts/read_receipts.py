@@ -6,30 +6,26 @@ Reads litres, price and total from each receipt and scores them against the labe
 
 The receipt is cut out and cleaned (reader.receipt) and read by Tesseract in a
 few page segmentation modes, with and without a digits-only whitelist. The
-numbers are picked by the litres x price = total check (reader.fields). A field
-counts only if it equals the label exactly; "not found" is better than wrong.
+numbers are picked by the litres x price = total check (reader.fields). Each
+field is right, wrong, or not sure (no answer: the app leaves it to be typed
+in). Not sure is better than wrong, since the app would pre-fill a wrong value.
 """
 
-import csv
 import sys
-from pathlib import Path
 
 import cv2
 
+from dataset import PHOTOS, labels, summary
 from reader.fields import find_fields
 from reader.ocr import DIGITS, ocr
 from reader.receipt import clean, crop_receipt, find_receipt
 
-ROOT = Path(__file__).resolve().parent.parent
-LABELS = ROOT / "data" / "labels.csv"
-PHOTOS = ROOT / "data" / "photos"
 FIELDS = {"amount": "litres", "price_per_unit": "price", "total": "total"}
 
 
 def main() -> int:
-    rows = [r for r in csv.DictReader(LABELS.open(encoding="utf-8")) if "receipt" in r["shows"]]
-    right = 0
-    for row in rows:
+    results = []
+    for row in [r for r in labels() if "receipt" in r["shows"]]:
         photo = cv2.imread(str(PHOTOS / row["photo"]))
         receipt = clean(crop_receipt(photo, find_receipt(photo)))
         texts = [ocr(receipt, psm, only=only) for psm in (4, 6, 11) for only in (None, DIGITS)]
@@ -37,12 +33,12 @@ def main() -> int:
         marks = []
         for label, field in FIELDS.items():
             got = getattr(found, field) if found else None
-            ok = got == float(row[label])
-            right += ok
-            marks.append(f"{field} {got} {'OK' if ok else 'x (' + row[label] + ')'}")
-        how = "" if not found else ("  [checked]" if found.checked else "  [price worked out]")
-        print(f"{row['photo']}  " + "  ".join(marks) + how)
-    print(f"\n{right}/{len(rows) * len(FIELDS)} receipt fields read exactly")
+            outcome = "unsure" if got is None else "right" if got == float(row[label]) else "wrong"
+            results.append((row["set"], outcome))
+            marks.append(f"{field} {'-' if got is None else got}"
+                         + ("" if outcome == "right" else f" x ({row[label]})" if outcome == "wrong" else ""))
+        print(f"{row['set']:5} {row['photo']}  " + ("  ".join(marks) if found else "not sure: typed by hand"))
+    print("\n" + summary(results, "receipt fields"))
     return 0
 
 

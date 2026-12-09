@@ -4,6 +4,11 @@ Tesseract's text is noisy, but a fuel receipt checks itself: litres x price,
 rounded to the agorot, is the total. So: collect every number shaped like a
 field, allow the one misread seen on these receipts (the printer's dotted zero
 read as 8 or 9), and keep the combination that multiplies out.
+
+When nothing multiplies out there is no answer, and the app leaves the fields
+empty to be typed in. Working the price out from litres and total was tried
+and dropped: on new photos it was wrong 9 times out of 11, because when the
+check fails, one of the two numbers it relies on is usually misread.
 """
 
 import re
@@ -27,7 +32,6 @@ class Receipt:
     litres: float
     price: float
     total: float
-    checked: bool  # True: all three were read and multiply out; False: price worked out from the other two
 
 
 def numbers(texts: list[str]) -> tuple[Counter, Counter]:
@@ -51,12 +55,9 @@ def _within(value: float, limits: tuple[float, float]) -> bool:
 
 
 def find_fields(texts: list[str]) -> Receipt | None:
-    """The most likely (litres, price, total), or None if nothing adds up.
-
-    First choice: all three were read and litres x price = total. Otherwise:
-    litres and total were read and price = total / litres comes out as a
-    plausible 3-decimal price. Ties go to the readings seen most often, then
-    to the ones needing fewest zero corrections."""
+    """The (litres, price, total) that multiply out, or None: then all three
+    are typed in by hand. Among several that multiply out, the readings seen
+    most often win, then the ones needing fewest zero corrections."""
     three, two = numbers(texts)
 
     def candidates(counter: Counter, limits) -> dict[float, tuple[int, int]]:
@@ -80,19 +81,11 @@ def find_fields(texts: list[str]) -> Receipt | None:
         return (sum(p[0] for p in parts), sum(p[1] for p in parts))
 
     checked = [
-        (score(litres[l], prices[p], totals[t]), Receipt(l, p, t, True))
+        (score(litres[l], prices[p], totals[t]), Receipt(l, p, t))
         for l, p in product(litres, prices)
         for t in [round(l * p + 1e-9, 2)]
         if t in totals and l != p
     ]
-    if checked:
-        return max(checked, key=lambda c: c[0])[1]
-
-    worked_out = []
-    for l, t in product(litres, totals):
-        p = round(t / l, 3)
-        if _within(p, PRICE) and round(l * p + 1e-9, 2) == t:
-            worked_out.append((score(litres[l], totals[t]), Receipt(l, p, t, False)))
-    if worked_out:
-        return max(worked_out, key=lambda c: c[0])[1]
-    return None
+    if not checked:
+        return None
+    return max(checked, key=lambda c: c[0])[1]

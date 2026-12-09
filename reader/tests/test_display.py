@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from reader.display import PATTERNS, as_number, classify, read_row, Digit
+from reader.display import PATTERNS, as_number, classify, read_row, read_trip, Digit
 
 # Each segment as a rectangle (x0, y0, x1, y1) in a 60 x 100 digit.
 SEGMENT_BOXES = {
@@ -41,6 +41,20 @@ def test_a_row_of_italic_digits_is_straightened_and_read():
     row = np.hstack([part for d in digits for part in (d, gap)])
     whole = (0, 0, row.shape[1], row.shape[0])
     assert "".join(d.char for d in read_row(row, [whole])) == "7229"
+
+
+def test_a_leading_7_in_two_pieces_is_not_lost():
+    """The trip meter's 7 has no middle segment: its top and its lower stroke
+    do not touch, and each alone is too short for a digit."""
+    seven = draw("7")
+    seven[46:54, :] = 0  # break between segment b and segment c
+    gap = np.zeros((100, 15), np.uint8)
+    row = np.hstack([seven, gap, draw("2"), gap, draw("8"), gap, draw("7")])
+    photo = np.zeros((1000, 600, 3), np.uint8)
+    photo[400:500, 100:100 + row.shape[1]] = cv2.cvtColor(row, cv2.COLOR_GRAY2BGR) // 255 * np.array(
+        [0, 60, 255], np.uint8)  # lit red-orange, as on the car's display
+    km, digits = read_trip(photo)
+    assert km == 728.7
 
 
 def test_a_half_covered_segment_counts_half():

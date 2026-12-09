@@ -6,12 +6,12 @@ from reader.fields import find_fields, spellings
 def test_the_dotted_zero_read_as_8_is_corrected_by_the_check():
     # Photo 1 as Tesseract read it: 39.230 -> 39.238, 302.07 -> 302.87
     found = find_fields(["39.238 7.700 302.87 302.87 255.99 46.08"])
-    assert (found.litres, found.price, found.total, found.checked) == (39.23, 7.7, 302.07, True)
+    assert (found.litres, found.price, found.total) == (39.23, 7.7, 302.07)
 
 
-def test_the_price_is_worked_out_when_it_was_not_read():
-    found = find_fields(["45.283 334.19 334.19 283.21 50.98"])
-    assert (found.litres, found.price, found.total, found.checked) == (45.283, 7.38, 334.19, False)
+def test_without_the_price_nothing_is_worked_out_the_fields_are_typed_in():
+    # Litres and total alone cannot be checked: one may be misread
+    assert find_fields(["45.283 334.19 334.19 283.21 50.98"]) is None
 
 
 def test_dashes_and_colons_count_as_the_decimal_point():

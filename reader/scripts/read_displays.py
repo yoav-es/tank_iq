@@ -4,46 +4,46 @@ Reads the 7-segment displays (trip meter, pump screen) and scores them against t
 
     docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 
-A field counts only if the number read equals the label exactly. Each digit's
-margin (how clearly it beat the runner-up) is shown in brackets
-when it is below SURE: those are the digits the app would highlight.
+Each number is right, wrong, or not sure: nothing read, or a digit whose margin
+(how clearly it beat the runner-up, shown in brackets) is below SURE. The app
+leaves those to be checked or typed in, so not sure is better than wrong.
 """
 
-import csv
 import sys
-from pathlib import Path
 
 import cv2
 
+from dataset import PHOTOS, labels, summary
 from reader.display import SURE, read_pump, read_trip
-
-ROOT = Path(__file__).resolve().parent.parent
-LABELS = ROOT / "data" / "labels.csv"
-PHOTOS = ROOT / "data" / "photos"
 
 
 def shown(digits) -> str:
     return "".join(d.char + (f"[{d.margin}]" if d.margin < SURE else "") for d in digits) or "-"
 
 
+def outcome(got, want, digits) -> str:
+    if got is None or any(d.margin < SURE for d in digits):
+        return "unsure"
+    return "right" if got == float(want) else "wrong"
+
+
 def main() -> int:
-    rows = list(csv.DictReader(LABELS.open(encoding="utf-8")))
-    right = total = 0
-    for row in rows:
+    results = []
+    for row in labels():
         photo = cv2.imread(str(PHOTOS / row["photo"]))
         if row["trip_km"]:
             km, digits = read_trip(photo)
-            ok = km == float(row["trip_km"])
-            right, total = right + ok, total + 1
-            print(f"{row['photo']} trip    want {row['trip_km']:>7}  read {km}  {shown(digits)}  {'OK' if ok else 'x'}")
+            result = outcome(km, row["trip_km"], digits)
+            results.append((row["set"], result))
+            print(f"{row['set']:5} {row['photo']} trip    want {row['trip_km']:>7}  read {km}  {shown(digits)}  {result}")
         if row["shows"] == "pump":
-            amount, litres, digits = read_pump(photo)
-            for name, want, got in (("total", row["total"], amount), ("litres", row["amount"], litres)):
-                ok = got == float(want)
-                right, total = right + ok, total + 1
-                print(f"{row['photo']} {name:7} want {want:>7}  read {got}  {'OK' if ok else 'x'}")
-            print(f"{'':12} digits {shown(digits)}")
-    print(f"\n{right}/{total} display numbers read exactly")
+            total, litres, digits = read_pump(photo)
+            for name, want, got in (("total", row["total"], total), ("litres", row["amount"], litres)):
+                result = outcome(got, want, digits)
+                results.append((row["set"], result))
+                print(f"{row['set']:5} {row['photo']} {name:7} want {want:>7}  read {got}  {result}")
+            print(f"{'':18} digits {shown(digits)}")
+    print("\n" + summary(results, "display numbers"))
     return 0
 
 
