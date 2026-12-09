@@ -94,13 +94,18 @@ flowchart LR
         db[("PostgreSQL 18")]
     end
 
+    subgraph readerbox ["reader container"]
+        reader["Receipt reader (non-root, read-only)<br/>Tesseract, OpenCV, digit model"]
+    end
+
     user -- "http://localhost (port 80)" --> nginx
     nginx -- "/api/* → internal network" --> api
     api -- "internal network" --> db
+    api -- "photos to scan, internal network" --> reader
     db -. "named volume" .- volume[("pgdata")]
 ```
 
-The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (port 8000 is bound to `127.0.0.1` for local access to the API docs only). PostgreSQL has no published port at all: only the backend reaches it. Its data lives in the Docker volume `pgdata`, so it survives rebuilds and `docker compose down` (only `docker compose down -v` deletes it).
+The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (port 8000 is bound to `127.0.0.1` for local access to the API docs only). PostgreSQL has no published port at all: only the backend reaches it, and the same goes for the receipt reader, which reads the photos the app scans (see [Scanning](#scanning)). Its data lives in the Docker volume `pgdata`, so it survives rebuilds and `docker compose down` (only `docker compose down -v` deletes it).
 
 ### Code structure
 
@@ -159,6 +164,7 @@ flowchart TB
 | `utils.py` | Per-entry and overall statistics, CSV conversion |
 | `config.py` | Settings from `TANKIQ_*` environment variables |
 | `rate_limit.py` | Per-route request limits (SlowAPI), by client IP behind nginx |
+| `scan.py` | Scanning: sends a photo to the reader service and checks its answer; the limit per user. Nothing is stored |
 | `db.py` | Database engine, sessions and migrations on startup |
 | `server.py` | `create_app(settings)`: builds the app, cross-site request check, rate limiting, error handlers |
 | `cli.py` | Command line: create accounts |
@@ -284,6 +290,8 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
 | `TANKIQ_INACTIVE_ACCOUNT_DAYS` | backend | `730` | Accounts not used for this many days are deleted with their entries (`python -m app.maintenance`, daily in Docker). If you change it, change the privacy page too |
 | `TANKIQ_DEMO_LOGIN` | backend | `off` (`on` in Docker Compose) | Offer "Try the demo" on the sign-in page (needs the demo account from `python -m app.seed`) |
+| `TANKIQ_READER_URL` | backend | none (`http://reader:8000` in Docker Compose) | The receipt reader service; without it the app does not offer scanning |
+| `TANKIQ_SCANS_PER_HOUR` | backend | `30` | Photos one user may have read per hour, on top of the per-address rate limit |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |
 | `VITE_PROXY_TARGET` | Vite dev server | `http://localhost:8000` | Backend address the dev server forwards `/api` to |
 
@@ -323,6 +331,8 @@ An account can have up to 10 cars, and every fill-up belongs to one. A car holds
 | `POST` | `/account/email` | Change the email: `{"password": ..., "new_email": ...}` |
 | `POST` | `/account/password` | Change the password: `{"current_password": ..., "new_password": ...}`; signs out the user's other sessions |
 | `DELETE` | `/account` | Delete the account, its cars and all entries; body `{"password": ...}` |
+| `GET` | `/scan` | `{"available": true}` when photos can be read (a reader is set up) |
+| `POST` | `/scan/{kind}` | Read a photo of a `receipt`, a `pump` screen or a `trip` meter, sent as the body (`image/jpeg`, `png` or `webp`, up to 4 MB). Signed-in users only. Answers each number with `sure` (see [Scanning](#scanning)) |
 
 `distance` may be left out when `odometer` is given: the server then works it out from the latest earlier reading. Readings are per car and must go up with the date; a reading that does not, a first reading without a distance, or a gap of more than 5,000 km returns `422` with an explanation. A worked-out distance is stored like a typed one: editing or deleting another fill-up later does not change it. Bulk import stores readings as given and needs a distance in every row.
 
@@ -332,11 +342,17 @@ Example entry:
 { "date": "2025-11-28", "amount": 42.5, "price_per_unit": 7.2, "distance": 610, "notes": "Highway trip" }
 ```
 
-Rate limits (both off with `TANKIQ_RATE_LIMIT=off`): nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min). Over the limit, the API returns `429` with a `Retry-After` header.
+Rate limits (both off with `TANKIQ_RATE_LIMIT=off`): nginx allows 10 requests/second per IP; the backend adds per-route limits (reads 60/min, writes 30/min, bulk import 5/min, export 10/min, delete-all 3/hour, sign-in 5/min, scanning 10/min and 30 per user per hour). Over the limit, the API returns `429` with a `Retry-After` header.
 
 Input limits: `amount` 0–200 L on a fuel car and 0–250 kWh on an electric one, `price_per_unit` 0–1000, distance 0–5000 km (since the previous fill-up), odometer 0–2,000,000 km (optional), notes up to 500 characters, date in `YYYY-MM-DD` format and not in the future. Invalid input returns `422` with a message per field.
 
 **Units.** An entry's `amount` is in its car's base unit: litres for a fuel car, kWh for an electric one; `price_per_unit` is per that unit and `km_per_unit` is km/L or km/kWh. The API always speaks kilometres and the base unit (and CSV files use them too), whatever units the user has chosen: each car (`/vehicles`) only says how the app shows and takes numbers, and the frontend converts ([ui/src/utils/units.ts](ui/src/utils/units.ts)). Vehicle settings: `name` (1–60 characters), `energy` `fuel` or `electric` (default `fuel`), `distance_unit` `km` or `mi`, `amount_unit` `L`, `gal_us` or `gal_uk` (fuel) or `kWh` (electric), `efficiency_unit` `km_per_l`, `l_per_100km`, `mpg_us` or `mpg_uk` (fuel) or `kwh_per_100km`, `km_per_kwh` or `mi_per_kwh` (electric), and `currency` as an ISO 4217 code (`ILS`, `USD`...). An electric car sent without units gets kWh and kWh/100 km; units that do not suit the car's energy return `422`. The currency is a label: amounts are never converted.
+
+### Scanning
+
+Instead of typing a fill-up, the user can photograph the receipt (or the pump's screen) and the trip meter; the app fills in the form, and nothing is saved until the user checks it and presses Save. The reading is done by the receipt reader in [reader/](reader/README.md), a separate service in its own container: Tesseract and OpenCV stay out of the backend's image, and a photo that crashes the reader cannot take the API down. `POST /scan/{kind}` passes the photo on and checks the answer (only known fields, numbers that make sense). Every number comes with `sure`; the app fills in only those it is sure of and leaves the rest highlighted, to type in. Numbers are in litres, km and the price per litre; the app shows them in the car's units. Electric cars are not offered scanning yet.
+
+Photos follow the policy in [docs/design.md, section 11](docs/design.md#data-protection-policy-for-photos): the browser shrinks a photo before sending it, which also leaves its metadata (location, phone model) behind; the backend and the reader hold it in memory for that one request and never write it to disk, the database or a log, and neither the photo nor the numbers read from it are logged. The reader's container is read-only, has no published port, and sits on an internal network shared only with the backend, with no way out: it cannot reach the internet even if a library tried.
 
 ### Security of sign-in
 
@@ -393,7 +409,7 @@ uv pip compile requirements.in --universal --python-version 3.12 --no-header -o 
 uv pip compile requirements-dev.in --universal --python-version 3.12 --no-header -c requirements.txt -o requirements-dev.txt
 ```
 
-Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src/utils/units.ts](ui/src/utils/units.ts) against hand-worked values, and the CSV format in [ui/src/utils/csv.ts](ui/src/utils/csv.ts)), `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
+Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src/utils/units.ts](ui/src/utils/units.ts) against hand-worked values, the CSV format in [ui/src/utils/csv.ts](ui/src/utils/csv.ts), and what a scan fills in, in [ui/src/utils/scan.ts](ui/src/utils/scan.ts)), `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), audits the dependencies (pip-audit, npm audit), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
 

@@ -526,6 +526,106 @@
         "title": "PasswordConfirmation",
         "type": "object"
       },
+      "ScanAvailability": {
+        "description": "Whether this server can read photos (a receipt reader is set up).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "ScanAvailability",
+        "type": "object"
+      },
+      "ScanField": {
+        "description": "One number read from a photo. When `sure` is false the app asks for it to be typed.",
+        "properties": {
+          "sure": {
+            "title": "Sure",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "sure"
+        ],
+        "title": "ScanField",
+        "type": "object"
+      },
+      "ScanResult": {
+        "description": "The numbers read from one photo, always in litres, km and the price per\nlitre, whatever units the car shows. A receipt gives amount, price and\ntotal; a pump screen amount and total (and the price, when its price row\nis read); a trip meter the distance.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanField"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanField"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "receipt",
+              "pump",
+              "trip"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "price_per_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanField"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanField"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ScanResult",
+        "type": "object"
+      },
       "TimePeriodStats": {
         "description": "Schema for aggregated statistics over a specific time period\n(e.g., month or year).",
         "properties": {
@@ -1544,6 +1644,99 @@
         "summary": "Health Check",
         "tags": [
           "Maintenance"
+        ]
+      }
+    },
+    "/scan": {
+      "get": {
+        "description": "Whether photos can be read here; the app offers scanning only then.",
+        "operationId": "scan_availability_scan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAvailability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scan Availability",
+        "tags": [
+          "Scanning"
+        ]
+      }
+    },
+    "/scan/{kind}": {
+      "post": {
+        "description": "Read the numbers of a fill-up from one photo, sent as the request body\n(Content-Type image/jpeg, image/png or image/webp, up to 4 MB). `kind` says\nwhat it shows: receipt, pump (the pump's screen) or trip (the trip meter).\n\nEvery number comes with `sure`; the app fills in only sure ones and asks\nfor the rest to be typed. Nothing is stored: not the photo, not the numbers.",
+        "operationId": "scan_photo_scan__kind__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "receipt",
+                "pump",
+                "trip"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scan Photo",
+        "tags": [
+          "Scanning"
         ]
       }
     },

@@ -36,6 +36,8 @@ from app.config import Settings, get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
 from app.dependencies import clear_session_cookie
 from app.rate_limit import limiter
+from app.scan import ScanQuota, create_reader
+from app.scan import router as scan_router
 from app.services import (
     EntryNotFoundError,
     EntryRuleError,
@@ -64,6 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.auto_migrate:
             run_migrations(engine, settings.database_url)
         yield
+        if app.state.reader is not None:
+            await app.state.reader.close()
         engine.dispose()
         logger.info("Application shut down.")
 
@@ -76,6 +80,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
+    # Scanning: the reader service (None when scanning is off) and each user's count
+    app.state.reader = create_reader(settings)
+    app.state.scan_quota = ScanQuota(settings.scans_per_hour)
 
     _add_cross_site_write_check(app, settings)
 
@@ -94,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(auth_router)
     app.include_router(account_router)
+    app.include_router(scan_router)
 
     # Rate limiting (limits are set per route in api.py; see app/rate_limit.py).
     # The limiter is shared by the route decorators, so it is configured here.

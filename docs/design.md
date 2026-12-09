@@ -19,6 +19,7 @@ This document describes how TankIQ looks and works, and why: what the interface 
 8. [Implementation plan](#8-implementation-plan)
 9. [Phase 4](#9-phase-4)
 10. [Future development options](#10-future-development-options)
+11. [Phase 5: receipt scanning](#11-phase-5-receipt-scanning)
 
 ---
 
@@ -395,3 +396,42 @@ Hosting, sign-up and password reset are frozen for now: TankIQ runs locally, and
 ### Not planned: social features
 
 Friends, comparing results with other users and sharing reports are out of scope. TankIQ stays a personal app.
+
+## 11. Phase 5: receipt scanning
+
+Typing at the pump is the main reason people stop logging. Phase 5 lets the user photograph the receipt instead: the app reads it and fills in the form, and the user checks it and saves. It was the flagship feature of the original plan.
+
+### The flow
+
+1. **Fuel:** photograph the receipt, photograph the pump's screen, or enter manually.
+2. **Trip meter:** photograph the trip meter, or enter manually.
+3. **Check and save:** the usual form opens filled in, with the fields the reader was unsure of highlighted. Nothing is saved until the user confirms, exactly like a typed entry.
+
+Each input has its own photo. A first idea was one photo with the receipt held beside the trip meter; the sample photos showed that the dashboard around the receipt (chrome rings touching it, warning lights as red as the trip meter) makes both harder to read, and a separate photo of each costs the user one tap.
+
+An electric car's step 1 reads a charging receipt or charger screen in kWh (not built yet: scanning is offered for fuel cars only).
+
+In the app (step 10), **Scan photos** on the Log page opens these steps in a dialog. A number the reader is not sure of is left empty, highlighted with "Not read from the photo: please type it in", rather than filled in as a guess: a wrong number that looks filled in is easy to save without noticing. When nothing at all is read from a photo, the step stays open to try another photo or type it in. The backend's `POST /scan/{kind}` passes the photo to the reader service, a separate container with no published port, and checks its answer; the app converts the litres, km and price per litre it returns into the car's units. The phone's photo picker offers the camera and the gallery alike, so a photo taken at the pump can be logged later.
+
+### Reading the photo
+
+The reader lives in `reader/`, with its own Docker image, tests, measuring scripts and results ([reader/README.md](../reader/README.md)). It runs on TankIQ's own server.
+
+- **Receipt: Tesseract**, the open-source OCR engine, with its Hebrew and English language data, on the receipt cut out of the photo and straightened with OpenCV (the tilt is measured from the lines of text, and the receipt read at three angles, since a hand-held receipt is tilted and bent). TankIQ's own code then finds the fields in the text, and a cross-check decides which numbers are right: litres × price per litre, rounded to the agorot, is the total. The check also corrects the misread seen most (the printer's zero, which has a dot in it, read as 8). When nothing adds up, the reader says so instead of guessing, and the fields are left empty to type in. Working the price out from litres and total alone was tried and dropped: on new photos it was mostly wrong, because one of the two numbers was misread.
+- **Pump screen and trip meter: a 7-segment reader.** Tesseract is trained on printed fonts and reads neither display. A 7-segment digit is simpler: once a digit is found, checking which of its seven segments are lit says which digit it is. The reader finds rows of equal-height digits, straightens italic ones, and picks the nearest digit pattern; how clearly that digit beat the runner-up marks unsure digits. It was written for one car and one pump: drawn displays of other styles (scripts/stress.py) are mostly not read, and a different layout can still mislead it, so a learned digit model was added beside it.
+- **Displays: a small neural network checks the 7-segment reader.** It reads a whole row of digits at once (a CNN with CTC, trained in PyTorch on drawn rows only, and run in the service through OpenCV as a 1.4 MB ONNX file, with no PyTorch). It reads drawn displays of every style, but when it is wrong it is wrong for a whole style and fully confident. So it never answers alone: it confirms the 7-segment reader, or corrects one digit of a number that reader also found, and a pump reading counts only when litres × price = total. On the sample photos display numbers went from 25 to 28 right, with no wrong answers (see the reader's README).
+
+Alternatives considered: cloud receipt services (AWS Textract, Azure Document Intelligence, Google Document AI), cloud vision models (Claude and others) and local vision models. Tesseract and OpenCV were chosen for this version because they are free, the photo never leaves the server, the reader can be measured and tested in CI, and they are common requirements in document-processing and computer-vision work. The reader sits behind an interface (the Strategy pattern, as with the energy types), so another reader can be added later without changing the rest.
+
+### Data protection policy for photos
+
+Decided before any code that touches a photo. A receipt can show a card number, a station and a time, which together say where someone was and when.
+
+1. **One purpose.** A photo is used only to suggest the fields of the entry being added, for the signed-in user who sent it.
+2. **Never stored.** The photo is held in memory for the one request that reads it. It is not written to disk (Tesseract reads it from its input stream, not from a temporary file), the database, logs or backups, and it is gone when the answer is sent.
+3. **The text read from it is not kept either.** Only the values the user confirms are saved, as an ordinary entry. Neither the photo nor the recognised text is logged, including in error messages.
+4. **Metadata never arrives.** Phones store the GPS location, the phone model and the time in a photo. The browser redraws the photo to shrink it before upload, which leaves the metadata behind, so the server never receives it; the server ignores any that comes anyway.
+5. **No third party.** Reading happens on TankIQ's own server. A cloud reader, if ever added, would be opt-in, named in the privacy notice, and covered by an agreement with that provider.
+6. **Limits.** Only signed-in users can scan, with a per-user limit on top of the rate limits. Photos are limited in size and type, and in pixel count, so a crafted image cannot exhaust the server's memory.
+7. **Transparency.** The privacy notice says what scanning does with a photo, in these terms.
+8. **Sample photos.** The photos the reader is measured on stay out of the repository (`reader/data/` is ignored by git): even with the card lines covered, a receipt shows a station, a date and a time. Card numbers are covered by hand with a solid box (a blur can sometimes be undone), and each photo is cleaned of metadata by `reader/scripts/add_photos.py`, which also checks that nothing is left. The reader's tests use drawn digits and text with real misreads instead, so CI needs no photos. Publishing sample photos would first need the time and any card number, plate or name covered.

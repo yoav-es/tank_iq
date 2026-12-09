@@ -18,10 +18,11 @@ dependencies = [
     "pydantic-settings>=2.10",
     "psycopg[binary]>=3.2",
     "argon2-cffi>=25.1",
+    "httpx>=0.28",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.4", "httpx>=0.28", "ruff>=0.17.6", "pip-audit>=2.9"]
+dev = ["pytest>=8.4", "ruff>=0.17.6", "pip-audit>=2.9"]
 
 [tool.pytest.ini_options]
 # Ensures tests can import `app` without setting PYTHONPATH manually

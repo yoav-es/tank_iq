@@ -56,13 +56,26 @@ function Show-QrCode([string]$text) {
 
 function Stop-Sharing {
     Write-Host "`nStopping the tunnel..."
-    Invoke-Docker compose --profile tunnel rm --stop --force tunnel | Out-Null
+    # Each step on its own, so one failing (e.g. Docker not running) neither
+    # skips the other nor hides the error that ended the sharing
+    try {
+        Invoke-Docker compose --profile tunnel rm --stop --force tunnel | Out-Null
+    }
+    catch {
+        Write-Host "  Could not remove the tunnel: $($_.Exception.Message.Split("`n")[0])" -ForegroundColor Yellow
+    }
     # The backend again without the tunnel's address
     Remove-Item Env:TANKIQ_TRUSTED_ORIGINS -ErrorAction SilentlyContinue
-    Invoke-Docker compose up -d --wait backend | Out-Null
-    Write-Host 'Stopped. The address no longer works.'
+    try {
+        Invoke-Docker compose up -d --wait backend | Out-Null
+        Write-Host 'Stopped. The address no longer works.'
+    }
+    catch {
+        Write-Host "  Could not restart the backend: $($_.Exception.Message.Split("`n")[0])" -ForegroundColor Yellow
+    }
 }
 
+$exitCode = 0
 try {
     Write-Host 'Starting the tunnel...'
     # A fresh container, so its log holds only this run's address
@@ -74,7 +87,19 @@ try {
         Start-Sleep -Seconds 2
         $log = Invoke-Docker compose logs tunnel
         $found = [regex]::Match($log, 'https://[a-z0-9-]+\.trycloudflare\.com')
-        if ($found.Success) { $url = $found.Value }
+        if ($found.Success) { $url = $found.Value; break }
+
+        # Cloudflare limits how many quick tunnels one address may start; when
+        # it refuses, cloudflared exits, so there is no point waiting on
+        if ($log -match 'status 429') {
+            throw ('Cloudflare is refusing new quick tunnels from this network for now ' +
+                '(too many started recently). Wait 10-15 minutes and run the script once.')
+        }
+        $state = Invoke-Docker compose --profile tunnel ps --all --format '{{.State}}' tunnel
+        if ($state -match 'exited|dead') {
+            $last = ($log -split "`r?`n" | Where-Object { $_ -match '\S' } | Select-Object -Last 3) -join "`n  "
+            throw "The tunnel stopped before giving an address. Its last lines:`n  $last"
+        }
     }
     if (-not $url) {
         throw 'The tunnel did not print an address within a minute. See: docker compose logs tunnel'
@@ -102,6 +127,14 @@ try {
     Write-Host '  Anyone with this address can open the app while this window is open.'
     Read-Host '  Press Enter to stop sharing' | Out-Null
 }
+catch {
+    # A short message instead of PowerShell's error dump
+    Write-Host ''
+    Write-Host "Sharing failed: $($_.Exception.Message)" -ForegroundColor Red
+    $exitCode = 1
+}
 finally {
+    # Runs on success, on failure and on Ctrl+C
     Stop-Sharing
 }
+exit $exitCode

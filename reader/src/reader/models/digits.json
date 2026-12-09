@@ -1,0 +1,8 @@
+{
+  "chars": "0123456789.",
+  "height": 32,
+  "width": 160,
+  "steps": 6000,
+  "training_styles": 1.0,
+  "held_out_font": 1.0
+}

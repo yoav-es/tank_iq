@@ -9,3 +9,5 @@ alembic>=1.16
 pydantic-settings>=2.10
 psycopg[binary]>=3.2
 argon2-cffi>=25.1
+# Calls the receipt reader service (app/scan.py)
+httpx>=0.28

@@ -422,3 +422,36 @@ class AccountExport(BaseModel):
     vehicles: list[VehicleOut]
     # Every car's entries; each names its car with vehicle_id
     entries: list[FuelEntryDB]
+
+
+# --- Scanning (app/scan.py) ---
+
+ScanKind = Literal["receipt", "pump", "trip"]
+
+
+class ScanAvailability(BaseModel):
+    """Whether this server can read photos (a receipt reader is set up)."""
+
+    available: bool
+
+
+class ScanField(BaseModel):
+    """One number read from a photo. When `sure` is false the app asks for it to be typed."""
+
+    value: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None
+    sure: bool
+
+
+class ScanResult(BaseModel):
+    """
+    The numbers read from one photo, always in litres, km and the price per
+    litre, whatever units the car shows. A receipt gives amount, price and
+    total; a pump screen amount and total (and the price, when its price row
+    is read); a trip meter the distance.
+    """
+
+    kind: ScanKind
+    amount: ScanField | None = None
+    price_per_unit: ScanField | None = None
+    total: ScanField | None = None
+    distance: ScanField | None = None

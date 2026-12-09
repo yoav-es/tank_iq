@@ -6,6 +6,7 @@ import type {
   BulkImportResult,
   DetailedStats,
 } from '../types/FuelEntry';
+import type { ScanKind, ScanResult } from '../types/Scan';
 import type { AccountExport, User } from '../types/User';
 import type { Vehicle, VehicleSettings } from '../types/Vehicle';
 
@@ -66,7 +67,10 @@ export class ApiError extends Error {
  */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+  // JSON unless the caller says otherwise (a photo is sent as it is)
+  if (init.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
 
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,
@@ -216,3 +220,25 @@ export const changePassword = (currentPassword: string, newPassword: string): Pr
 /** Delete the account, its cars and all entries (the password is required). */
 export const deleteAccount = (password: string): Promise<void> =>
   request<void>('/account', json('DELETE', { password }));
+
+// --- Scanning ---
+
+/** Whether this server can read photos. False when it cannot be asked. */
+export const isScanAvailable = async (): Promise<boolean> => {
+  try {
+    return (await request<{ available: boolean }>('/scan')).available;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Read the numbers of a fill-up from a photo (already shrunk, see utils/photo.ts).
+ * Nothing is stored on the server: not the photo, not the numbers.
+ */
+export const scanPhoto = (kind: ScanKind, photo: Blob): Promise<ScanResult> =>
+  request<ScanResult>(`/scan/${kind}`, {
+    method: 'POST',
+    body: photo,
+    headers: { 'Content-Type': photo.type || 'image/jpeg' },
+  });
