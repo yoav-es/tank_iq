@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.7] - 2026-12-09
+
+### Fixed
+- CSV export (the Log page's Export CSV and `GET /entries/export/`) left out the odometer readings, so an export and import lost them. Both now have an `odometer` column before the notes, and the import reads it. Files without the column still import.
+- CSV export: a note starting with `=`, `+`, `-` or `@` was written as is, so a spreadsheet would run it as a formula. It now gets a leading `'` and shows as text; the import removes it again.
+
 ## [3.1.6] - 2026-12-09
 
 ### Fixed

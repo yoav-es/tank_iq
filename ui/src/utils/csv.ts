@@ -41,11 +41,35 @@ function parseCsvRow(row: string): string[] {
   return fields;
 }
 
+/** The header rows TankIQ reads: current first, then older files'. */
+export const CSV_HEADERS = [
+  ['date', 'distance', 'amount', 'price_per_unit', 'odometer', 'notes'],
+  ['date', 'distance', 'amount', 'price_per_unit', 'notes'],
+  ['date', 'distance', 'liters', 'price_per_liter', 'notes'],
+];
+
+// A cell starting with one of these is run as a formula by spreadsheet programs.
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+/**
+ * Text a spreadsheet would run as a formula gets a leading ', so it shows as
+ * text: a note like "=HYPERLINK(...)" must not become a live link.
+ */
+function protect(text: string): string {
+  return FORMULA_START.test(text) ? `'${text}` : text;
+}
+
+/** Undo protect() on import, so a note survives an export and import unchanged. */
+function unprotect(text: string): string {
+  return text.startsWith("'") && FORMULA_START.test(text.slice(1)) ? text.slice(1) : text;
+}
+
 /**
  * Parse CSV rows into FuelEntryInput objects.
- * Expects header row: date,distance,amount,price_per_unit,notes. Files from
- * TankIQ before 3.0 (date,distance,liters,price_per_liter,notes) are read the
- * same way: the columns are in the same order, only their names changed.
+ * Expects header row: date,distance,amount,price_per_unit,odometer,notes.
+ * Files from TankIQ before 3.1.7 have no odometer column, and files from before
+ * 3.0 (date,distance,liters,price_per_liter,notes) are read the same way: the
+ * columns are in the same order, only their names changed.
  *
  * - Supports quoted notes containing commas and quotes.
  * - Filters out rows with missing date or non-numeric distance/amount/price_per_unit.
@@ -58,29 +82,29 @@ export function parseCsvRows(rows: string[]): FuelEntryInput[] {
 
   // Optionally validate header (lenient: trims and lowercases)
   const header = rows[0].split(',').map((h) => h.trim().toLowerCase());
-  const headers = [
-    ['date', 'distance', 'amount', 'price_per_unit', 'notes'],
-    ['date', 'distance', 'liters', 'price_per_liter', 'notes'],
-  ];
-  const headerValid = headers.some(
+  const headerValid = CSV_HEADERS.some(
     (expected) =>
       header.length >= expected.length && expected.every((col, idx) => header[idx] === col),
   );
 
   const dataRows = headerValid ? rows.slice(1) : rows;
+  const withOdometer = headerValid && header[4] === 'odometer';
 
   return dataRows
     .map((row) => {
       const fields = parseCsvRow(row);
-      const [date, distance, amount, pricePerUnit, ...notesParts] = fields;
+      const [date, distance, amount, pricePerUnit] = fields;
+      const odometer = withOdometer ? (fields[4] ?? '').trim() : '';
+      const notesParts = fields.slice(withOdometer ? 5 : 4);
       const notesRaw = notesParts.length ? notesParts.join(',') : '';
       const entry: FuelEntryInput & { distance: number } = {
         date: (date ?? '').trim(),
         distance: Number((distance ?? '').trim()),
         amount: Number((amount ?? '').trim()),
         price_per_unit: Number((pricePerUnit ?? '').trim()),
-        notes: (notesRaw ?? '').trim(),
+        notes: unprotect(notesRaw.trim()),
       };
+      if (odometer !== '' && !isNaN(Number(odometer))) entry.odometer = Number(odometer);
       return entry;
     })
     .filter((e) => !!e.date && !isNaN(e.distance) && !isNaN(e.amount) && !isNaN(e.price_per_unit));
@@ -106,14 +130,15 @@ function escapeCsvField(value: string | number | null | undefined): string {
  * @returns CSV string with header row
  */
 export function toCsv(entries: FuelEntryDB[]): string {
-  const header = 'date,distance,amount,price_per_unit,notes\n';
+  const header = `${CSV_HEADERS[0].join(',')}\n`;
   const rows = entries.map((e) =>
     [
       escapeCsvField(e.date),
       escapeCsvField(e.distance),
       escapeCsvField(e.amount),
       escapeCsvField(e.price_per_unit),
-      escapeCsvField(e.notes ?? ''),
+      escapeCsvField(e.odometer),
+      escapeCsvField(protect(e.notes ?? '')),
     ].join(','),
   );
   return header + rows.join('\n');

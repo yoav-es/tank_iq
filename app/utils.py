@@ -119,6 +119,18 @@ def get_best_efficiency(period_stats: Sequence[TimePeriodStats]) -> float:
     return max(p.average_km_per_unit for p in period_stats)
 
 
+# A cell starting with one of these is run as a formula by spreadsheet programs
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(value: Any) -> Any:
+    """Text that a spreadsheet would run as a formula gets a leading ' so it
+    shows as text ("=HYPERLINK(...)" in a note must not become a live link)."""
+    if isinstance(value, str) and value.startswith(FORMULA_START):
+        return "'" + value
+    return value
+
+
 def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
     """
     Convert a list of raw fuel entry dictionaries into a CSV string.
@@ -134,7 +146,7 @@ def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
         return "No data to export"
 
     output = StringIO()
-    fieldnames = ["date", "amount", "price_per_unit", "distance", "notes"]
+    fieldnames = ["date", "amount", "price_per_unit", "distance", "odometer", "notes"]
     if "id" in entries[0]:
         fieldnames.insert(0, "id")
 
@@ -142,7 +154,7 @@ def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
     writer.writeheader()
 
     for entry in entries:
-        writer.writerow(entry)
+        writer.writerow({key: safe_cell(value) for key, value in entry.items()})
 
     csv_string = output.getvalue()
     logger.info("Successfully converted %d entries to CSV format.", len(entries))

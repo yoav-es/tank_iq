@@ -267,7 +267,7 @@ import { useToast } from '../composables/useToast';
 import { useUnits } from '../composables/useUnits';
 import { useFuelStore } from '../stores/fuelStore';
 import { useEntries, type SortField, type SortOrder } from '../composables/useEntries';
-import { parseCsvRows, toCsv, downloadCsv } from '../utils/csv';
+import { CSV_HEADERS, parseCsvRows, toCsv, downloadCsv } from '../utils/csv';
 import { dateParts, formatNumber, formatShortDate } from '../utils/format';
 import {
   blankForm,
@@ -458,12 +458,12 @@ function onCsvUpload(event: Event): void {
     const rows = text.trim().split('\n');
 
     const headerFields = rows[0].trim().toLowerCase().split(',');
-    const expectedFields = ['date', 'distance', 'amount', 'price_per_unit', 'notes'];
-    if (
-      headerFields.length !== expectedFields.length ||
-      !headerFields.every((f, i) => f === expectedFields[i])
-    ) {
-      showToast(`Invalid CSV format. Expected header: ${expectedFields.join(',')}`, 'error');
+    const known = CSV_HEADERS.some(
+      (expected) =>
+        headerFields.length === expected.length && headerFields.every((f, i) => f === expected[i]),
+    );
+    if (!known) {
+      showToast(`Invalid CSV format. Expected header: ${CSV_HEADERS[0].join(',')}`, 'error');
       input.value = ''; // so the same file, once fixed, can be chosen again
       return;
     }
@@ -499,6 +499,7 @@ function onExportCsv(): void {
     distance: e.distance,
     amount: e.amount,
     price_per_unit: e.price_per_unit,
+    odometer: e.odometer,
     notes: e.notes,
     total_cost: e.total_cost ?? (e.amount && e.price_per_unit ? e.amount * e.price_per_unit : 0),
     km_per_unit: e.km_per_unit ?? (e.distance && e.amount ? e.distance / e.amount : 0),

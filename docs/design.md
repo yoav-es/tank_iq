@@ -308,7 +308,7 @@ Decisions made while building it:
 - **The first reading needs a distance:** there is nothing before it to subtract. A gap of more than one tank's range (5,000 km) asks for the distance too, because a fill-up is probably missing.
 - **A distance is worked out once, when saved.** Editing or deleting another fill-up later does not change it: no stored number changes without the user touching that fill-up.
 - **A typed distance wins** over the readings (for example after a trip-meter reset or a missed fill-up).
-- **CSV import and export keep their columns;** imported rows need a distance. The JSON account export includes the readings.
+- **CSV import and export** have an `odometer` column since 3.1.7, before the notes (an outside review found that an export and import lost the readings); files without it still import. Imported rows need a distance. The JSON account export includes the readings.
 - **Kilometres only for now:** units and currency per vehicle are step D2.
 
 ### Parked: offline mode (C2)

@@ -119,8 +119,8 @@ def test_convert_entries_to_csv_contains_expected_headers_and_values():
         }
     ]
     csv_data = convert_entries_to_csv(entries).replace("\r\n", "\n")
-    assert "id,date,amount,price_per_unit,distance,notes" in csv_data
-    assert "1,2024-11-01,50.0,1.5,800.0,Trip" in csv_data
+    assert "id,date,amount,price_per_unit,distance,odometer,notes" in csv_data
+    assert "1,2024-11-01,50.0,1.5,800.0,,Trip" in csv_data
 
 
 def test_get_overall_stats_logs_warning_for_unrealistic_cost(caplog):
