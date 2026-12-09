@@ -9,6 +9,11 @@ updates:
     directory: /ui
     schedule: { interval: weekly }
     groups: { npm: { patterns: ["*"] } }
+    ignore:
+      # A TypeScript major is moved to deliberately, once the tools that use it
+      # support it: openapi-typescript (the API types) needs TypeScript 5.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }

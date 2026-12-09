@@ -15,6 +15,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ### Changed
 - The app is served on `127.0.0.1:80` only: other machines on the network cannot reach it (the phone uses the tunnel).
 - Dependabot also updates the reader's Python packages and base image.
+- Dependabot skips TypeScript major versions: openapi-typescript, which generates the API types, needs TypeScript 5.
 
 ## [3.3.0] - 2026-12-09
 
