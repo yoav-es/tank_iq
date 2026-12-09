@@ -4,3 +4,5 @@ data/
 # Local leftovers
 **/__pycache__/
 .pytest_cache/
+# Local scratch output of the scripts
+reports/

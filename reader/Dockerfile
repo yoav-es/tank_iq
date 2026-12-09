@@ -34,5 +34,14 @@ USER root
 RUN apt-get update  && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-liberation fonts-freefont-ttf culmus  && rm -rf /var/lib/apt/lists/*
 USER reader
 
+# Training the display digit model (train/): the stress stage's fonts, plus
+# PyTorch to train and export it. Built with --target train; the service only
+# carries the exported model and runs it with OpenCV.
+FROM stress AS train
+USER root
+COPY train/requirements.txt train-requirements.txt
+RUN pip install --no-cache-dir -r train-requirements.txt
+USER reader
+
 # The service: the last stage, so it is what a plain `docker build` makes
 FROM base AS service

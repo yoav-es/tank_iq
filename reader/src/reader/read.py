@@ -9,6 +9,7 @@ the text read from it (design notes section 11): it is decoded in memory,
 read, and dropped when the function returns.
 """
 
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
 from typing import Literal
@@ -17,6 +18,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from reader import model, regions
 from reader.display import SURE, Digit, read_pump, read_trip
 from reader.fields import LITRES, PRICE, TOTAL, find_fields
 from reader.privacy import MAX_SIDE
@@ -95,19 +97,85 @@ def _within(value: float | None, limits: tuple[float, float]) -> bool:
     return value is not None and limits[0] <= value <= limits[1]
 
 
+# The display model's answer counts only when it is at least this confident
+# about every character (reader.model.decode)
+MODEL_SURE = 0.9
+# 307.7: a trip meter has one decimal, and at least 3 digits, as the 7-segment
+# reader requires (a dashboard's 9.6, e.g. litres per 100 km, is not a trip)
+TRIP_FORMAT = re.compile(r"^\d{2,4}\.\d$")
+MONEY_FORMAT = re.compile(r"^\d{1,4}\.\d\d$")  # 318.86: a pump's total
+THREE_FORMAT = re.compile(r"^\d{1,3}\.\d{3}$")  # 42.401 litres, 7.520 a litre
+
+
+def _whole(texts: set[str]) -> list[str]:
+    """The readings that are not part of a longer one: 74.08 inside 174.08 is an
+    area that cut the number short."""
+    return [t for t in texts if not any(t != longer and t in longer for longer in texts)]
+
+
+def _confident(gray: np.ndarray) -> list[str]:
+    """What the display model reads, confidently and whole, in the candidate areas."""
+    if not model.available():
+        return []
+    return _whole({text for text, sure in model.read_rows(regions.candidates(gray))
+                   if sure >= MODEL_SURE})
+
+
+def _model_pump(texts: list[str]) -> tuple[float, float, float] | None:
+    """(total, litres, price) when the model read all three rows and they check
+    out (litres x price = total) one way only. Total and litres alone are not
+    enough: the price row read as the litres can also give a plausible price."""
+    totals = {float(t) for t in texts if MONEY_FORMAT.match(t) and _within(float(t), TOTAL)}
+    threes = {float(t) for t in texts if THREE_FORMAT.match(t)}
+    checked = {(t, litres, price) for litres in threes for price in threes for t in totals
+               if litres != price and _within(litres, LITRES) and _within(price, PRICE)
+               and round(litres * price + 1e-9, 2) == t}
+    return checked.pop() if len(checked) == 1 else None
+
+
 def _read_pump(photo: np.ndarray) -> dict[str, Field]:
     total, litres, digits = read_pump(photo)
     # The two numbers check each other, like a receipt's three: total / litres
     # must be a price per litre that exists
     sure = (_all_sure(digits) and _within(litres, LITRES) and _within(total, TOTAL)
             and _within(total / litres, PRICE))
+    price = None
+    texts = _confident(regions.dark_on_light(photo))
+    # The model read a longer number that holds one of these: the 7-segment
+    # reader took part of a row (28.50 of 28.504)
+    if sure and any(n != t and n in t for n in (f"{total:.2f}", f"{litres:.3f}") for t in texts):
+        sure = False
+    found = _model_pump(texts)
+    if found:
+        if sure and (total, litres) != found[:2]:
+            sure = False  # both readers sure, of different numbers: neither is trusted
+        else:
+            (total, litres, price), sure = found, True
     return {
         "amount": Field(litres, sure),
-        # The screen's price line is too small to read; total / litres is not
-        # exact (the total is rounded), so the price is typed in
-        "price_per_unit": Field(None, False),
+        # Given only when the model read the pump's price row and litres x price =
+        # total; total / litres alone is not exact (the total is rounded)
+        "price_per_unit": Field(price, price is not None and sure),
         "total": Field(total, sure),
     }
+
+
+def _model_trip(photo: np.ndarray) -> tuple[float | None, set[str]]:
+    """(the one confident reading shaped like a trip, or None; all confident readings).
+    A trip has one decimal and is up to 1,500 km: a speedometer or a clock has no
+    single decimal, and two different trips is no answer."""
+    texts = set(_confident(regions.lit(photo)))
+    found = {float(t) for t in texts if TRIP_FORMAT.match(t) and 0 < float(t) <= MAX_TRIP_KM}
+    return (found.pop() if len(found) == 1 else None), texts
+
+
+def _one_digit_apart(km: float | None, found: float) -> bool:
+    """The model corrects one digit the 7-segment reader read (434.9 to 834.9):
+    the same number of digits, different in one place at most."""
+    if km is None:
+        return False
+    a, b = f"{km:.1f}", f"{found:.1f}"
+    return len(a) == len(b) and sum(x != y for x, y in zip(a, b)) <= 1
 
 
 def _read_trip(photo: np.ndarray) -> dict[str, Field]:
@@ -118,6 +186,20 @@ def _read_trip(photo: np.ndarray) -> dict[str, Field]:
     # upright segment is taken for a digit
     sure = (_all_sure(digits) and len(digits) >= 3 and _within(km, (0.0, MAX_TRIP_KM))
             and any(d.char != "1" for d in digits))
+    found, texts = _model_trip(photo)
+    if found is not None:
+        if sure and km != found:
+            sure = False  # both readers sure, of different numbers: neither is trusted
+        elif sure or _one_digit_apart(km, found):
+            km, sure = found, True
+        # else: the model alone, on a number the 7-segment reader did not see as
+        # such; it can misread a whole style the same way (4 as 1), so not sure
+        else:
+            km, sure = found, False
+    elif km is not None and len(digits) >= 3 and _within(km, (0.0, MAX_TRIP_KM)):
+        # The trip meter's decimal point is small, and the model often misses it:
+        # the same digits read by both readers, each on its own, is agreement
+        sure = sure or f"{km:.1f}".replace(".", "") in texts
     return {"distance": Field(km, sure)}
 
 

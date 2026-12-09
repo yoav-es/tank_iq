@@ -1,0 +1,6 @@
+# Training the display digit model only (train/, Dockerfile --target train).
+# The service does not need these: it runs the exported model with OpenCV.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+onnx==1.23.2
+onnxscript==0.7.2

@@ -5,8 +5,8 @@ Reads the numbers of a fill-up from photos, for TankIQ's receipt scanning (phase
 | Photo | Gives | How it is read |
 |---|---|---|
 | Receipt | litres, price per litre, total | Tesseract (Hebrew + English) on the cut-out receipt, then the litres × price = total check |
-| Pump screen | litres, total (price worked out) | 7-segment reader (dark digits on a light LCD) |
-| Trip meter | km since the last fill-up | 7-segment reader (lit digits) |
+| Pump screen | litres, total (and the price, when its row is read) | 7-segment reader and the display model, which check each other |
+| Trip meter | km since the last fill-up | 7-segment reader and the display model, which check each other |
 
 Each value comes with how sure the reader is, so the app can highlight what to check. When nothing adds up the reader says "not found" rather than guessing.
 
@@ -44,6 +44,9 @@ docker run --rm -v "$PWD:/w" -w /w ghcr.io/astral-sh/uv:python3.13-bookworm-slim
 - `src/reader/receipt.py`: finds the receipt (the largest bright, colourless area), crops and thresholds it, measures the tilt of its text and reads it at three angles (`receipt_texts`, used by the service and the scores alike).
 - `src/reader/fields.py`: picks litres, price and total out of the text by the litres × price = total check.
 - `src/reader/display.py`: the 7-segment reader for the trip meter and the pump screen.
+- `src/reader/regions.py`: where numbers might be on a display: the candidate areas the display model reads.
+- `src/reader/model.py`: runs the display model (`models/digits.onnx`) with OpenCV.
+- `train/`: draws training rows (`rows.py`) and trains the display model (`train.py`), in its own build stage with PyTorch; the service needs neither.
 - `src/reader/ocr.py`: Tesseract on an in-memory image (stdin to stdout, no temporary files).
 - `src/reader/privacy.py`: the clean copy of a photo (upright, shrunk, no metadata, checked).
 - `scripts/`: adding photos (`add_photos.py`), the labels and the dev/test split (`dataset.py`), and the measuring scripts, scored against the labels.
@@ -126,8 +129,37 @@ On a fresh set of drawings (seed 3) after the safeguards:
 
 So receipts carry over to other styles, and are never wrong. The displays do not: the 7-segment reader was written for one car and one pump, and on other displays it mostly answers not sure, and is still sometimes wrong where the layout differs: a speedometer taller than the trip meter is taken for it, and a pump's price row the size of the others is taken for the litres.
 
+### The display model (step 9)
+
+A small neural network that reads a whole row of digits at once: convolutions turn a 32 × 160 picture into 40 columns, each giving a probability for every character (0–9 and the decimal point) and for "nothing here". Joining the columns (CTC) gives the text, so the model never has to decide where one digit ends, which is what failed the 7-segment reader on displays whose segments do not touch.
+
+It is trained only on drawn rows (`train/rows.py`): 7-segment digits of every thickness, slant and gap, display fonts, and dot-matrix digits, with glow, blur, noise and JPEG compression. One font family is never trained on, to check that the model learned digits rather than fonts. No sample photo is used, so the scores on them stay a fair test.
+
+```bash
+docker build --target train -t tankiq-reader-train .
+docker run --rm -v "$PWD:/app" -w /app/train tankiq-reader-train python train.py 6000   # about 50 minutes on a CPU
+```
+
+After 6,000 steps it reads 100% of drawn test rows exactly, in the training styles and in the held-out font. It is exported to ONNX (1.4 MB) and run by OpenCV, so the service has no PyTorch. In a photo, `regions.py` proposes every line-shaped group of marks; the model reads them all, and what a number looks like decides what it is: a trip has one decimal, a pump total two, litres and price three.
+
+The first scores showed that a model being sure is not enough:
+
+- **A number cut short** is read as surely as the whole: an area that missed the first digit gave "75.1" for 575.1. An area with a digit-high mark just left of it is no longer read, and a reading that is part of a longer one is dropped.
+- **Other numbers on the dashboard:** a "9.6" beside the trip meter was taken for it. A trip needs at least 3 digits, as in the 7-segment reader.
+- **One display style misread throughout:** in one drawn style every 4 was read as a sure 1. So the model never answers alone: it may confirm the 7-segment reader, or correct one digit of a number that reader also found (434.9 to 834.9 on a real photo). Reading the same digits without the decimal point, which the model often misses on the trip meter, also counts as confirming.
+- **Pump screens:** the model's answer counts only when it read all three rows and litres × price = total; that also gives the price. A 7-segment total that the model saw as part of a longer number is not trusted.
+
+| | Display numbers before | Display numbers now |
+|---|---|---|
+| tuned | 6 right, 3 not sure, **0 wrong** | 8 right, 1 not sure, **0 wrong** |
+| dev | 14 right, 2 not sure, **0 wrong** | 14 right, 2 not sure, **0 wrong** |
+| test | 5 right, 3 not sure, **0 wrong** | 6 right, 2 not sure, **0 wrong** |
+
+On drawn displays (seeds 3, 4 and 5) the model's own readings were mostly right, but they are shown as not sure for the reason above. The wrong answers left (1 trip and 1 to 3 pumps per 60) come from the 7-segment reader and were there before the model.
+
 ## Next
 
 - Fewer "not sure" receipts: 3 of 13 dev receipts and 3 of 8 test receipts are still not read.
-- More pump-screen photos, ideally without reflections, before tuning the pump reader.
-- The machine-learning step: train a classifier on the cut-out digits and compare it with the hand-written rules.
+- More pump-screen photos, ideally without reflections.
+- The 7-segment reader's wrong answers on other displays: a speedometer taller than the trip meter, a pump's price row as large as the others. With more real display photos the model could replace it instead of checking it.
+- One drawn receipt (seed 5) was read wrong: to look into.
