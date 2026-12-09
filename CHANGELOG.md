@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.6] - 2026-12-09
+
+### Fixed
+- Odometer: a distance worked out from two readings counted the fill-ups logged in between without a reading twice. With 10,000 and 11,000 km and a 500 km fill-up in between, the second reading got 1,000 km instead of 500, and the total distance and efficiency came out too high. The fill-ups in between are now subtracted, and if they already add up to more than the readings show, the distance is asked for. Found by an outside review.
+
 ## [3.1.5] - 2026-12-08
 
 ### Changed

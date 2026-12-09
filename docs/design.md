@@ -300,7 +300,7 @@ Decisions made while building it:
 
 ### Odometer entry (D1, 2.9.0)
 
-An optional "Odometer (km)" field before the distance, in the new fill-up card and the edit dialog. With a reading, the distance may stay empty (its placeholder then says "Automatic"); the server works it out as this reading minus the latest earlier one. The Log shows the reading in small text under the date ("at 84,620 km"), and on a phone in the card's second line.
+An optional "Odometer (km)" field before the distance, in the new fill-up card and the edit dialog. With a reading, the distance may stay empty (its placeholder then says "Automatic"); the server works it out as this reading minus the latest earlier one, less the distance of any fill-ups logged in between without a reading (they already hold part of it; fixed in 3.1.6, before that they were counted twice). If those already add up to more than the readings show, the distance is asked for. The Log shows the reading in small text under the date ("at 84,620 km"), and on a phone in the card's second line.
 
 Decisions made while building it:
 - **The server works the distance out, not the browser,** so the rule lives in one place and any client gets the same answer. It sees all readings; the page only sees what it has loaded.

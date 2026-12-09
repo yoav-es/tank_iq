@@ -301,7 +301,16 @@ class EntryService:
                     "Enter the distance driven: there is no earlier odometer reading "
                     "to work it out from."
                 )
-            distance = round(odometer - before.odometer, 1)
+            # Fill-ups logged between the two readings without one already
+            # hold part of that distance: count it once.
+            logged = self.repository.distance_since(before, day, entry_id)
+            distance = round(odometer - before.odometer - logged, 1)
+            if distance <= 0:
+                raise EntryRuleError(
+                    f"The fill-ups since the reading on {before.date.isoformat()} already add up "
+                    f"to {self._distance_text(logged)}, more than this reading shows. "
+                    "Enter the distance driven."
+                )
             if distance > MAX_DISTANCE_KM:
                 raise EntryRuleError(
                     f"That is {self._distance_text(distance)} since the reading on "

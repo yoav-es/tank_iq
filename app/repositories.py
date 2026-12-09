@@ -154,6 +154,27 @@ class FuelEntryRepository:
         )
         return self.session.scalars(query).first()
 
+    def distance_since(self, reading: FuelEntry, day: date, entry_id: int | None = None) -> float:
+        """
+        The distance already logged between `reading` and a fill-up on `day`:
+        the fill-ups in between, which have no odometer reading (else they
+        would be the latest reading). Same-day order follows reading_before.
+        """
+        after_reading = or_(
+            FuelEntry.date > reading.date,
+            and_(FuelEntry.date == reading.date, FuelEntry.id > reading.id),
+        )
+        before_day = FuelEntry.date < day
+        query = select(func.coalesce(func.sum(FuelEntry.distance), 0.0)).where(
+            self._owned(), after_reading
+        )
+        if entry_id is not None:
+            before_day = or_(before_day, and_(FuelEntry.date == day, FuelEntry.id < entry_id))
+            query = query.where(FuelEntry.id != entry_id)
+        else:
+            before_day = or_(before_day, FuelEntry.date == day)
+        return float(self.session.scalar(query.where(before_day)))
+
     def reading_after(self, day: date, entry_id: int | None = None) -> FuelEntry | None:
         """This car's earliest entry with an odometer reading after a fill-up on `day`."""
         later = FuelEntry.date > day
