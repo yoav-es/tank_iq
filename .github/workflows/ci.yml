@@ -108,7 +108,10 @@ jobs:
             sleep 1
           done
           # Create an account, sign in, write and read an entry: proves the whole
-          # chain (nginx, backend, sessions, PostgreSQL, migrations) works
+          # chain (nginx, backend, sessions, PostgreSQL, migrations) works.
+          # Then scanning: a file that is not a photo is refused (422) by the
+          # reader itself (503 if the backend could not reach it), so nginx,
+          # backend and reader are connected; there are no photos in CI.
           api=http://localhost/api
           send=(-fsS -b jar -c jar -H "Content-Type: application/json" -H "Origin: http://localhost")
           if echo "ci password 12345" | docker compose exec -T backend \
@@ -119,7 +122,10 @@ jobs:
                   -d '{"login": "ci-smoke", "password": "ci password 12345"}' \
              && curl "${send[@]}" -X POST $api/entries/ \
                   -d '{"date": "2024-11-01", "amount": 40, "price_per_unit": 1.5, "distance": 600}' \
-             && curl "${send[@]}" $api/stats/ | grep -q '"entry_count":1'; then
+             && curl "${send[@]}" $api/stats/ | grep -q '"entry_count":1' \
+             && curl "${send[@]}" $api/scan | grep -q '"available":true' \
+             && [ "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "Origin: http://localhost" \
+                  -H "Content-Type: image/jpeg" --data-binary "not a photo" $api/scan/receipt)" = 422 ]; then
             exit 0
           fi
           docker compose logs
@@ -186,6 +192,13 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: tank_iq-backend:latest
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Scan reader image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: tank_iq-reader:latest
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

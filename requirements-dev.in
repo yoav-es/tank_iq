@@ -2,6 +2,5 @@
 # Edit this file or requirements.in, then regenerate the pinned files (see README).
 -r requirements.in
 pytest>=8.4
-httpx>=0.28
 ruff>=0.17.6
 pip-audit>=2.9

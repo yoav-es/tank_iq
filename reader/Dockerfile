@@ -4,7 +4,10 @@
 # on any machine and in CI.
 FROM python:3.13-slim AS base
 
+# The OS security updates published since the base image was built too (as in
+# the backend's image: CI's Trivy scan fails on fixable HIGH/CRITICAL issues)
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-heb tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/*
 
@@ -45,3 +48,9 @@ USER reader
 
 # The service: the last stage, so it is what a plain `docker build` makes
 FROM base AS service
+# pip is only needed to build: it bundles its own old copies of urllib3,
+# msgpack and setuptools code, which scanners flag (the training stage above
+# keeps it)
+USER root
+RUN python -m pip uninstall -y pip
+USER reader

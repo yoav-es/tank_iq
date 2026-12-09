@@ -24,5 +24,6 @@ EXPORT_LIMIT = "10/minute"  # builds the whole CSV file each time
 PURGE_LIMIT = "3/hour"  # rare and destructive
 LOGIN_LIMIT = "5/minute"  # slows down password guessing (also password confirmations)
 DEMO_LIMIT = "10/minute"  # each demo sign-in creates a session
+SCAN_LIMIT = "10/minute"  # each photo takes the reader a second or two (and see app/scan.py)
 
 limiter = Limiter(key_func=get_remote_address)

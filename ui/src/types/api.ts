@@ -290,6 +290,51 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/scan': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Scan Availability
+     * @description Whether photos can be read here; the app offers scanning only then.
+     */
+    get: operations['scan_availability_scan_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/scan/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Scan Photo
+     * @description Read the numbers of a fill-up from one photo, sent as the request body
+     *     (Content-Type image/jpeg, image/png or image/webp, up to 4 MB). `kind` says
+     *     what it shows: receipt, pump (the pump's screen) or trip (the trip meter).
+     *
+     *     Every number comes with `sure`; the app fills in only sure ones and asks
+     *     for the rest to be typed. Nothing is stored: not the photo, not the numbers.
+     */
+    post: operations['scan_photo_scan__kind__post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/stats/': {
     parameters: {
       query?: never;
@@ -580,6 +625,42 @@ export interface components {
     PasswordConfirmation: {
       /** Password */
       password: string;
+    };
+    /**
+     * ScanAvailability
+     * @description Whether this server can read photos (a receipt reader is set up).
+     */
+    ScanAvailability: {
+      /** Available */
+      available: boolean;
+    };
+    /**
+     * ScanField
+     * @description One number read from a photo. When `sure` is false the app asks for it to be typed.
+     */
+    ScanField: {
+      /** Sure */
+      sure: boolean;
+      /** Value */
+      value: number | null;
+    };
+    /**
+     * ScanResult
+     * @description The numbers read from one photo, always in litres, km and the price per
+     *     litre, whatever units the car shows. A receipt gives amount, price and
+     *     total; a pump screen amount and total (and the price, when its price row
+     *     is read); a trip meter the distance.
+     */
+    ScanResult: {
+      amount?: components['schemas']['ScanField'] | null;
+      distance?: components['schemas']['ScanField'] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'receipt' | 'pump' | 'trip';
+      price_per_unit?: components['schemas']['ScanField'] | null;
+      total?: components['schemas']['ScanField'] | null;
     };
     /**
      * TimePeriodStats
@@ -1255,6 +1336,63 @@ export interface operations {
           'application/json': {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  scan_availability_scan_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScanAvailability'];
+        };
+      };
+    };
+  };
+  scan_photo_scan__kind__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: 'receipt' | 'pump' | 'trip';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'image/jpeg': string;
+        'image/png': string;
+        'image/webp': string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScanResult'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
         };
       };
     };

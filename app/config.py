@@ -69,6 +69,18 @@ class Settings(BaseSettings):
     # number; it asks for a stated, justified period. 730 days = 2 years.
     inactive_account_days: int = 730
 
+    # --- Scanning (see app/scan.py) ---
+
+    # Address of the receipt reader service (reader/), e.g. http://reader:8000
+    # in Docker Compose. Empty, the default, turns scanning off: the app does
+    # not offer it.
+    reader_url: str = ""
+
+    # Photos one user may have read per hour, on top of the per-address rate
+    # limit: reading takes a second or two of the server's CPU. A fill-up
+    # takes two photos, so this leaves room for retakes.
+    scans_per_hour: int = 30
+
     @property
     def cors_origins(self) -> list[str]:
         """The allowed CORS origins as a list (empty: no cross-origin access)."""
