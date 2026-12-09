@@ -41,7 +41,7 @@ docker run --rm -v "$PWD:/w" -w /w ghcr.io/astral-sh/uv:python3.13-bookworm-slim
 
 - `src/reader/read.py`: the one entry point, `read(photo_bytes, kind)`: opens the photo in memory (upright, shrunk to the size the reader is measured on, too many pixels refused), runs the right reader, and marks each number sure or not.
 - `src/reader/api.py`: the web service around it, with the size and type limits.
-- `src/reader/receipt.py`: finds the receipt (the largest bright, colourless area), crops and thresholds it.
+- `src/reader/receipt.py`: finds the receipt (the largest bright, colourless area), crops and thresholds it, measures the tilt of its text and reads it at three angles (`receipt_texts`, used by the service and the scores alike).
 - `src/reader/fields.py`: picks litres, price and total out of the text by the litres × price = total check.
 - `src/reader/display.py`: the 7-segment reader for the trip meter and the pump screen.
 - `src/reader/ocr.py`: Tesseract on an in-memory image (stdin to stdout, no temporary files).
@@ -86,9 +86,22 @@ Since the fixes, the newer photos are split: **dev** photos may be studied while
 
 Tried and dropped: turning the receipt upright from its outline. When a chrome ring merged into the outline, the estimate turned the receipt on its side.
 
+### Straightened text (step 7)
+
+`scripts/diagnose_receipts.py` showed where receipts failed (dev and tuned photos only): in every one, at least one of the three numbers was never in Tesseract's text at all, so the check had nothing to work with. The cut-out receipts were clean; their lines sloped. A receipt held in a hand is tilted by 5 to 15 degrees, and bent.
+
+The tilt is now measured from the text, not the paper's outline: turned the right way, lines of text become dark bands with white between them, so the ink per pixel row varies the most. The receipt is then read at that angle and 3 degrees either side (a bent receipt has no single angle), in two ways that find different numbers: as a block of text, and as scattered text limited to digits. Same number of Tesseract runs as before (6), now in parallel, one thread each: about 1 second per receipt.
+
+| | Receipt fields before | Receipt fields now |
+|---|---|---|
+| tuned | 6 right, 12 not sure, **0 wrong** | 18 right, 0 not sure, **0 wrong** |
+| dev | 6 right, 33 not sure, **0 wrong** | 30 right, 9 not sure, **0 wrong** |
+| test | 9 right, 15 not sure, **0 wrong** | 15 right, 9 not sure, **0 wrong** |
+
+Trying many angles (−9 to 9 degrees) also found most receipts but was 20 seconds each and gave one wrong answer: every extra angle is another chance for misread numbers to multiply out by accident. The pass set was chosen as a rule (both reading modes at every angle), not the best-scoring combination on these 19 receipts, which looked arbitrary and would have fitted these photos rather than receipts in general.
+
 ## Next
 
-- Fewer "not sure" receipts: most are curved or creased paper where Tesseract misses one of the three numbers.
+- Fewer "not sure" receipts: 3 of 13 dev receipts and 3 of 8 test receipts are still not read.
 - More pump-screen photos, ideally without reflections, before tuning the pump reader.
-- A single `read(photo, kind)` entry point for the app.
 - The machine-learning step: train a classifier on the cut-out digits and compare it with the hand-written rules.

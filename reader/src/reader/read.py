@@ -19,9 +19,8 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from reader.display import SURE, Digit, read_pump, read_trip
 from reader.fields import find_fields
-from reader.ocr import DIGITS, ocr
 from reader.privacy import MAX_SIDE
-from reader.receipt import clean, crop_receipt, find_receipt
+from reader.receipt import receipt_texts
 
 Kind = Literal["receipt", "pump", "trip"]
 KINDS: tuple[Kind, ...] = ("receipt", "pump", "trip")
@@ -76,12 +75,9 @@ def _all_sure(digits: list[Digit]) -> bool:
 
 def _read_receipt(photo: np.ndarray) -> dict[str, Field]:
     try:
-        receipt = clean(crop_receipt(photo, find_receipt(photo)))
+        found = find_fields(receipt_texts(photo))
     except ValueError:  # no paper in the photo
         found = None
-    else:
-        texts = [ocr(receipt, psm, only=only) for psm in (4, 6, 11) for only in (None, DIGITS)]
-        found = find_fields(texts)
     # The three numbers passed the litres x price = total check together, or
     # none is given: a guess would be pre-filled and might be saved unchecked
     return {
