@@ -37,7 +37,7 @@ docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 
 ## Results so far
 
-Measured on 8 labelled photos. The rules were tuned on these same photos, so the numbers are optimistic until new photos are added.
+The first rows were measured on 8 labelled photos the rules were tuned on, so they are optimistic. The fair test below them used photos added afterwards.
 
 | Step | Result |
 |---|---|
@@ -45,11 +45,17 @@ Measured on 8 labelled photos. The rules were tuned on these same photos, so the
 | Receipt cut out first | no better on its own (6 of 18 numbers): the printer's dotted zero is read as 8, and curved paper fails |
 | + the litres × price = total check, with 8 and 9 allowed to be a misread zero | 12 of 18 fields exact, no wrong answers; the two curved receipts give "not found" |
 | 7-segment reader | 8 of 9 display numbers exact; the miss (an 8 read as 4) is marked unsure |
+| **First fair test: 23 new photos, no rules changed** (labels from the fill-up log) | receipts 19 of 63 fields exact; displays 16 of 24 |
+
+What the fair test showed:
+- Every receipt that passed the litres × price = total check was right (7 of 7 across all photos). The wrong answers all came from the fallback that works the price out from litres and total, which trusts a misread number.
+- The trip meter's misses mostly drop a leading 7 (728.7 read as 72.8, 747.3 as 47.3).
+- The only new pump-screen photo was not read at all.
 
 Tried and dropped: turning the receipt upright from its outline. When a chrome ring merged into the outline, the estimate turned the receipt on its side.
 
 ## Next
 
-- More photos, especially receipt, pump screen and trip meter taken separately, to measure the reader on photos it was not tuned on.
+- Fix what the fair test found: no answer rather than a worked-out price, the lost leading 7, the pump screen. Keep some photos aside to test the fixes on.
 - A single `read(photo, kind)` entry point for the app.
 - The machine-learning step: train a classifier on the cut-out digits and compare it with the hand-written rules.

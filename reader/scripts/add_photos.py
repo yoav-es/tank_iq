@@ -3,7 +3,7 @@
 Add photos to the dataset: clean each one, and label it from the TankIQ log.
 
     docker run --rm -v "$PWD:/app" -v "PHOTO_FOLDER:/photos:ro" tankiq-reader \
-        python scripts/add_photos.py /photos --log /photos/fuel_log.csv
+        python scripts/add_photos.py /photos --log /photos/fuel_log.csv --shows receipt+trip
 
 For each photo not added before:
 - saves a clean copy as data/photos/photo-NNN.jpg (upright, shrunk, all metadata
@@ -37,6 +37,8 @@ DATA = ROOT / "data"
 PHOTOS = DATA / "photos"
 LABELS = DATA / "labels.csv"
 SOURCES = DATA / "sources.csv"
+# What a photo shows: the receipt held up in front of the trip meter, or one of them
+SHOWS = ["", "receipt+trip", "receipt", "pump", "trip"]
 LABEL_FIELDS = ["photo", "shows", "date", "amount", "price_per_unit", "total", "trip_km", "notes"]
 # The date in a phone's file name: 20260620_120709.jpg, IMG_20260620_..., IMG-20260620-WA0001
 DATE_IN_NAME = re.compile(r"(20\d{2})(\d{2})(\d{2})")
@@ -60,9 +62,9 @@ def read_log(path: Path) -> dict[date, list[dict]]:
     return by_day
 
 
-def label(photo: str, taken: date | None, log: dict[date, list[dict]] | None) -> dict:
+def label(photo: str, taken: date | None, log: dict[date, list[dict]] | None, shows: str = "") -> dict:
     """The labels row for one photo; numbers only when exactly one fill-up matches."""
-    row = {field: "" for field in LABEL_FIELDS} | {"photo": photo}
+    row = {field: "" for field in LABEL_FIELDS} | {"photo": photo, "shows": shows}
     if taken:
         row["date"] = taken.isoformat()
     if log is None:
@@ -91,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument("folders", nargs="+", type=Path, help="folders of photos")
     parser.add_argument("--log", type=Path, help="TankIQ's CSV export, to label the photos")
+    parser.add_argument("--shows", default="", choices=SHOWS,
+                        help="what every photo in this run shows; fix the odd one out in labels.csv")
     args = parser.parse_args(argv)
     log = read_log(args.log) if args.log else None
 
@@ -112,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             number -= 1
             continue
         known.add(source.name)
-        row = label(target.name, date_taken(source.name), log)
+        row = label(target.name, date_taken(source.name), log, args.shows)
         new_labels.append(row)
         new_sources.append({"photo": target.name, "source": source.name})
         if log is not None and row["notes"] != "from the log":

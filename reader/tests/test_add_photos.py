@@ -29,7 +29,8 @@ def test_the_date_comes_from_the_phones_file_name():
 
 
 def test_one_fill_up_that_day_gives_the_labels_and_the_total():
-    row = add_photos.label("photo-009.jpg", date(2026, 6, 20), LOG)
+    row = add_photos.label("photo-009.jpg", date(2026, 6, 20), LOG, "receipt+trip")
+    assert row["shows"] == "receipt+trip"
     assert (row["amount"], row["price_per_unit"], row["total"], row["trip_km"]) == (
         "39.230", "7.700", "302.07", "727.4")
 
