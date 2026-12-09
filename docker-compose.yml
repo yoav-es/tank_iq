@@ -47,6 +47,9 @@ services:
       TANKIQ_TRUSTED_ORIGINS: ${TANKIQ_TRUSTED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       # Scanning: the reader service below (empty turns scanning off)
       TANKIQ_READER_URL: ${TANKIQ_READER_URL-http://reader:8000}
+    networks:
+      - default
+      - reader                          # the only way to the reader (see below)
     depends_on:
       db:
         condition: service_healthy      # start only once PostgreSQL accepts connections
@@ -67,6 +70,11 @@ services:
     # without it; scanning then answers "not available" and typing still works.
     build:
       context: ./reader
+    # Only on the internal "reader" network: the backend can reach it, and it
+    # can reach nothing, the internet included. Its code never goes online;
+    # this makes sure of it, whatever a library might try.
+    networks:
+      - reader
     # Nothing is written: photos are read in memory and never kept
     # (docs/design.md, section 11)
     read_only: true
@@ -163,6 +171,13 @@ services:
     depends_on:
       - frontend
     logging: *logging
+
+networks:
+  # Compose's usual network, for every other service
+  default: {}
+  # The backend and the reader only, with no way out of this computer
+  reader:
+    internal: true
 
 volumes:
   pgdata:

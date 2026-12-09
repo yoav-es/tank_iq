@@ -18,7 +18,7 @@ It was built and measured on one driver's photos: Israeli fuel receipts, one pum
 - **Pump screens and trip meters** are read by a 7-segment reader written for this pump and this car, checked by the display model. The model reads other displays too, but is never trusted on its own (see step 9 below). On another car's dashboard the result is usually "not sure".
 - **Photos from the internet** are often small, compressed, cropped or taken at an angle. Tried during development: none were read, and none were read wrong.
 
-So a scan almost always either fills in a number that was checked, or leaves the field to type. On the sample photos no number was wrong. On drawn photos of other styles (3 runs of 60 receipts, 60 pump screens and 60 trip meters), 1 receipt in 180 was read wrong, and 1 to 3 displays per run, by the 7-segment reader (see step 9 and "Next"). Reading other receipts and displays in general would need labelled photos of them, for training and for a fair test.
+So a scan almost always either fills in a number that was checked, or leaves the field to type. On the sample photos no number was wrong. On drawn photos of other styles (3 runs of 60 receipts, 60 pump screens and 60 trip meters), 1 receipt in 180 was read wrong (a discount receipt, see "Next"), and 1 to 3 displays per run, by the 7-segment reader (see step 9 and "Next"). Reading other receipts and displays in general would need labelled photos of them, for training and for a fair test.
 
 ## Running it
 
@@ -216,4 +216,4 @@ On drawn displays (seeds 3, 4 and 5) the model's own readings were mostly right,
 - Fewer "not sure" receipts: 3 of 13 dev receipts and 3 of 8 test receipts are still not read.
 - More pump-screen photos, ideally without reflections.
 - The 7-segment reader's wrong answers on other displays: a speedometer taller than the trip meter, a pump's price row as large as the others. With more real display photos the model could replace it instead of checking it.
-- One drawn receipt (seed 5) was read wrong: to look into.
+- **Discount receipts** print the list price and the total before the discount besides what was paid. When the total paid is not read at all, the list price and the total before the discount multiply out on their own, and the reader gives the price before the discount: the one wrong receipt in 180 drawn ones (seed 5). A rule against it (two different prices both read often means unknown) was tried and dropped: on the sample photos it took right answers from 18 to 6 (tuned), 30 to 15 (dev) and 15 to 6 (test), because the same price read slightly differently across passes (7.708, 7.798) and the end of the litres (5.283 of 45.283) look like second prices. Telling a discount apart needs discount receipts to measure on; until then the form is there to check before saving.
