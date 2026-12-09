@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.11] - 2026-12-09
+
+### Changed
+- The overall statistics (in `GET /entries/` and `GET /stats/`) are added up from the database's sums per year, instead of loading every fill-up into Python a second time.
+- Statistics are logged at DEBUG instead of INFO on every request, and a car with no fill-ups yet is no longer a warning.
+
+### Removed
+- The warning that an average price above 20 per unit "looks unrealistic": it assumed a currency, and in yen or forints every car would trigger it. Found by an outside review.
+
 ## [3.1.10] - 2026-12-09
 
 ### Fixed

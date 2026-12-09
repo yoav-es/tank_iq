@@ -50,58 +50,45 @@ def get_overall_stats(
     yearly_stats: Sequence[TimePeriodStats] | None = None,
 ) -> OverallStats:
     """
-    Calculate overall statistics (totals and averages) from raw entries.
-    Optionally include monthly/yearly stats to compute best efficiencies.
-
-    Args:
-        entries_raw (List[Dict[str, Any]]): Raw fuel entry data.
-        monthly_stats (Optional[Sequence[TimePeriodStats]]): Monthly aggregated stats.
-        yearly_stats (Optional[Sequence[TimePeriodStats]]): Yearly aggregated stats.
-
-    Returns:
-        OverallStats: Aggregated overall statistics.
+    Overall statistics (totals and averages) from raw entries. The API works
+    them out from the database's sums instead (overall_stats_from_totals);
+    this adds the entries up first, for callers that hold a list.
     """
-    entry_count = len(entries_raw)
+    return overall_stats_from_totals(
+        total_amount=sum(entry["amount"] for entry in entries_raw),
+        total_distance=sum(entry["distance"] for entry in entries_raw),
+        total_cost=sum(entry["amount"] * entry["price_per_unit"] for entry in entries_raw),
+        entry_count=len(entries_raw),
+        monthly_stats=monthly_stats,
+        yearly_stats=yearly_stats,
+    )
 
-    if not entries_raw:
-        logger.warning("Attempted to calculate overall statistics with an empty dataset.")
-        return OverallStats(
-            total_distance=0.0,
-            total_amount=0.0,
-            total_cost=0.0,
-            entry_count=0,
-            average_km_per_unit=0.0,
-            average_cost_per_unit=0.0,
-            best_month_efficiency=0.0,
-            best_year_efficiency=0.0,
-        )
 
-    total_amount = sum(entry["amount"] for entry in entries_raw)
-    total_distance = sum(entry["distance"] for entry in entries_raw)
-    total_cost = sum(entry["amount"] * entry["price_per_unit"] for entry in entries_raw)
-
-    average_km_per_unit = total_distance / total_amount if total_amount else 0.0
-    average_cost_per_unit = total_cost / total_amount if total_amount else 0.0
-
-    stats = {
-        "total_distance": round(total_distance, 2),
-        "total_amount": round(total_amount, 2),
-        "total_cost": round(total_cost, 2),
-        "entry_count": entry_count,
-        "average_km_per_unit": round(average_km_per_unit, 2),
-        "average_cost_per_unit": round(average_cost_per_unit, 2),
-        "best_month_efficiency": get_best_efficiency(monthly_stats or []),
-        "best_year_efficiency": get_best_efficiency(yearly_stats or []),
-    }
-
-    # Sanity check for unrealistic data
-    if stats["average_cost_per_unit"] > 20:
-        logger.warning(
-            "Average cost per unit looks unrealistic: %.2f", stats["average_cost_per_unit"]
-        )
-
-    logger.info("Overall statistics calculated successfully: %s", stats)
-    return OverallStats(**stats)
+def overall_stats_from_totals(
+    total_amount: float,
+    total_distance: float,
+    total_cost: float,
+    entry_count: int,
+    monthly_stats: Sequence[TimePeriodStats] | None = None,
+    yearly_stats: Sequence[TimePeriodStats] | None = None,
+) -> OverallStats:
+    """
+    Overall statistics from totals, with the best month and year from the
+    period stats. No currency is assumed: a price per unit is whatever the
+    car's currency makes it (a few shekels, or hundreds of yen).
+    """
+    stats = OverallStats(
+        total_distance=round(total_distance, 2),
+        total_amount=round(total_amount, 2),
+        total_cost=round(total_cost, 2),
+        entry_count=entry_count,
+        average_km_per_unit=round(total_distance / total_amount, 2) if total_amount else 0.0,
+        average_cost_per_unit=round(total_cost / total_amount, 2) if total_amount else 0.0,
+        best_month_efficiency=get_best_efficiency(monthly_stats or []),
+        best_year_efficiency=get_best_efficiency(yearly_stats or []),
+    )
+    logger.debug("Overall statistics: %s", stats)
+    return stats
 
 
 def get_best_efficiency(period_stats: Sequence[TimePeriodStats]) -> float:

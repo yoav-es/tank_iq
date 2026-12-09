@@ -13,7 +13,6 @@ This keeps each rule in one place and lets it be reused by other entry points
 """
 
 import logging
-from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
@@ -32,14 +31,13 @@ from app.models import (
     FuelEntryCreate,
     FuelEntryDB,
     FuelEntryUpdate,
-    OverallStats,
     TimePeriodStats,
     VehicleOut,
     VehicleSettings,
 )
 from app.repositories import FuelEntryRepository, PeriodTotals, VehicleRepository
 from app.tables import FuelEntry, Vehicle
-from app.utils import calculate_entry_stats, convert_entries_to_csv, get_overall_stats
+from app.utils import calculate_entry_stats, convert_entries_to_csv, overall_stats_from_totals
 
 logger = logging.getLogger(__name__)
 
@@ -370,36 +368,35 @@ class EntryService:
         return [_to_api(entry) for entry in self.repository.list()]
 
     def list_with_stats(self) -> EntryList:
-        entries = self.repository.list()
         return EntryList(
-            entries=[_to_api(entry) for entry in entries],
-            overall_stats=self._overall_stats(entries),
+            entries=[_to_api(entry) for entry in self.repository.list()],
+            overall_stats=self._overall_stats(),
         )
 
     def detailed_stats(self) -> DetailedStats:
-        monthly, yearly = self._period_stats()
-        return DetailedStats(
-            overall_stats=self._overall_stats(self.repository.list(), monthly, yearly),
+        return self._overall_stats(detailed=True)
+
+    def _overall_stats(self, detailed: bool = False) -> Any:
+        """
+        Overall statistics from the database's sums per year, not from every
+        entry loaded into Python. detailed: return DetailedStats, with the
+        monthly and yearly stats as well.
+        """
+        monthly_totals = self.repository.totals_by_period(by_month=True)
+        yearly_totals = self.repository.totals_by_period(by_month=False)
+        monthly = [_to_period_stats(t) for t in monthly_totals]
+        yearly = [_to_period_stats(t) for t in yearly_totals]
+        overall = overall_stats_from_totals(
+            total_amount=sum(t.total_amount for t in yearly_totals),
+            total_distance=sum(t.total_distance for t in yearly_totals),
+            total_cost=sum(t.total_cost for t in yearly_totals),
+            entry_count=sum(t.count for t in yearly_totals),
             monthly_stats=monthly,
             yearly_stats=yearly,
         )
-
-    def _period_stats(self):
-        monthly = [_to_period_stats(t) for t in self.repository.totals_by_period(by_month=True)]
-        yearly = [_to_period_stats(t) for t in self.repository.totals_by_period(by_month=False)]
-        return monthly, yearly
-
-    def _overall_stats(
-        self,
-        entries: Sequence[FuelEntry],
-        monthly: list[TimePeriodStats] | None = None,
-        yearly: list[TimePeriodStats] | None = None,
-    ) -> OverallStats:
-        if monthly is None or yearly is None:
-            monthly, yearly = self._period_stats()
-        return get_overall_stats(
-            [_to_dict(entry) for entry in entries], monthly_stats=monthly, yearly_stats=yearly
-        )
+        if not detailed:
+            return overall
+        return DetailedStats(overall_stats=overall, monthly_stats=monthly, yearly_stats=yearly)
 
     # --- Export ---
 
