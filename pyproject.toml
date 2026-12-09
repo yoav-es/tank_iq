@@ -2,11 +2,12 @@
 
 [project]
 name = "tankiq"
-version = "3.1.12"
+version = "3.1.13"
 description = "Simple and reliable system for fuel logging, tracking usage, costs, and efficiency."
 readme = "README.md"
 requires-python = ">=3.12"
-# Keep in step with requirements.txt (runtime) and requirements-dev.txt (dev)
+# Keep in step with requirements.in (runtime) and requirements-dev.in (dev);
+# the pinned requirements*.txt files are generated from those (see README)
 dependencies = [
     "fastapi>=0.121.1",
     "pydantic>=2.12.4",
@@ -20,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.4", "httpx>=0.28"]
+dev = ["pytest>=8.4", "httpx>=0.28", "ruff>=0.17.6", "pip-audit>=2.9"]
 
 [tool.pytest.ini_options]
 # Ensures tests can import `app` without setting PYTHONPATH manually

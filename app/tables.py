@@ -4,7 +4,8 @@ TankIQ Database Tables
 
 SQLAlchemy ORM classes: each class maps to one database table, and each
 attribute to one column. SQLAlchemy turns queries on these classes into the
-SQL dialect of the configured database (SQLite today, PostgreSQL later), so no
+SQL dialect of the configured database (PostgreSQL in Docker, SQLite for local
+development and tests), so no
 other module writes database-specific SQL.
 
 The Pydantic classes in app/models.py describe what the API accepts and

@@ -51,7 +51,3 @@ EXPOSE 8000
 # --no-access-log: nginx already logs every request, with masked IP addresses;
 # Uvicorn's log would repeat each one with the full address.
 CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-access-log"]
-
-# # Healthcheck for backend (requires a /health endpoint in FastAPI)
-# HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-#   CMD curl -f http://localhost:8000/health || exit 1

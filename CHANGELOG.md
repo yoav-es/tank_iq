@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.13] - 2026-12-09
+
+### Documentation
+- README: badges for the CI status, version, license and the technologies, instead of the plain "Stack" line. Test counts brought up to date (about 240 backend tests, 61 browser test runs); the code-structure diagram and the layer table now include cars (`vehicleStore`, `useUnits`, the car routes and service), `energy.py` and `rate_limit.py`; the CI paragraph names the dependency audits; the paragraph on upgrading from the old SQLite file is gone.
+- The design notes are titled "design notes", not "frontend design", since they also record phase 4 and the ideas for later. Statements from before more than one car and electric cars (litre columns, one car per account, the `/vehicle` routes, a km-only odometer) are marked as superseded. `before-after.md` lists the `phase-4` tag.
+- The sample CSV uses the current header (`amount`, `price_per_unit`). Comments updated: `tables.py` (PostgreSQL in Docker, SQLite for development), `pyproject.toml` (points to the `.in` files; the `dev` extra includes ruff and pip-audit), `useChart.ts`, `account_api.py`. Leftover commented-out health checks and template remarks removed from the Dockerfiles and `docker-compose.yml`.
+- Found by a review of the documentation.
+
 ## [3.1.12] - 2026-12-09
 
 ### Fixed

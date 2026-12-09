@@ -15,7 +15,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: frontend.dockerfile   # your frontend Dockerfile
+      dockerfile: frontend.dockerfile
     ports:
       - "80:8080"                       # serve frontend at http://localhost (nginx listens on 8080 inside)
     environment:
@@ -29,7 +29,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: backend.dockerfile    # your backend Dockerfile
+      dockerfile: backend.dockerfile
     ports:
       # The UI reaches the API through nginx (/api). This port is only for
       # direct access (e.g. http://localhost:8000/docs) and is bound to

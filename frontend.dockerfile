@@ -39,7 +39,3 @@ ENV TANKIQ_RATE_LIMIT=on     NGINX_ENVSUBST_FILTER=^TANKIQ_
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 8080
-
-# # Healthcheck for frontend 
-# HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-#  CMD wget --spider -q http://localhost || exit 1

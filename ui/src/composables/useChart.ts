@@ -20,7 +20,7 @@ export type Mode = 'month' | 'year';
 export interface Stat {
   period_label: string; // e.g. "2025-11" or "2025"
   average_km_per_unit?: number; // efficiency
-  average_cost_per_unit?: number; // price per liter
+  average_cost_per_unit?: number; // price per unit (litre or kWh)
   total_cost?: number; // aggregated cost per period
   total_distance?: number; // aggregated distance per period
 }
