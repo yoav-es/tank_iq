@@ -10,6 +10,16 @@ Reads the numbers of a fill-up from photos, for TankIQ's receipt scanning (phase
 
 Each value comes with how sure the reader is, so the app can highlight what to check. When nothing adds up the reader says "not found" rather than guessing.
 
+## What it can read
+
+It was built and measured on one driver's photos: Israeli fuel receipts, one pump and one car's trip meter. It reads those well. On other photos it mostly says "not found", which is by design:
+
+- **Receipts** are read when litres × price per litre = total checks out exactly. Receipts in other formats (gallons, other currencies, other languages, prices printed with 2 decimals) usually give no three numbers that check out, so nothing is filled in. Supporting them would mean new rules for each format, measured on photos of it.
+- **Pump screens and trip meters** are read by a 7-segment reader written for this pump and this car, checked by the display model. The model reads other displays too, but is never trusted on its own (see step 9 below). On another car's dashboard the result is usually "not sure".
+- **Photos from the internet** are often small, compressed, cropped or taken at an angle. Tried during development: none were read, and none were read wrong.
+
+So a scan almost always either fills in a number that was checked, or leaves the field to type. On the sample photos no number was wrong. On drawn photos of other styles (3 runs of 60 receipts, 60 pump screens and 60 trip meters), 1 receipt in 180 was read wrong, and 1 to 3 displays per run, by the 7-segment reader (see step 9 and "Next"). Reading other receipts and displays in general would need labelled photos of them, for training and for a fair test.
+
 ## Running it
 
 Everything runs in the reader's Docker image (Python, OpenCV, and Tesseract with its Hebrew and English data), from this folder:
