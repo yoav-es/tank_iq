@@ -1,5 +1,6 @@
 # Fixed project name so image names (tank_iq-backend, tank_iq-frontend) do not
 # depend on the folder the repo is cloned into; CI scans these images by name.
+# A second copy started with -p <name> gets its own images (<name>-backend).
 name: tank_iq
 
 # Container logs: at most 3 files of 10 MB per service, oldest overwritten.
@@ -17,7 +18,11 @@ services:
       context: .
       dockerfile: frontend.dockerfile
     ports:
-      - "80:8080"                       # serve frontend at http://localhost (nginx listens on 8080 inside)
+      # http://localhost (nginx listens on 8080 inside). Bound to 127.0.0.1:
+      # other machines on the network cannot open it; the phone goes through
+      # the tunnel below. For a server, drop "127.0.0.1:" behind a firewall
+      # or a reverse proxy that adds HTTPS.
+      - "127.0.0.1:80:8080"
     environment:
       # off: no per-IP request limit in nginx either (the browser tests)
       TANKIQ_RATE_LIMIT: ${TANKIQ_RATE_LIMIT:-on}
@@ -30,6 +35,9 @@ services:
     build:
       context: .
       dockerfile: backend.dockerfile
+    # Named so daily-jobs can reuse it; follows the project name, so a copy
+    # started with -p never runs another copy's backend image
+    image: ${COMPOSE_PROJECT_NAME}-backend
     ports:
       # The UI reaches the API through nginx (/api). This port is only for
       # direct access (e.g. http://localhost:8000/docs) and is bound to
@@ -100,8 +108,11 @@ services:
     #    expired sessions (data is not kept longer than needed).
     # Reuses the backend's image (built by the backend service), so there is
     # one image to build and scan; it only runs a different command.
-    image: tank_iq-backend
+    image: ${COMPOSE_PROJECT_NAME}-backend
     pull_policy: never
+    # A small init process as PID 1: passes the stop signal on to sh, so
+    # `docker compose stop` ends it at once instead of after a 10 s timeout
+    init: true
     command:
       - sh
       - -c
@@ -120,6 +131,10 @@ services:
     # See scripts/backup.sh; test a restore with scripts/restore-check.sh.
     image: postgres:18-alpine           # same version as db: pg_dump must match
     command: ["sh", "/scripts/backup.sh"]
+    # Stops at once (see daily-jobs). The postgres image stops with SIGINT,
+    # which a shell waiting on `sleep` ignores; SIGTERM ends it.
+    init: true
+    stop_signal: SIGTERM
     environment:
       PGHOST: db
       PGUSER: tankiq
@@ -130,8 +145,10 @@ services:
       - ./backups:/backups
       - ./scripts:/scripts:ro
     depends_on:
-      backend:
-        condition: service_healthy      # migrations done: back up a complete schema
+      # Only the database: the first backup is taken before the backend runs
+      # its migrations, so a migration that goes wrong can be undone from it
+      db:
+        condition: service_healthy
     restart: unless-stopped
     logging: *logging
 

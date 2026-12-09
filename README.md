@@ -224,7 +224,7 @@ To fill your own account with data, open the Log page and import [sample_data/fu
 
 ### Backups
 
-The `backup` service saves the database to `./backups` (kept out of git) when the stack starts and then once a day, and deletes backups older than 7 days. Backups contain personal data: keep the folder private, and out of synced cloud folders.
+The `backup` service saves the database to `./backups` (kept out of git) when the stack starts, before the backend runs its migrations, and then once a day, and deletes backups older than 7 days. Backups contain personal data: keep the folder private, and out of synced cloud folders.
 
 ```bash
 docker compose exec backup sh /scripts/backup.sh --once      # back up now

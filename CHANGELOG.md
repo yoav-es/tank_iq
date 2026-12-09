@@ -7,6 +7,15 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ## [Unreleased]
 
+### Fixed
+- The first backup of a start is taken before the backend migrates the database, so a failed migration can be undone from it (it used to run after).
+- `daily-jobs` and `backup` stop at once instead of being killed after Docker's timeout (`init: true`; SIGTERM for backup).
+- A copy of the stack started with `-p <name>` runs its own backend image in `daily-jobs`, not the main stack's.
+
+### Changed
+- The app is served on `127.0.0.1:80` only: other machines on the network cannot reach it (the phone uses the tunnel).
+- Dependabot also updates the reader's Python packages and base image.
+
 ## [3.3.0] - 2026-12-09
 
 ### Added
