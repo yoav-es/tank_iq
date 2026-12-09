@@ -1,6 +1,7 @@
 # The reader's environment: Python, Tesseract 5 with Hebrew and English, OpenCV.
 # Tesseract is a program, not a Python package, so it lives here rather than in
-# requirements.txt (pinned, generated from requirements.in); the same image runs on any machine and in CI.
+# requirements.txt (pinned, generated from requirements.in); the same image runs
+# on any machine and in CI.
 FROM python:3.13-slim
 
 RUN apt-get update \
@@ -14,3 +15,13 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+
+# Not root, like the backend: a flaw in an image library could otherwise
+# act as root inside the container
+RUN useradd --uid 10002 --no-create-home --shell /usr/sbin/nologin reader
+USER reader
+
+# The web service (reader/api.py); the tests and scripts run in the same image
+# with their own command, e.g. `docker run --rm tankiq-reader python -m pytest -q tests`
+EXPOSE 8000
+CMD ["uvicorn", "reader.api:app", "--host", "0.0.0.0", "--port", "8000"]

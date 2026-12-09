@@ -65,7 +65,7 @@ jobs:
       - name: Build the reader image
         run: docker build -t tankiq-reader reader
       - name: Tests
-        run: docker run --rm tankiq-reader python -m pytest -q tests
+        run: docker run --rm tankiq-reader python -m pytest -q -p no:cacheprovider tests
 
   frontend:
     name: Frontend (API types, unit tests, lint, format, type-check, build, audit)

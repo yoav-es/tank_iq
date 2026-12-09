@@ -21,6 +21,16 @@ docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_receipts.py
 docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 ```
 
+**The service.** The image's own command starts the reader as a web service (`src/reader/api.py`), which TankIQ's backend will call. To try it with your own photos, start it reachable only from this computer and open http://127.0.0.1:8100/docs, then "Try it out" on `POST /read/{kind}`:
+
+```bash
+docker run --rm -p 127.0.0.1:8100:8000 tankiq-reader
+```
+
+`kind` is `receipt`, `pump` or `trip`. The answer has each number and whether the reader is sure of it, e.g. `{"kind": "trip", "fields": {"distance": {"value": 735.0, "sure": true}}}`; a number it is not sure of is meant to be typed or checked by the user. Photos are read in memory and never kept: not on disk, not in a log (design notes section 11). JPEG, PNG and WebP up to 15 MB are accepted; iPhone HEIC photos need to be shared as JPEG.
+
+The sample photos in `data/` never enter the image (`.dockerignore`).
+
 **Python packages** are listed with the versions allowed in `requirements.in`; `requirements.txt` is generated from it with every package pinned, like the backend's, so every build reads the photos with the same versions. CI checks the pinned packages for known vulnerabilities (pip-audit). After editing `requirements.in`, regenerate it with [uv](https://docs.astral.sh/uv/) (here from its Docker image), then rebuild and run the scores to see that nothing changed:
 
 ```bash
@@ -29,6 +39,8 @@ docker run --rm -v "$PWD:/w" -w /w ghcr.io/astral-sh/uv:python3.13-bookworm-slim
 
 ## Layout
 
+- `src/reader/read.py`: the one entry point, `read(photo_bytes, kind)`: opens the photo in memory (upright, shrunk to the size the reader is measured on, too many pixels refused), runs the right reader, and marks each number sure or not.
+- `src/reader/api.py`: the web service around it, with the size and type limits.
 - `src/reader/receipt.py`: finds the receipt (the largest bright, colourless area), crops and thresholds it.
 - `src/reader/fields.py`: picks litres, price and total out of the text by the litres × price = total check.
 - `src/reader/display.py`: the 7-segment reader for the trip meter and the pump screen.

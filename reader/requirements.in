@@ -7,5 +7,11 @@ pillow>=13.0
 numpy>=2.3
 opencv-python-headless>=4.12
 
+# The web service (reader.api) the backend calls
+fastapi>=0.120
+uvicorn>=0.38
+python-multipart>=0.0.20
+
 # Tests (tests/ need no photos, so they can run anywhere)
 pytest>=9.0
+httpx>=0.28  # FastAPI's TestClient

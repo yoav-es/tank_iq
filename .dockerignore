@@ -14,3 +14,7 @@ tests/
 fuel_log.db
 .git/
 .gitignore
+# Private data: never sent to a build (the images copy only the folders they name,
+# but the whole folder is otherwise sent to Docker as the build context)
+backups/
+reader/

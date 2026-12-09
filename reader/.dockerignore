@@ -1,0 +1,6 @@
+# Never in the image: the private sample photos and their labels (design notes
+# section 11). .gitignore keeps them out of git; Docker needs its own list.
+data/
+# Local leftovers
+**/__pycache__/
+.pytest_cache/
