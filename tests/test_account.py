@@ -360,3 +360,14 @@ def test_maintenance_script(app, settings, user, monkeypatch, capsys):
     finally:
         get_settings.cache_clear()
     assert "Deleted 1 accounts unused for 730 days" in capsys.readouterr().out
+
+
+def test_the_demos_cars_hold_fewer_entries(anon_client, demo_user, monkeypatch):
+    """The shared demo is open to anyone: its own, smaller limit applies."""
+    anon_client.post("/auth/demo")
+    count = len(anon_client.get("/entries/").json()["entries"])
+    monkeypatch.setattr("app.dependencies.DEMO_MAX_ENTRIES_PER_CAR", count)
+    fill_up = {"date": "2026-12-01", "amount": 40.0, "price_per_unit": 7.0, "distance": 600.0}
+    response = anon_client.post("/entries/", json=fill_up)
+    assert response.status_code == 422
+    assert f"can hold up to {count:,} entries" in response.json()["detail"]

@@ -292,7 +292,7 @@ Paths below are relative to the backend; through the app they are prefixed with 
 
 All `/entries`, `/stats` and `/vehicles` routes require a signed-in user (otherwise `401`) and work only on that user's data; another user's entry or car ID returns `404`.
 
-An account can have up to 10 cars, and every fill-up belongs to one. The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or on the user's first car without it (so clients written before there could be more than one car keep working). Entries in responses carry their `vehicle_id`.
+An account can have up to 10 cars, and every fill-up belongs to one. A car holds up to 10,000 entries (500 on the shared demo, whose data is put back every day). The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or on the user's first car without it (so clients written before there could be more than one car keep working). Entries in responses carry their `vehicle_id`.
 
 | Method | Path | Description |
 |---|---|---|

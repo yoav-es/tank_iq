@@ -329,6 +329,11 @@ EfficiencyUnit = Literal[
 ]
 MAX_VEHICLE_NAME_LENGTH = 60
 MAX_VEHICLES = 10  # cars per account: a household's, with room to spare
+# Entries per car: decades of weekly fill-ups, or years of daily charging. The
+# shared demo, open to anyone, gets far less, so visitors cannot fill the
+# database (its data is put back every day).
+MAX_ENTRIES_PER_CAR = 10_000
+DEMO_MAX_ENTRIES_PER_CAR = 500
 
 
 class VehicleSettings(BaseModel):

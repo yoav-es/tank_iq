@@ -120,6 +120,10 @@ class FuelEntryRepository:
         self.session.flush()
         return entry
 
+    def count(self) -> int:
+        """How many entries this car has."""
+        return self.session.scalar(select(func.count(FuelEntry.id)).where(self._owned())) or 0
+
     def add_many(self, entries: Iterable[FuelEntry]) -> int:
         """Stage several new entries for this car; returns how many."""
         entries = list(entries)

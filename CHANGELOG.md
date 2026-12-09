@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.15] - 2026-12-09
+
+### Security
+- A car holds up to 10,000 entries, and a car of the shared demo account up to 500. Anyone can open the demo and, before, could import thousands of rows into it again and again, growing the database without limit until the daily reset. Adding past the limit is refused with a clear message; an import fills the car up to it and lists the rest as skipped. Found by an outside review.
+
 ## [3.1.14] - 2026-12-09
 
 ### Fixed

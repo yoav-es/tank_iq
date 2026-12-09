@@ -22,6 +22,7 @@ from app.energy import FUEL, EnergyType, energy_type
 from app.models import (
     DEFAULT_VEHICLE,
     MAX_DISTANCE_KM,
+    MAX_ENTRIES_PER_CAR,
     MAX_VEHICLES,
     BulkImportResult,
     BulkImportSkipped,
@@ -232,11 +233,17 @@ class EntryService:
         repository: FuelEntryRepository,
         distance_unit: str = "km",
         energy: EnergyType = FUEL,
+        max_entries: int = MAX_ENTRIES_PER_CAR,
     ):
         self.repository = repository
         # Only for messages: distances in them are given in the car's unit
         self.distance_unit = distance_unit
         self.energy = energy
+        # How many entries the car may hold (less on the shared demo)
+        self.max_entries = max_entries
+
+    def _full_message(self) -> str:
+        return f"This car is full: it can hold up to {self.max_entries:,} entries."
 
     def _amount_problem(self, data: FuelEntryBase) -> str | None:
         """Why the amount or price does not suit this car, or None."""
@@ -251,6 +258,8 @@ class EntryService:
     # --- Single entries ---
 
     def create(self, data: FuelEntryCreate) -> FuelEntryDB:
+        if self.repository.count() >= self.max_entries:
+            raise EntryRuleError(self._full_message())
         entry = self.repository.add(FuelEntry(**self._checked_row(data)))
         logger.info("Created entry %s.", entry.id)
         return _to_api(entry)
@@ -344,9 +353,11 @@ class EntryService:
 
         Imported rows need their distance: an odometer reading is stored as
         given, without working out distances or checking it against other rows.
+        Rows that would take the car past its limit are skipped too.
         """
         valid: list[FuelEntry] = []
         skipped: list[BulkImportSkipped] = []
+        room = max(self.max_entries - self.repository.count(), 0)
         for index, row in enumerate(rows):
             try:
                 data = FuelEntryCreate.model_validate(row)
@@ -359,6 +370,9 @@ class EntryService:
             problem = self._amount_problem(data)
             if problem:
                 skipped.append(BulkImportSkipped(index=index, error=problem))
+                continue
+            if len(valid) >= room:
+                skipped.append(BulkImportSkipped(index=index, error=self._full_message()))
                 continue
             valid.append(FuelEntry(**_to_row(data)))
 
