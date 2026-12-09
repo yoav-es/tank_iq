@@ -48,6 +48,17 @@ export const CSV_HEADERS = [
   ['date', 'distance', 'liters', 'price_per_liter', 'notes'],
 ];
 
+/**
+ * True when a file's first line is one of CSV_HEADERS exactly (spaces and
+ * capitals aside), so a file of some other kind is refused before anything is added.
+ */
+export function isKnownHeader(line: string | undefined): boolean {
+  const fields = (line ?? '').trim().toLowerCase().split(',');
+  return CSV_HEADERS.some(
+    (expected) => fields.length === expected.length && fields.every((f, i) => f === expected[i]),
+  );
+}
+
 // A cell starting with one of these is run as a formula by spreadsheet programs.
 const FORMULA_START = /^[=+\-@\t\r]/;
 

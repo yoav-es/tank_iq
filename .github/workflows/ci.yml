@@ -71,7 +71,7 @@ jobs:
       # backend job checks against the Python models: together, a model changed
       # on one side and not the other fails the build
       - run: npm run check:api
-      - run: npm run test:unit # Vitest: unit conversions
+      - run: npm run test:unit # Vitest: unit conversions, CSV format
       - run: npm run lint # ESLint: likely bugs, Vue and TypeScript rules
       - run: npm run format:check # Prettier: code layout
       - run: npm run build # runs vue-tsc type-check, then vite build

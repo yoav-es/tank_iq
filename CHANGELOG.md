@@ -7,6 +7,12 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ## [Unreleased]
 
+### Added
+- Unit tests for the CSV format ([ui/src/utils/csv.ts](ui/src/utils/csv.ts)): which header rows are accepted, quoted notes with commas and quotes, Windows line endings, rows that are dropped, the formula guard, and that an exported file imports back unchanged.
+
+### Changed
+- The Log page is split into parts with one job each, as an outside review suggested (`LogView.vue` was 958 lines; now 383). The list of fill-ups (table and phone cards) is `EntryList.vue`, the edit dialog `EntryDialog.vue` and the page buttons `PageNav.vue`; adding, saving and deleting with Undo are in the composable `useEntryActions.ts`, and CSV import and export in `useCsv.ts`. Nothing changes on screen. On the way, the export no longer builds columns it never writes, and the header check on import is one function (`isKnownHeader`) instead of two slightly different ones.
+
 ## [3.2.0] - 2026-12-09
 
 ### Added

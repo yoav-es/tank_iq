@@ -23,13 +23,13 @@
           class="log__file"
           aria-label="CSV file to import"
           tabindex="-1"
-          @change="onCsvUpload"
+          @change="onCsvChosen"
         />
         <button
           type="button"
           class="button button--secondary"
           :disabled="!entries.length"
-          @click="onExportCsv"
+          @click="exportAll"
         >
           <Download :size="18" aria-hidden="true" />Export CSV
         </button>
@@ -51,11 +51,11 @@
     </form>
 
     <!-- Phone: one large button opens the same form in a dialog -->
-    <button type="button" class="button button--primary log__add-phone" @click="openAdd">
+    <button type="button" class="button button--primary log__add-phone" @click="dialog?.openAdd()">
       <Plus :size="20" aria-hidden="true" />Add {{ u.label.entry }}
     </button>
 
-    <!-- The fill-ups: a table on a laptop, cards on a phone -->
+    <!-- The fill-ups: search, sort, one page of them, and the page buttons -->
     <section class="panel log__list" aria-labelledby="list-title">
       <h2 id="list-title" class="u-visually-hidden">{{ u.label.Entry }}s</h2>
       <div class="log__toolbar">
@@ -86,143 +86,22 @@
         No {{ u.label.entry }}s have notes matching “{{ filterText }}”.
       </p>
 
-      <template v-if="visibleEntries.length">
-        <div class="log__table-wrap">
-          <table class="log__table">
-            <thead>
-              <tr>
-                <th scope="col" class="log__cell--text">Date</th>
-                <th scope="col">Distance</th>
-                <th scope="col">{{ u.label.amountName }}</th>
-                <th scope="col">Price/{{ u.label.amount }}</th>
-                <th scope="col">Total</th>
-                <th scope="col">Efficiency</th>
-                <th scope="col" class="log__cell--text">Notes</th>
-                <th scope="col"><span class="u-visually-hidden">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="entry in visibleEntries"
-                :key="entry.id"
-                :class="{ 'log__row--new': entry.id === highlightId }"
-              >
-                <td class="log__cell--text log__cell--strong">
-                  {{ formatShortDate(entry.date) }}
-                  <span v-if="entry.odometer != null" class="log__odometer">
-                    at {{ u.distance(entry.odometer, 0) }}
-                  </span>
-                </td>
-                <td>{{ u.distance(entry.distance, 1) }}</td>
-                <td>{{ formatNumber(u.amountValue(entry.amount), 2, 2) }}</td>
-                <td>{{ u.price(entry.price_per_unit) }}</td>
-                <td class="log__cell--strong">{{ u.money(entry.total_cost) }}</td>
-                <td>
-                  <span class="tag" :class="{ 'tag--good': isAboveAverage(entry) }">
-                    {{ u.efficiency(entry.km_per_unit, 1) }}
-                    <span v-if="isAboveAverage(entry)" class="u-visually-hidden">
-                      , better than your average
-                    </span>
-                  </span>
-                </td>
-                <td class="log__cell--text log__cell--muted">{{ entry.notes }}</td>
-                <td class="log__actions">
-                  <button
-                    type="button"
-                    class="log__icon-button"
-                    :aria-label="`Edit ${u.label.entry} of ${formatShortDate(entry.date)}`"
-                    title="Edit"
-                    @click="openEdit(entry)"
-                  >
-                    <Pencil :size="18" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    class="log__icon-button log__icon-button--danger"
-                    :aria-label="`Delete ${u.label.entry} of ${formatShortDate(entry.date)}`"
-                    title="Delete"
-                    @click="onDeleteEntry(entry)"
-                  >
-                    <Trash2 :size="18" aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <EntryList
+        v-if="visibleEntries.length"
+        :entries="visibleEntries"
+        :highlight-id="highlightId"
+        :average="overallStats?.average_km_per_unit"
+        @edit="dialog?.openEdit($event)"
+        @delete="remove"
+      />
 
-        <ul class="log__cards">
-          <li
-            v-for="entry in visibleEntries"
-            :key="entry.id"
-            class="log__card"
-            :class="{ 'log__row--new': entry.id === highlightId }"
-          >
-            <span
-              class="log__badge"
-              :class="{ 'log__badge--good': isAboveAverage(entry) }"
-              aria-hidden="true"
-            >
-              <strong>{{ dateParts(entry.date)?.day }}</strong>
-              <span>{{ dateParts(entry.date)?.month }}</span>
-            </span>
-            <div class="log__card-body">
-              <p class="log__card-line">
-                <span class="log__cell--strong">
-                  <span class="u-visually-hidden">{{ formatShortDate(entry.date) }}: </span>
-                  {{ u.distance(entry.distance, 1) }}
-                </span>
-                <span class="log__cell--strong">{{ u.money(entry.total_cost) }}</span>
-              </p>
-              <p class="log__card-line log__card-line--sub">
-                <span>{{ u.amount(entry.amount) }}</span>
-                <span :class="{ 'log__good-text': isAboveAverage(entry) }">
-                  {{ u.efficiency(entry.km_per_unit, 1) }}
-                </span>
-                <span v-if="entry.odometer != null"> at {{ u.distance(entry.odometer, 0) }} </span>
-                <span v-if="entry.notes" class="log__card-notes">{{ entry.notes }}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              class="log__icon-button"
-              :aria-label="`Edit ${u.label.entry} of ${formatShortDate(entry.date)}`"
-              @click="openEdit(entry)"
-            >
-              <Pencil :size="18" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              class="log__icon-button log__icon-button--danger"
-              :aria-label="`Delete ${u.label.entry} of ${formatShortDate(entry.date)}`"
-              @click="onDeleteEntry(entry)"
-            >
-              <Trash2 :size="18" aria-hidden="true" />
-            </button>
-          </li>
-        </ul>
-      </template>
-
-      <!-- Pagination (hidden when everything fits on one page) -->
-      <nav v-if="totalPages > 1" class="log__pagination" :aria-label="`${u.label.Entry} pages`">
-        <button
-          type="button"
-          class="button button--secondary button--small"
-          :disabled="currentPage <= 1"
-          @click="prevPage"
-        >
-          Previous
-        </button>
-        <span class="log__page">Page {{ currentPage }} of {{ totalPages }}</span>
-        <button
-          type="button"
-          class="button button--secondary button--small"
-          :disabled="currentPage >= totalPages"
-          @click="nextPage"
-        >
-          Next
-        </button>
-      </nav>
+      <PageNav
+        :page="currentPage"
+        :pages="totalPages"
+        :label="`${u.label.Entry} pages`"
+        @prev="prevPage"
+        @next="nextPage"
+      />
     </section>
 
     <p id="csv-format" class="log__hint">
@@ -232,50 +111,25 @@
       litres (kWh for an electric car) and the price per litre or kWh, whatever units you show.
     </p>
 
-    <!-- Edit a fill-up (and, on a phone, add one) -->
-    <dialog ref="dialog" class="log__dialog" aria-labelledby="dialog-title" @close="onDialogClosed">
-      <form class="log__dialog-form" @submit.prevent="onSaveDialog">
-        <h2 id="dialog-title" class="log__card-title">
-          {{
-            editingEntry
-              ? `Edit ${u.label.entry} of ${formatShortDate(editingEntry.date)}`
-              : `New ${u.label.entry}`
-          }}
-        </h2>
-        <div class="log__dialog-fields">
-          <FillUpFields v-model="dialogForm" id-prefix="dialog" />
-        </div>
-        <div class="log__dialog-actions">
-          <button type="button" class="button button--secondary" @click="dialog?.close()">
-            Cancel
-          </button>
-          <button type="submit" class="button button--primary" :disabled="saving">
-            {{ editingEntry ? 'Save' : `Add ${u.label.entry}` }}
-          </button>
-        </div>
-      </form>
-    </dialog>
+    <EntryDialog ref="dialog" :saving="saving" @save="onSaveDialog" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Download, Pencil, Plus, Search, Trash2, Upload } from 'lucide-vue-next';
+import { Download, Plus, Search, Upload } from 'lucide-vue-next';
+import EntryDialog from '../components/EntryDialog.vue';
+import EntryList from '../components/EntryList.vue';
 import FillUpFields from '../components/FillUpFields.vue';
+import PageNav from '../components/PageNav.vue';
+import { useCsv } from '../composables/useCsv';
+import { useEntries, type SortField, type SortOrder } from '../composables/useEntries';
+import { useEntryActions } from '../composables/useEntryActions';
 import { useToast } from '../composables/useToast';
 import { useUnits } from '../composables/useUnits';
 import { useFuelStore } from '../stores/fuelStore';
-import { useEntries, type SortField, type SortOrder } from '../composables/useEntries';
-import { CSV_HEADERS, parseCsvRows, toCsv, downloadCsv } from '../utils/csv';
-import { dateParts, formatNumber, formatShortDate } from '../utils/format';
-import {
-  blankForm,
-  formFromEntry,
-  formToInput,
-  type FuelEntryDB,
-  type FuelEntryForm,
-} from '../types/FuelEntry';
+import { blankForm, type FuelEntryDB, type FuelEntryForm } from '../types/FuelEntry';
 
 // -------------------- Store --------------------
 const fuelStore = useFuelStore();
@@ -283,18 +137,10 @@ const { entries, overallStats } = storeToRefs(fuelStore);
 
 // Numbers are shown and typed in the user's units (utils/units.ts)
 const u = useUnits();
-
-// -------------------- Messages --------------------
 const { showToast } = useToast();
 
-// A new or restored fill-up glows briefly
-const highlightId = ref<number | null>(null);
-let highlightTimer: ReturnType<typeof setTimeout> | undefined;
-function highlight(id: number): void {
-  clearTimeout(highlightTimer);
-  highlightId.value = id;
-  highlightTimer = setTimeout(() => (highlightId.value = null), 2000);
-}
+// Add, save and delete (with Undo); the changed fill-up glows briefly
+const { highlightId, saving, add, update, remove } = useEntryActions();
 
 // -------------------- Lifecycle --------------------
 onMounted(async () => {
@@ -332,182 +178,35 @@ const countText = computed(() => {
   return `${total.toLocaleString('en-GB')} ${noun}, ${SORTS[sortKey.value].label.toLowerCase()}`;
 });
 
-/** Teal tag: this fill-up did better than the overall average. */
-function isAboveAverage(entry: FuelEntryDB): boolean {
-  const average = overallStats.value?.average_km_per_unit;
-  return !!average && entry.km_per_unit >= average;
-}
-
-// -------------------- Add --------------------
+// -------------------- Add (laptop form) --------------------
 const newForm = ref<FuelEntryForm>(blankForm());
-const saving = ref(false);
-
-async function addFillUp(form: FuelEntryForm): Promise<boolean> {
-  saving.value = true;
-  try {
-    const created = await fuelStore.addEntry(formToInput(form, u.value));
-    highlight(created.id);
-    showToast(
-      `${u.value.label.Entry} added: ${u.value.efficiency(created.km_per_unit, 1)}`,
-      'success',
-    );
-    return true;
-  } catch (err) {
-    console.error('Failed to add entry', err);
-    showToast(
-      err instanceof Error ? err.message : `Could not add the ${u.value.label.entry}.`,
-      'error',
-    );
-    return false;
-  } finally {
-    saving.value = false;
-  }
-}
 
 async function onAddEntry(): Promise<void> {
-  if (await addFillUp(newForm.value)) newForm.value = blankForm();
+  if (await add(newForm.value)) newForm.value = blankForm();
 }
 
 // -------------------- Dialog: edit, or add on a phone --------------------
-const dialog = ref<HTMLDialogElement | null>(null);
-const dialogForm = ref<FuelEntryForm>(blankForm());
-const editingEntry = ref<FuelEntryDB | null>(null);
+const dialog = useTemplateRef<InstanceType<typeof EntryDialog>>('dialog');
 
-function openAdd(): void {
-  editingEntry.value = null;
-  dialogForm.value = blankForm();
-  dialog.value?.showModal();
-}
-
-function openEdit(entry: FuelEntryDB): void {
-  editingEntry.value = entry;
-  dialogForm.value = formFromEntry(entry, u.value);
-  dialog.value?.showModal();
-}
-
-function onDialogClosed(): void {
-  editingEntry.value = null;
-}
-
-async function onSaveDialog(): Promise<void> {
-  const entry = editingEntry.value;
-  if (!entry) {
-    if (await addFillUp(dialogForm.value)) dialog.value?.close();
-    return;
-  }
-  saving.value = true;
-  try {
-    await fuelStore.updateExistingEntry(entry.id, formToInput(dialogForm.value, u.value));
-    dialog.value?.close();
-    highlight(entry.id);
-    showToast(
-      `${u.value.label.Entry} of ${formatShortDate(dialogForm.value.date)} saved`,
-      'success',
-    );
-  } catch (err) {
-    // The dialog stays open with what was typed, so it can be corrected
-    console.error('Failed to update entry', err);
-    showToast(
-      err instanceof Error ? err.message : `Could not save the ${u.value.label.entry}.`,
-      'error',
-    );
-  } finally {
-    saving.value = false;
-  }
-}
-
-// -------------------- Delete, with Undo --------------------
-// A single fill-up is deleted at once, without asking: Undo adds it back.
-async function onDeleteEntry(entry: FuelEntryDB): Promise<void> {
-  const when = formatShortDate(entry.date);
-  try {
-    await fuelStore.removeEntry(entry.id);
-    showToast(`${u.value.label.Entry} of ${when} deleted`, 'success', async () => {
-      try {
-        // Straight from the deleted entry, already in km and the base unit: nothing is rounded
-        const { date, odometer, distance, amount, price_per_unit, notes } = entry;
-        // ...and back on its own car, also if another car is shown by now
-        const restored = await fuelStore.addEntry(
-          { date, odometer, distance, amount, price_per_unit, notes },
-          entry.vehicle_id,
-        );
-        highlight(restored.id);
-        showToast(`${u.value.label.Entry} of ${when} restored`, 'success');
-      } catch (err) {
-        console.error('Failed to restore entry', err);
-        showToast(`Could not restore the ${u.value.label.entry}.`, 'error');
-      }
-    });
-  } catch (err) {
-    console.error('Failed to delete entry', err);
-    showToast(`Could not delete the ${u.value.label.entry}.`, 'error');
-  }
+async function onSaveDialog(form: FuelEntryForm, entry: FuelEntryDB | null): Promise<void> {
+  // If saving fails the dialog stays open with what was typed, so it can be corrected
+  const saved = entry ? await update(entry, form) : await add(form);
+  if (saved) dialog.value?.close();
 }
 
 // -------------------- CSV --------------------
-const fileInput = ref<HTMLInputElement | null>(null);
+const { importFile, exportAll } = useCsv();
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 
-function onCsvUpload(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  if (!input.files?.length) return;
-
-  const file = input.files[0];
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    const text = e.target?.result as string;
-    const rows = text.trim().split('\n');
-
-    const headerFields = rows[0].trim().toLowerCase().split(',');
-    const known = CSV_HEADERS.some(
-      (expected) =>
-        headerFields.length === expected.length && headerFields.every((f, i) => f === expected[i]),
-    );
-    if (!known) {
-      showToast(`Invalid CSV format. Expected header: ${CSV_HEADERS[0].join(',')}`, 'error');
-      input.value = ''; // so the same file, once fixed, can be chosen again
-      return;
-    }
-
-    try {
-      const entriesToImport = parseCsvRows(rows);
-      const { imported, skipped } = await fuelStore.bulkImport(entriesToImport);
-      if (skipped.length) {
-        showToast(
-          `Imported ${imported} entries; skipped ${skipped.length} invalid rows (first: ${skipped[0].error})`,
-          'error',
-        );
-      } else {
-        showToast(`Imported ${imported} entries successfully.`, 'success');
-      }
-    } catch (err) {
-      console.error('Failed to import CSV', err);
-      showToast(err instanceof Error ? err.message : 'CSV import failed.', 'error');
-    } finally {
-      input.value = ''; // reset file input so same file can be re‑uploaded
-    }
-  };
-
-  reader.readAsText(file);
-}
-
-// -------------------- Export CSV --------------------
-function onExportCsv(): void {
-  const rows = entries.value.map((e) => ({
-    id: e.id,
-    vehicle_id: e.vehicle_id,
-    date: e.date,
-    distance: e.distance,
-    amount: e.amount,
-    price_per_unit: e.price_per_unit,
-    odometer: e.odometer,
-    notes: e.notes,
-    total_cost: e.total_cost ?? (e.amount && e.price_per_unit ? e.amount * e.price_per_unit : 0),
-    km_per_unit: e.km_per_unit ?? (e.distance && e.amount ? e.distance / e.amount : 0),
-  }));
-
-  const csvContent = toCsv(rows);
-  downloadCsv(csvContent, 'fuel_log.csv');
-  showToast(`Exported ${entries.value.length} ${u.value.label.entry}s to fuel_log.csv.`, 'success');
+async function onCsvChosen(): Promise<void> {
+  const input = fileInput.value;
+  const file = input?.files?.[0];
+  if (!input || !file) return;
+  try {
+    await importFile(file);
+  } finally {
+    input.value = ''; // so the same file, once fixed, can be chosen again
+  }
 }
 </script>
 
@@ -562,14 +261,6 @@ function onExportCsv(): void {
   border-radius: var(--radius-md);
   background: var(--color-tint);
   color: var(--color-accent-text);
-}
-
-.log__odometer {
-  display: block;
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--color-muted);
-  white-space: nowrap;
 }
 
 .log__new-grid {
@@ -651,273 +342,21 @@ function onExportCsv(): void {
   color: var(--color-muted);
 }
 
-/* Table (laptop) */
-.log__table-wrap {
-  overflow-x: auto;
-}
-
-.log__table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.log__table th {
-  padding: 10px 12px;
-  background: var(--color-raised);
-  color: var(--color-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  text-align: right;
-}
-
-.log__table td {
-  padding: 6px 12px;
-  border-top: 1px solid var(--color-line);
-  text-align: right;
-  color: var(--color-text);
-}
-
-.log__table th:first-child,
-.log__table td:first-child {
-  padding-left: 20px;
-}
-
-.log__table th:last-child,
-.log__table td:last-child {
-  padding-right: 20px;
-}
-
-.log__table tbody tr {
-  transition: background-color var(--transition-fast);
-}
-
-.log__table tbody tr:hover {
-  background: var(--color-raised);
-}
-
-/* Numbers right, words left */
-.log__table .log__cell--text {
-  text-align: left;
-}
-
-.log__cell--strong {
-  font-weight: 600;
-}
-
-.log__table .log__cell--muted {
-  color: var(--color-muted);
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.log__actions {
-  white-space: nowrap;
-}
-
-/* Quiet icon buttons for Edit and Delete, repeated on every row */
-.log__icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.log__icon-button:hover {
-  background: var(--color-tint);
-  color: var(--color-accent-text);
-}
-
-.log__icon-button--danger:hover {
-  background: var(--color-raised);
-  color: var(--color-danger);
-}
-
-.log__icon-button:focus-visible {
-  outline: 3px solid var(--color-ring);
-  outline-offset: 1px;
-}
-
-/* A new or restored fill-up glows briefly */
-.log__row--new {
-  animation: log-glow 2s ease-out;
-}
-
-@keyframes log-glow {
-  from {
-    background-color: var(--color-tint);
-  }
-}
-
-/* Cards (phone) */
-.log__cards {
-  display: none;
-  list-style: none;
-  margin: 0;
-  padding: 12px;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.log__card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 4px 12px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--color-surface);
-  font-variant-numeric: tabular-nums;
-}
-
-.log__badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--color-raised);
-  color: var(--color-muted);
-  line-height: 1.05;
-}
-
-.log__badge strong {
-  font-size: 15px;
-}
-
-.log__badge span {
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.log__badge--good {
-  background: var(--color-tint);
-  color: var(--color-accent-text);
-}
-
-.log__card-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.log__card-line {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  margin: 0;
-  white-space: nowrap;
-}
-
-.log__card-line--sub {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 2px 10px;
-  font-size: var(--font-size-sm);
-  color: var(--color-muted);
-}
-
-.log__good-text {
-  color: var(--color-accent-text);
-  font-weight: 600;
-}
-
-.log__card-notes {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.log__card .log__icon-button {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-}
-
-/* Pagination */
-.log__pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-md);
-  padding: 12px 20px;
-  border-top: 1px solid var(--color-line);
-}
-
-.log__page {
-  color: var(--color-muted);
-  font-size: var(--font-size-sm);
-}
-
 .log__hint {
   margin: calc(-1 * var(--space-sm)) 0 0;
   font-size: var(--font-size-sm);
   color: var(--color-muted);
 }
 
-/* Dialog */
-.log__dialog {
-  width: min(440px, calc(100vw - 32px));
-  padding: 0;
-  border: 1px solid var(--color-line);
-  border-radius: 18px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.4);
-}
-
-.log__dialog::backdrop {
-  background: rgba(8, 20, 18, 0.55);
-}
-
-.log__dialog-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: 20px 22px;
-}
-
-.log__dialog-fields {
-  display: grid;
-  gap: 12px;
-}
-
-.log__dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-}
-
 /* ==========================================================================
-   Phone: cards instead of the table, the form in a dialog
+   Phone: the form in a dialog (EntryList shows cards instead of the table)
    ========================================================================== */
 @media (max-width: 768px) {
   .log {
     gap: var(--space-md);
   }
 
-  .log__new,
-  .log__table-wrap {
+  .log__new {
     display: none;
   }
 
@@ -939,20 +378,6 @@ function onExportCsv(): void {
   .log__toolbar {
     padding: 0 0 12px;
     border-bottom: 0;
-  }
-
-  .log__cards {
-    display: flex;
-    padding: 0;
-  }
-
-  .log__card {
-    gap: 10px;
-  }
-
-  .log__pagination {
-    padding: 12px 0 0;
-    border-top: 0;
   }
 }
 </style>
