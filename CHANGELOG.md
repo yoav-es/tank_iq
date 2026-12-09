@@ -2,10 +2,12 @@
 
 All notable changes to TankIQ are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
+Versions follow [semantic versioning](https://semver.org/): MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling. From 3.2.0 on, a version is a release: changes collect under Unreleased until a commit "Release vX.Y.Z" names them and is tagged `vX.Y.Z`. From 2.0.0 to 3.1.15 every commit had its own version.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
 ## [Unreleased]
+
+## [3.2.0] - 2026-12-09
 
 ### Added
 - The frontend's API types are generated from the backend's OpenAPI description (`scripts/export_openapi.py` writes `ui/openapi.json`; `npm run generate:api` writes `ui/src/types/api.ts` with openapi-typescript), instead of being written by hand as a copy of the Python models. A backend test and a CI step fail when either file is out of date, so a model changed on one side and not the other no longer reaches users: the type check points at every place to follow. Found by an outside review.
