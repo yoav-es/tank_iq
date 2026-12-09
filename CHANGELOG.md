@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.8] - 2026-12-09
+
+### Security
+- The backend container runs as an unprivileged user (`tankiq`, uid 10001) instead of root, like the frontend's Nginx already did. Found by an outside review.
+
 ## [3.1.7] - 2026-12-09
 
 ### Fixed

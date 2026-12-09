@@ -69,7 +69,7 @@ flowchart LR
     end
 
     subgraph backend ["backend container"]
-        api["FastAPI + Uvicorn"]
+        api["FastAPI + Uvicorn (non-root)"]
     end
 
     subgraph database ["db container"]
