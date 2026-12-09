@@ -18,6 +18,7 @@ editing a live database by hand.
 
 from datetime import date as date_type
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -28,6 +29,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -70,9 +72,12 @@ class FuelEntry(Base):
     )
     vehicle_id: Mapped[int] = mapped_column(Integer, nullable=False)
     date: Mapped[date_type] = mapped_column(Date, nullable=False)
-    # In the car's base unit: litres for a fuel car, kWh for an electric one
-    amount: Mapped[float] = mapped_column(Float, nullable=False)
-    price_per_unit: Mapped[float] = mapped_column(Float, nullable=False)
+    # In the car's base unit: litres for a fuel car, kWh for an electric one.
+    # Exact decimals (NUMERIC), as printed on the receipt: money and the amount
+    # it is charged for must not pick up float errors (39.23 as 39.229999...).
+    # Distances and the odometer are measurements: floats suit them.
+    amount: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
+    price_per_unit: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
     distance: Mapped[float] = mapped_column(Float, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     odometer: Mapped[float | None] = mapped_column(Float, nullable=True)

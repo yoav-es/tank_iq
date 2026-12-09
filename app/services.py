@@ -14,6 +14,7 @@ This keeps each rule in one place and lets it be reused by other entry points
 
 import logging
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from pydantic import ValidationError
@@ -38,7 +39,12 @@ from app.models import (
 )
 from app.repositories import FuelEntryRepository, PeriodTotals, VehicleRepository
 from app.tables import FuelEntry, Vehicle
-from app.utils import calculate_entry_stats, convert_entries_to_csv, overall_stats_from_totals
+from app.utils import (
+    calculate_entry_stats,
+    convert_entries_to_csv,
+    overall_stats_from_totals,
+    to_cents,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -97,15 +103,15 @@ def _to_period_stats(totals: PeriodTotals) -> TimePeriodStats:
     label = f"{totals.year:04d}"
     if totals.month is not None:
         label += f"-{totals.month:02d}"
-    amount = totals.total_amount
+    amount, cost = totals.total_amount, totals.total_cost
     return TimePeriodStats(
         period_label=label,
-        total_amount=round(amount, 2),
-        total_cost=round(totals.total_cost, 2),
+        total_amount=float(to_cents(amount)),
+        total_cost=float(to_cents(cost)),
         total_distance=round(totals.total_distance, 2),
         count=totals.count,
-        average_km_per_unit=round(totals.total_distance / amount, 2) if amount else 0.0,
-        average_cost_per_unit=round(totals.total_cost / amount, 2) if amount else 0.0,
+        average_km_per_unit=round(totals.total_distance / float(amount), 2) if amount else 0.0,
+        average_cost_per_unit=float(to_cents(cost / amount)) if amount else 0.0,
     )
 
 
@@ -411,9 +417,9 @@ class EntryService:
         monthly = [_to_period_stats(t) for t in monthly_totals]
         yearly = [_to_period_stats(t) for t in yearly_totals]
         overall = overall_stats_from_totals(
-            total_amount=sum(t.total_amount for t in yearly_totals),
+            total_amount=sum((t.total_amount for t in yearly_totals), Decimal(0)),
             total_distance=sum(t.total_distance for t in yearly_totals),
-            total_cost=sum(t.total_cost for t in yearly_totals),
+            total_cost=sum((t.total_cost for t in yearly_totals), Decimal(0)),
             entry_count=sum(t.count for t in yearly_totals),
             monthly_stats=monthly,
             yearly_stats=yearly,

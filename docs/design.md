@@ -360,6 +360,15 @@ The other common route is a versioned API: keep `/v1` frozen with the old fields
 
 E3 would have put the user's cars side by side. Efficiency cannot be compared across kinds (km/L and kWh/100 km measure different things), so the comparison would have been cost per km. It was dropped: TankIQ is for personal use, and someone with two cars mostly wants to know what each one costs, not to rank them. Cost per km is kept as an option for each car's own statistics (section 10).
 
+### Exact money (3.2.0)
+
+Amounts and prices were stored as floats, which cannot hold most decimal fractions exactly: 39.23 is kept as 39.229999…, and 30.5 L at 7.97 came to 243.08499999999998, which rounded to 243.08 while the pump printed 243.09. An outside review flagged it, as any backend reviewer would.
+
+Decisions made while building it:
+- **Exact where the value is written down, float where it is measured.** `amount` and `price_per_unit` are NUMERIC in the database and `Decimal` in Python, and a total is rounded to the agora half up, like a till. Distance, the odometer and efficiency stay floats: they are measurements, and their error is far below the float's.
+- **The API still sends plain JSON numbers.** By default, Pydantic sends a `Decimal` as text (`"7.70"`) so nothing on the way can change it. The browser reads every JSON number as a float anyway, so text would only have moved the conversion into the frontend. The exact part is the storage and the sums, where the rounding happens.
+- **No stored value changed.** Migration 0011 converts each float to the shortest decimal that is the same number, so 39.23 stays 39.23, with no fixed scale and so no rounding. New input is kept to a millionth of a unit: finer digits are only conversion noise (10 US gallons arrive as 37.854117840000004 L).
+
 ## 10. Future development options
 
 Ideas that fit TankIQ but are not planned. Each would be its own step, planned and approved before it is built.

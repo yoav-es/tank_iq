@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [Unreleased]
+
+### Changed
+- Amounts and prices are exact decimals (PostgreSQL `NUMERIC`, Python `Decimal`) instead of floats, and totals are rounded to the cent half up, like a till: 30.5 L at 7.97 is 243.09, as the pump prints, not 243.08. Distances, the odometer and efficiency stay floats. The API still sends ordinary JSON numbers. Migration 0011 changes the column type without changing any stored value. New amounts and prices are kept to a millionth of a unit. Found by an outside review.
+
 ## [3.1.15] - 2026-12-09
 
 ### Security

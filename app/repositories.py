@@ -22,6 +22,7 @@ import builtins
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import and_, delete, extract, func, or_, select
 from sqlalchemy.orm import Session
@@ -35,9 +36,9 @@ class PeriodTotals:
 
     year: int
     month: int | None
-    total_amount: float
+    total_amount: Decimal  # exact: the sum of NUMERIC columns
     total_distance: float
-    total_cost: float
+    total_cost: Decimal
     count: int
 
 
@@ -243,9 +244,9 @@ class FuelEntryRepository:
                 PeriodTotals(
                     year=int(y),
                     month=int(m) if m is not None else None,
-                    total_amount=amount or 0.0,
-                    total_distance=distance or 0.0,
-                    total_cost=cost or 0.0,
+                    total_amount=Decimal(amount or 0),
+                    total_distance=float(distance or 0.0),
+                    total_cost=Decimal(cost or 0),
                     count=count,
                 )
             )
