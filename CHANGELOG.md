@@ -9,6 +9,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ### Added
 - The frontend's API types are generated from the backend's OpenAPI description (`scripts/export_openapi.py` writes `ui/openapi.json`; `npm run generate:api` writes `ui/src/types/api.ts` with openapi-typescript), instead of being written by hand as a copy of the Python models. A backend test and a CI step fail when either file is out of date, so a model changed on one side and not the other no longer reaches users: the type check points at every place to follow. Found by an outside review.
+- Unit tests for the frontend's unit conversions ([ui/src/utils/units.ts](ui/src/utils/units.ts): km and miles, litres and gallons, prices, km/L, L/100 km, mpg, kWh), run with Vitest by `npm run test:unit` and in CI. They check the results against values worked out by hand, that every conversion comes back to where it started, and that no data shows as 0, not as infinity. Before, the conversions were only checked through the browser tests. Found by an outside review.
 
 ### Changed
 - Amounts and prices are exact decimals (PostgreSQL `NUMERIC`, Python `Decimal`) instead of floats, and totals are rounded to the cent half up, like a till: 30.5 L at 7.97 is 243.09, as the pump prints, not 243.08. Distances, the odometer and efficiency stay floats. The API still sends ordinary JSON numbers. Migration 0011 changes the column type without changing any stored value. New amounts and prices are kept to a millionth of a unit. Found by an outside review.

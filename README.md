@@ -25,6 +25,7 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 ![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?logo=chartdotjs&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Nginx](https://img.shields.io/badge/Nginx-009639?logo=nginx&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 
@@ -47,7 +48,7 @@ The script creates the settings file with a random database password, builds and
 - **A database that changes safely** – Alembic migrations ([migrations/versions/](migrations/versions/)) with a test that fails when a table changes without one; new columns never rewrite existing data.
 - **Security and privacy by design** – server-side sessions with hashed tokens, Argon2id passwords, CSRF origin checks, rate limits in nginx and the API, a strict content security policy, masked IP addresses in logs, data export and account deletion, and a [privacy notice](ui/src/views/PrivacyView.vue).
 - **Careful domain logic** – money stored as exact decimals and totals rounded like a till, not floats; fuel stored in one system and converted only at the screen ([ui/src/utils/units.ts](ui/src/utils/units.ts)), so L/100 km (where lower is better) needed no special cases; distances worked out from odometer readings, checked against each other.
-- **Tests at every level** – about 240 backend tests (pytest) and 61 browser test runs (Playwright) that drive the real app in Docker, including accessibility scans and hand-worked unit conversions.
+- **Tests at every level** – about 250 backend tests (pytest), frontend unit tests for the unit conversions (Vitest) and 61 browser test runs (Playwright) that drive the real app in Docker, including accessibility scans.
 - **CI on every push** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) – lint, formatting, types, both test suites (the backend's also on PostgreSQL), the Docker build with smoke and browser tests, dependency audits (pip-audit and npm audit) and an image scan. Python packages are pinned to exact versions, so every build installs the same ones.
 - **An interface designed on purpose** – the [design document](docs/design.md) records the review of the old design, the options and the decisions, with before-and-after screenshots; light and dark themes, keyboard and screen-reader support, an installable PWA.
 
@@ -390,7 +391,7 @@ uv pip compile requirements.in --universal --python-version 3.12 --no-header -o 
 uv pip compile requirements-dev.in --universal --python-version 3.12 --no-header -c requirements.txt -o requirements-dev.txt
 ```
 
-Frontend, in `ui/`: `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
+Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src/utils/units.ts](ui/src/utils/units.ts) against hand-worked values), `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), audits the dependencies (pip-audit, npm audit), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
 
