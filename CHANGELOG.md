@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.10] - 2026-12-09
+
+### Fixed
+- `GET /health` answered "ok" without touching the database, so Docker kept a backend that had lost its database marked healthy. It now runs `SELECT 1` and answers 503 when the database does not respond (the reason is logged, not shown). Found by an outside review.
+
 ## [3.1.9] - 2026-12-09
 
 ### Changed

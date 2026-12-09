@@ -12,10 +12,12 @@ A missing entry raises EntryNotFoundError in the service; app/server.py turns
 it into a 404 for every route.
 """
 
+import logging
 from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Query, Request, Response, status
+from sqlalchemy import text
 
 from app import __version__
 from app.dependencies import AuthServiceDep, CurrentUser, EntryServiceDep, VehicleServiceDep
@@ -40,6 +42,8 @@ from app.rate_limit import (
     WRITE_LIMIT,
     limiter,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -114,8 +118,20 @@ def list_entries_and_stats(request: Request, service: EntryServiceDep) -> EntryL
 
 # Health endpoint for container orchestration and readiness checks; not rate limited.
 @router.get("/health", tags=["Maintenance"])
-def health_check() -> dict:
-    return {"status": "ok", "version": __version__}
+def health_check(request: Request, response: Response) -> dict:
+    """
+    "ok" only when the database answers too: an API that cannot reach its
+    database is not healthy, and Docker then marks the container unhealthy.
+    The error itself is logged, not shown.
+    """
+    try:
+        with request.app.state.engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("Health check: the database did not answer.")
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "unavailable", "database": "unreachable", "version": __version__}
+    return {"status": "ok", "database": "ok", "version": __version__}
 
 
 @router.get("/stats/", response_model=DetailedStats, tags=["Statistics"])

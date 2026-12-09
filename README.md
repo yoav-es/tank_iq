@@ -293,7 +293,7 @@ An account can have up to 10 cars, and every fill-up belongs to one. The `/entri
 | `GET` | `/vehicles/{id}` | One car |
 | `PUT` | `/vehicles/{id}` | Change a car's name, units or currency; stored entries do not change. Its `energy` can change only while it has no entries (`422`) |
 | `DELETE` | `/vehicles/{id}` | Delete a car and its entries; body `{"password": ...}`; the last car cannot be deleted (`422`) |
-| `GET` | `/health` | Health check |
+| `GET` | `/health` | Health check: 200 when the API and its database answer, 503 when the database does not |
 | `POST` | `/auth/login` | Sign in with `{"login": username or email, "password": ...}`; sets the session cookie |
 | `POST` | `/auth/logout` | Sign out (ends the session on the server) |
 | `GET` | `/auth/me` | The signed-in user, or `401` |
