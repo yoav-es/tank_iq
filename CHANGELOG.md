@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.14] - 2026-12-09
+
+### Fixed
+- A new account's first requests, sent at the same moment, could each find no car and each create the default "My car". The request that creates it now locks the user's row first (`SELECT … FOR UPDATE`) and checks again, so the others wait and find that car. A test sends six first requests at once on PostgreSQL; without the lock it fails. Found by an outside review.
+
 ## [3.1.13] - 2026-12-09
 
 ### Documentation

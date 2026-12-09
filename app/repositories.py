@@ -68,6 +68,15 @@ class VehicleRepository:
     def count(self) -> int:
         return self.session.scalar(select(func.count(Vehicle.id)).where(self._owned())) or 0
 
+    def lock_owner(self) -> None:
+        """
+        Lock the owner's user row until the transaction ends (SELECT ... FOR
+        UPDATE), so two requests cannot both find no car and both create one.
+        PostgreSQL waits on the lock; SQLite ignores it, and needs none, since
+        it allows one writer at a time.
+        """
+        self.session.execute(select(User.id).where(User.id == self.user_id).with_for_update())
+
     def has_entries(self, vehicle_id: int) -> bool:
         """Whether this user's car has any entries."""
         query = select(FuelEntry.id).where(

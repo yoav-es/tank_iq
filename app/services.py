@@ -203,7 +203,17 @@ class VehicleService:
         return first
 
     def _first_or_create(self) -> Vehicle:
+        """
+        The user's first car, created with the default settings when there is
+        none yet (a new account's first request). Two first requests at once
+        must not create two cars: the second waits for the first's lock on the
+        user, then finds the car it created.
+        """
         vehicle = self.repository.first()
+        if vehicle is not None:
+            return vehicle
+        self.repository.lock_owner()
+        vehicle = self.repository.first()  # created while this request waited?
         if vehicle is None:
             vehicle = self.repository.add(Vehicle(**DEFAULT_VEHICLE.model_dump()))
             logger.info("Created the default vehicle %s.", vehicle.id)

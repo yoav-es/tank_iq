@@ -7,6 +7,8 @@ Another user's car is never reachable, and the database itself refuses an
 entry linked to one.
 """
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
@@ -18,7 +20,7 @@ from app.db import _alembic_config, create_db_engine, run_migrations
 from app.models import MAX_VEHICLES
 from app.seed import reset_demo
 from app.tables import FuelEntry
-from tests.conftest import TEST_PASSWORD, add_car
+from tests.conftest import TEST_DATABASE_URL, TEST_PASSWORD, add_car
 
 # Fixtures (tests/conftest.py): `client` is signed in as dummy1, on its own test database.
 
@@ -327,3 +329,22 @@ def test_existing_entries_are_given_to_their_users_first_car(tmp_path):
     engine.dispose()
     assert cars == [("has_car", "Pickup"), ("no_car", "My car")]
     assert linked == [("has_car", "Pickup"), ("no_car", "My car")]
+
+
+@pytest.mark.skipif(
+    not TEST_DATABASE_URL, reason="needs PostgreSQL: SQLite ignores row locks and has one writer"
+)
+def test_first_requests_at_the_same_time_create_one_car(app, make_user, sign_in):
+    """A new account's first requests, sent together, create one default car, not one each."""
+    owner = make_user("dummy3")
+    clients = [sign_in(TestClient(app), owner) for _ in range(6)]
+    start = threading.Barrier(len(clients))
+
+    def first_request(test_client):
+        start.wait()  # all requests leave at once
+        return test_client.get("/vehicles").status_code
+
+    with ThreadPoolExecutor(len(clients)) as pool:
+        codes = list(pool.map(first_request, clients))
+    assert codes == [200] * len(clients)
+    assert len(clients[0].get("/vehicles").json()) == 1
