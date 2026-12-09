@@ -10,8 +10,12 @@
             : `New ${u.label.entry}`
         }}
       </h2>
+      <p v-if="scanned" class="message message--info">
+        <ScanLine :size="18" aria-hidden="true" />Filled in from your photos. Check the numbers
+        before saving.
+      </p>
       <div class="entry-dialog__fields">
-        <FillUpFields v-model="form" id-prefix="dialog" />
+        <FillUpFields v-model="form" id-prefix="dialog" :unread="unread" />
       </div>
       <div class="entry-dialog__actions">
         <button type="button" class="button button--secondary" @click="close">Cancel</button>
@@ -25,10 +29,12 @@
 
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue';
+import { ScanLine } from 'lucide-vue-next';
 import FillUpFields from './FillUpFields.vue';
 import { useUnits } from '../composables/useUnits';
 import { blankForm, formFromEntry, type FuelEntryDB, type FuelEntryForm } from '../types/FuelEntry';
 import { formatShortDate } from '../utils/format';
+import type { ScanFill, ScannedField } from '../utils/scan';
 
 defineProps<{
   /** True while the parent is sending the fill-up: Save is disabled */
@@ -42,16 +48,25 @@ const u = useUnits();
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const form = ref<FuelEntryForm>(blankForm());
 const editing = ref<FuelEntryDB | null>(null);
+// A new fill-up filled in by a scan: which fields it could not read
+const scanned = ref(false);
+const unread = ref<ScannedField[]>([]);
 
-function openAdd(): void {
+/** A new fill-up; `scan`: filled in from photos, with the fields they did not give highlighted. */
+function openAdd(scan?: ScanFill): void {
   editing.value = null;
-  form.value = blankForm();
+  form.value = { ...blankForm(), ...scan?.values };
+  // The note only when a photo filled something in (both steps can be typed instead)
+  scanned.value = Object.keys(scan?.values ?? {}).length > 0;
+  unread.value = scan?.unread ?? [];
   dialog.value?.showModal();
 }
 
 function openEdit(entry: FuelEntryDB): void {
   editing.value = entry;
   form.value = formFromEntry(entry, u.value);
+  scanned.value = false;
+  unread.value = [];
   dialog.value?.showModal();
 }
 

@@ -38,10 +38,20 @@
 
     <!-- Laptop: the new fill-up form in a card -->
     <form class="panel log__new" aria-labelledby="new-title" @submit.prevent="onAddEntry">
-      <h2 id="new-title" class="log__card-title">
-        <span class="log__card-icon" aria-hidden="true"><Plus :size="16" /></span>New
-        {{ u.label.entry }}
-      </h2>
+      <div class="log__card-head">
+        <h2 id="new-title" class="log__card-title">
+          <span class="log__card-icon" aria-hidden="true"><Plus :size="16" /></span>New
+          {{ u.label.entry }}
+        </h2>
+        <button
+          v-if="canScan"
+          type="button"
+          class="button button--secondary log__scan"
+          @click="scanner?.open()"
+        >
+          <ScanLine :size="18" aria-hidden="true" />Scan photos
+        </button>
+      </div>
       <div class="log__new-grid">
         <FillUpFields v-model="newForm" id-prefix="new" />
         <button type="submit" class="button button--primary" :disabled="saving">
@@ -50,10 +60,20 @@
       </div>
     </form>
 
-    <!-- Phone: one large button opens the same form in a dialog -->
-    <button type="button" class="button button--primary log__add-phone" @click="dialog?.openAdd()">
-      <Plus :size="20" aria-hidden="true" />Add {{ u.label.entry }}
-    </button>
+    <!-- Phone: one large button opens the same form in a dialog (and one scans photos) -->
+    <div class="log__add-phone">
+      <button type="button" class="button button--primary" @click="dialog?.openAdd()">
+        <Plus :size="20" aria-hidden="true" />Add {{ u.label.entry }}
+      </button>
+      <button
+        v-if="canScan"
+        type="button"
+        class="button button--secondary"
+        @click="scanner?.open()"
+      >
+        <ScanLine :size="20" aria-hidden="true" />Scan
+      </button>
+    </div>
 
     <!-- The fill-ups: search, sort, one page of them, and the page buttons -->
     <section class="panel log__list" aria-labelledby="list-title">
@@ -112,23 +132,27 @@
     </p>
 
     <EntryDialog ref="dialog" :saving="saving" @save="onSaveDialog" />
+    <ScanDialog v-if="canScan" ref="scanner" @done="dialog?.openAdd($event)" />
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Download, Plus, Search, Upload } from 'lucide-vue-next';
+import { Download, Plus, ScanLine, Search, Upload } from 'lucide-vue-next';
 import EntryDialog from '../components/EntryDialog.vue';
 import EntryList from '../components/EntryList.vue';
 import FillUpFields from '../components/FillUpFields.vue';
 import PageNav from '../components/PageNav.vue';
+import ScanDialog from '../components/ScanDialog.vue';
 import { useCsv } from '../composables/useCsv';
 import { useEntries, type SortField, type SortOrder } from '../composables/useEntries';
 import { useEntryActions } from '../composables/useEntryActions';
 import { useToast } from '../composables/useToast';
 import { useUnits } from '../composables/useUnits';
+import { isScanAvailable } from '../services/api-service';
 import { useFuelStore } from '../stores/fuelStore';
+import { useVehicleStore } from '../stores/vehicleStore';
 import { blankForm, type FuelEntryDB, type FuelEntryForm } from '../types/FuelEntry';
 
 // -------------------- Store --------------------
@@ -142,8 +166,17 @@ const { showToast } = useToast();
 // Add, save and delete (with Undo); the changed fill-up glows briefly
 const { highlightId, saving, add, update, remove } = useEntryActions();
 
+// -------------------- Scanning --------------------
+// Offered when the server can read photos, for cars that run on fuel (the
+// reader reads fuel receipts, pump screens and trip meters, not chargers)
+const vehicleStore = useVehicleStore();
+const scanAvailable = ref(false);
+const canScan = computed(() => scanAvailable.value && vehicleStore.units.energy === 'fuel');
+const scanner = useTemplateRef<InstanceType<typeof ScanDialog>>('scanner');
+
 // -------------------- Lifecycle --------------------
 onMounted(async () => {
+  void isScanAvailable().then((available) => (scanAvailable.value = available));
   await fuelStore.fetchEntriesAndStats();
   if (fuelStore.error) showToast(`Could not load your ${u.value.label.entry}s.`, 'error');
 });
@@ -240,6 +273,18 @@ async function onCsvChosen(): Promise<void> {
   flex-direction: column;
   gap: var(--space-md);
   padding: 20px 22px;
+}
+
+.log__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.log__scan {
+  gap: var(--space-sm);
 }
 
 .log__card-title {
@@ -361,10 +406,19 @@ async function onCsvChosen(): Promise<void> {
   }
 
   .log__add-phone {
-    display: inline-flex;
+    display: flex;
+    gap: var(--space-sm);
+  }
+
+  .log__add-phone .button {
+    flex: 1;
     gap: var(--space-sm);
     min-height: 52px;
     font-size: 1rem;
+  }
+
+  .log__add-phone .button--secondary {
+    flex: 0 0 auto;
   }
 
   /* No box around the list: the cards get the full width */

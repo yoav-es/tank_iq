@@ -409,7 +409,7 @@ uv pip compile requirements.in --universal --python-version 3.12 --no-header -o 
 uv pip compile requirements-dev.in --universal --python-version 3.12 --no-header -c requirements.txt -o requirements-dev.txt
 ```
 
-Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src/utils/units.ts](ui/src/utils/units.ts) against hand-worked values, and the CSV format in [ui/src/utils/csv.ts](ui/src/utils/csv.ts)), `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
+Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src/utils/units.ts](ui/src/utils/units.ts) against hand-worked values, the CSV format in [ui/src/utils/csv.ts](ui/src/utils/csv.ts), and what a scan fills in, in [ui/src/utils/scan.ts](ui/src/utils/scan.ts)), `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), audits the dependencies (pip-audit, npm audit), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
 

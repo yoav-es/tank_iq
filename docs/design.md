@@ -409,7 +409,9 @@ Typing at the pump is the main reason people stop logging. Phase 5 lets the user
 
 Each input has its own photo. A first idea was one photo with the receipt held beside the trip meter; the sample photos showed that the dashboard around the receipt (chrome rings touching it, warning lights as red as the trip meter) makes both harder to read, and a separate photo of each costs the user one tap.
 
-An electric car's step 1 reads a charging receipt or charger screen in kWh.
+An electric car's step 1 reads a charging receipt or charger screen in kWh (not built yet: scanning is offered for fuel cars only).
+
+In the app (step 10), **Scan photos** on the Log page opens these steps in a dialog. A number the reader is not sure of is left empty, highlighted with "Not read from the photo: please type it in", rather than filled in as a guess: a wrong number that looks filled in is easy to save without noticing. When nothing at all is read from a photo, the step stays open to try another photo or type it in. The backend's `POST /scan/{kind}` passes the photo to the reader service, a separate container with no published port, and checks its answer; the app converts the litres, km and price per litre it returns into the car's units. The phone's photo picker offers the camera and the gallery alike, so a photo taken at the pump can be logged later.
 
 ### Reading the photo
 

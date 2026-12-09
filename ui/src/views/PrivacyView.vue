@@ -28,6 +28,7 @@
       <ol>
         <li><a href="#who-is-responsible">Who is responsible</a></li>
         <li><a href="#what-is-stored-and-why">What is stored, and why</a></li>
+        <li><a href="#photos-you-scan">Photos you scan</a></li>
         <li><a href="#where-it-is-kept">Where it is kept</a></li>
         <li><a href="#how-long-it-is-kept">How long it is kept</a></li>
         <li><a href="#cookies-and-browser-storage">Cookies and browser storage</a></li>
@@ -111,6 +112,36 @@
       </table>
     </div>
     <p>Notes are free text: please do not write anything in them that you would not want stored.</p>
+
+    <h2 id="photos-you-scan">Photos you scan</h2>
+    <p>
+      Instead of typing a fill-up, you can photograph the receipt or the pump's screen, and the trip
+      meter. A receipt can show where you were and when, and sometimes part of a card number, so:
+    </p>
+    <ul>
+      <li>
+        <strong>A photo is used only to fill in the form</strong> you are adding, for you. Nothing
+        is saved until you check the numbers and press Save, exactly as when you type them.
+      </li>
+      <li>
+        <strong>Photos are not stored.</strong> A photo is held in the server's memory while it is
+        read, a second or two, and is gone when the numbers are sent back. It is not written to
+        disk, the database, the logs or the backups, and neither are the numbers read from it.
+      </li>
+      <li>
+        <strong>Your phone's details stay on your phone.</strong> Before a photo is sent, your
+        browser makes a smaller copy of it; the copy leaves out what phones store in a photo, such
+        as the location and the phone model.
+      </li>
+      <li>
+        <strong>No one else reads it.</strong> Photos are read on this installation's own server,
+        not by an outside service.
+      </li>
+      <li>
+        <strong>Limits:</strong> only signed-in users can scan, up to 30 photos an hour. To count
+        them, the server keeps the times of your scans (never the photos) in memory for an hour.
+      </li>
+    </ul>
 
     <h2 id="where-it-is-kept">Where it is kept</h2>
     <p>
@@ -203,7 +234,7 @@ import { ArrowLeft } from 'lucide-vue-next';
 
 /** Where privacy questions and requests go. */
 const CONTACT_URL = 'https://github.com/yoav-es/tank_iq/issues';
-const LAST_UPDATED = '6 December 2026';
+const LAST_UPDATED = '9 December 2026';
 </script>
 
 <style scoped>

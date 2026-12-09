@@ -21,7 +21,7 @@ docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_receipts.py
 docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 ```
 
-**The service.** The image's own command starts the reader as a web service (`src/reader/api.py`), which TankIQ's backend will call. To try it with your own photos, start it reachable only from this computer and open http://127.0.0.1:8100/docs, then "Try it out" on `POST /read/{kind}`:
+**The service.** The image's own command starts the reader as a web service (`src/reader/api.py`), which TankIQ's backend calls (`app/scan.py`; in Docker Compose it is the `reader` service, with no published port). To try it with your own photos, start it reachable only from this computer and open http://127.0.0.1:8100/docs, then "Try it out" on `POST /read/{kind}`:
 
 ```bash
 docker run --rm -p 127.0.0.1:8100:8000 tankiq-reader

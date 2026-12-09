@@ -8,6 +8,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 ## [Unreleased]
 
 ### Added
+- Scan a fill-up instead of typing it: on the Log page, **Scan photos** asks for a photo of the receipt (or of the pump's screen), then of the trip meter, and opens the usual form filled in. Numbers the reader is not sure of are left empty and highlighted, to type in; nothing is saved until you press Add. The photos are read by the receipt reader ([reader/](reader/README.md): Tesseract and OpenCV for receipts, a 7-segment reader checked by a small neural network for displays), a new container with no published port. Photos are shrunk in the browser first, which leaves their metadata (location, phone model) behind, and neither the photos nor the numbers read from them are stored or logged; the privacy notice has a new section, "Photos you scan". Only signed-in users can scan, up to 30 photos an hour each. Not offered for electric cars yet.
 - Unit tests for the CSV format ([ui/src/utils/csv.ts](ui/src/utils/csv.ts)): which header rows are accepted, quoted notes with commas and quotes, Windows line endings, rows that are dropped, the formula guard, and that an exported file imports back unchanged.
 
 ### Changed
