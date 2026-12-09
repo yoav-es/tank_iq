@@ -7,6 +7,8 @@ Another user's car is never reachable, and the database itself refuses an
 entry linked to one.
 """
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
@@ -18,7 +20,7 @@ from app.db import _alembic_config, create_db_engine, run_migrations
 from app.models import MAX_VEHICLES
 from app.seed import reset_demo
 from app.tables import FuelEntry
-from tests.conftest import TEST_PASSWORD, add_car
+from tests.conftest import TEST_DATABASE_URL, TEST_PASSWORD, add_car
 
 # Fixtures (tests/conftest.py): `client` is signed in as dummy1, on its own test database.
 
@@ -327,3 +329,41 @@ def test_existing_entries_are_given_to_their_users_first_car(tmp_path):
     engine.dispose()
     assert cars == [("has_car", "Pickup"), ("no_car", "My car")]
     assert linked == [("has_car", "Pickup"), ("no_car", "My car")]
+
+
+@pytest.mark.skipif(
+    not TEST_DATABASE_URL, reason="needs PostgreSQL: SQLite ignores row locks and has one writer"
+)
+def test_first_requests_at_the_same_time_create_one_car(app, make_user, sign_in):
+    """A new account's first requests, sent together, create one default car, not one each."""
+    owner = make_user("dummy3")
+    clients = [sign_in(TestClient(app), owner) for _ in range(6)]
+    start = threading.Barrier(len(clients))
+
+    def first_request(test_client):
+        start.wait()  # all requests leave at once
+        return test_client.get("/vehicles").status_code
+
+    with ThreadPoolExecutor(len(clients)) as pool:
+        codes = list(pool.map(first_request, clients))
+    assert codes == [200] * len(clients)
+    assert len(clients[0].get("/vehicles").json()) == 1
+
+
+def test_a_full_car_refuses_more_entries(client, monkeypatch):
+    """Each car holds a limited number of entries; adding past it is a clear 422."""
+    monkeypatch.setattr("app.dependencies.MAX_ENTRIES_PER_CAR", 2)
+    assert client.post("/entries/", json=FILL_UP).status_code == 201
+    assert client.post("/entries/", json={**FILL_UP, "date": "2025-03-08"}).status_code == 201
+    response = client.post("/entries/", json={**FILL_UP, "date": "2025-03-15"})
+    assert response.status_code == 422
+    assert "can hold up to 2 entries" in response.json()["detail"]
+
+
+def test_import_fills_a_car_up_to_its_limit_and_skips_the_rest(client, monkeypatch):
+    monkeypatch.setattr("app.dependencies.MAX_ENTRIES_PER_CAR", 2)
+    rows = [{**FILL_UP, "date": f"2025-03-0{day}"} for day in (1, 2, 3)]
+    result = client.post("/entries/bulk", json=rows).json()
+    assert result["imported"] == 2
+    assert [s["index"] for s in result["skipped"]] == [2]
+    assert "can hold up to 2 entries" in result["skipped"][0]["error"]

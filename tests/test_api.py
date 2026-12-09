@@ -6,6 +6,9 @@ defined in app/api.py. It verifies CRUD operations, statistics
 aggregation, and response validation using pytest and TestClient.
 """
 
+import csv
+import io
+
 import pytest
 
 from tests.conftest import TEST_PASSWORD
@@ -133,11 +136,25 @@ def test_export_csv_returns_valid_csv(client):
     csv_text = response.text.replace("\r\n", "\n")
 
     # Check headers
-    assert "id,date,amount,price_per_unit,distance,notes" in csv_text
+    assert csv_text.splitlines()[0] == "date,distance,amount,price_per_unit,odometer,notes"
 
     # Check that at least one entry row is present
     assert "2024-11-01" in csv_text
     assert "2024-11-02" in csv_text
+
+
+def test_export_csv_keeps_the_odometer_reading(client):
+    """The reading is exported, so an export and import does not lose it."""
+    client.post("/entries/", json={**ENTRY_1, "odometer": 10000.0})
+    rows = list(csv.DictReader(io.StringIO(client.get("/entries/export/").text)))
+    assert rows[0]["odometer"] == "10000.0"
+
+
+def test_export_csv_does_not_hand_spreadsheets_a_formula(client):
+    """A note starting with = (or + - @) is exported as text, with a leading '."""
+    client.post("/entries/", json={**ENTRY_1, "notes": '=HYPERLINK("http://example.com","x")'})
+    rows = list(csv.DictReader(io.StringIO(client.get("/entries/export/").text)))
+    assert rows[0]["notes"] == "'" + '=HYPERLINK("http://example.com","x")'
 
 
 def test_export_csv_empty_returns_no_content(client):

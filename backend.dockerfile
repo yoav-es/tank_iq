@@ -34,10 +34,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     LOG_LEVEL=info \
     DEBUG=false
 
-# 8) Expose service port
+# 8) Run as an unprivileged user, not root: a flaw in the app or a library then
+#    cannot change the image's files or act as root in the container. Nothing
+#    here writes to disk (the data is in PostgreSQL), so the user needs no home.
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin tankiq
+USER tankiq
+
+# 9) Expose service port
 EXPOSE 8000
 
-# 9) Default command: run FastAPI via Uvicorn
+# 10) Default command: run FastAPI via Uvicorn
 # --proxy-headers / --forwarded-allow-ips: take the client IP from nginx's
 # X-Forwarded-For header, so rate limits apply per user rather than to nginx.
 # Trusting any sender is safe here only because port 8000 is not reachable from
@@ -45,7 +51,3 @@ EXPOSE 8000
 # --no-access-log: nginx already logs every request, with masked IP addresses;
 # Uvicorn's log would repeat each one with the full address.
 CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-access-log"]
-
-# # Healthcheck for backend (requires a /health endpoint in FastAPI)
-# HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-#   CMD curl -f http://localhost:8000/health || exit 1

@@ -3,7 +3,7 @@
 TankIQ Account Routes
 
 The signed-in user's own account: download all their data, change the
-password, delete the account. These are the user's rights over their data
+email address or the password, delete the account. These are the user's rights over their data
 (GDPR: access and portability, erasure). Sensitive actions ask for the
 current password again.
 """

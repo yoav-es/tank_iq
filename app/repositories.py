@@ -22,6 +22,7 @@ import builtins
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import and_, delete, extract, func, or_, select
 from sqlalchemy.orm import Session
@@ -35,9 +36,9 @@ class PeriodTotals:
 
     year: int
     month: int | None
-    total_amount: float
+    total_amount: Decimal  # exact: the sum of NUMERIC columns
     total_distance: float
-    total_cost: float
+    total_cost: Decimal
     count: int
 
 
@@ -67,6 +68,15 @@ class VehicleRepository:
 
     def count(self) -> int:
         return self.session.scalar(select(func.count(Vehicle.id)).where(self._owned())) or 0
+
+    def lock_owner(self) -> None:
+        """
+        Lock the owner's user row until the transaction ends (SELECT ... FOR
+        UPDATE), so two requests cannot both find no car and both create one.
+        PostgreSQL waits on the lock; SQLite ignores it, and needs none, since
+        it allows one writer at a time.
+        """
+        self.session.execute(select(User.id).where(User.id == self.user_id).with_for_update())
 
     def has_entries(self, vehicle_id: int) -> bool:
         """Whether this user's car has any entries."""
@@ -111,6 +121,10 @@ class FuelEntryRepository:
         self.session.flush()
         return entry
 
+    def count(self) -> int:
+        """How many entries this car has."""
+        return self.session.scalar(select(func.count(FuelEntry.id)).where(self._owned())) or 0
+
     def add_many(self, entries: Iterable[FuelEntry]) -> int:
         """Stage several new entries for this car; returns how many."""
         entries = list(entries)
@@ -153,6 +167,27 @@ class FuelEntryRepository:
             FuelEntry.date.desc(), FuelEntry.id.desc()
         )
         return self.session.scalars(query).first()
+
+    def distance_since(self, reading: FuelEntry, day: date, entry_id: int | None = None) -> float:
+        """
+        The distance already logged between `reading` and a fill-up on `day`:
+        the fill-ups in between, which have no odometer reading (else they
+        would be the latest reading). Same-day order follows reading_before.
+        """
+        after_reading = or_(
+            FuelEntry.date > reading.date,
+            and_(FuelEntry.date == reading.date, FuelEntry.id > reading.id),
+        )
+        before_day = FuelEntry.date < day
+        query = select(func.coalesce(func.sum(FuelEntry.distance), 0.0)).where(
+            self._owned(), after_reading
+        )
+        if entry_id is not None:
+            before_day = or_(before_day, and_(FuelEntry.date == day, FuelEntry.id < entry_id))
+            query = query.where(FuelEntry.id != entry_id)
+        else:
+            before_day = or_(before_day, FuelEntry.date == day)
+        return float(self.session.scalar(query.where(before_day)))
 
     def reading_after(self, day: date, entry_id: int | None = None) -> FuelEntry | None:
         """This car's earliest entry with an odometer reading after a fill-up on `day`."""
@@ -209,9 +244,9 @@ class FuelEntryRepository:
                 PeriodTotals(
                     year=int(y),
                     month=int(m) if m is not None else None,
-                    total_amount=amount or 0.0,
-                    total_distance=distance or 0.0,
-                    total_cost=cost or 0.0,
+                    total_amount=Decimal(amount or 0),
+                    total_distance=float(distance or 0.0),
+                    total_cost=Decimal(cost or 0),
                     count=count,
                 )
             )

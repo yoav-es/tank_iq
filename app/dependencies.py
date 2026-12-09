@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.auth import AuthService
 from app.config import Settings
 from app.energy import energy_type
+from app.models import DEMO_MAX_ENTRIES_PER_CAR, MAX_ENTRIES_PER_CAR
 from app.repositories import (
     FuelEntryRepository,
     SessionRepository,
@@ -157,22 +158,26 @@ def get_current_vehicle(
 CurrentVehicle = Annotated[Vehicle, Depends(get_current_vehicle)]
 
 
-def entry_service_for(session: Session, vehicle: Vehicle) -> EntryService:
-    """The entry service for one car (its user is the car's user)."""
+def entry_service_for(session: Session, vehicle: Vehicle, demo: bool = False) -> EntryService:
+    """The entry service for one car (its user is the car's user); demo: the
+    shared demo account, whose cars hold fewer entries."""
     return EntryService(
         FuelEntryRepository(session, vehicle.user_id, vehicle.id),
         distance_unit=vehicle.distance_unit,
         energy=energy_type(vehicle.energy),
+        max_entries=DEMO_MAX_ENTRIES_PER_CAR if demo else MAX_ENTRIES_PER_CAR,
     )
 
 
-def get_entry_service(session: SessionDep, vehicle: CurrentVehicle) -> EntryService:
+def get_entry_service(
+    session: SessionDep, vehicle: CurrentVehicle, user: CurrentUser
+) -> EntryService:
     """
     The entry service for the signed-in user's chosen car. Every route that
     uses it is therefore closed to visitors who are not signed in (401), and
     sees only that car's entries (the repository is scoped to user and car).
     """
-    return entry_service_for(session, vehicle)
+    return entry_service_for(session, vehicle, demo=user.is_demo)
 
 
 EntryServiceDep = Annotated[EntryService, Depends(get_entry_service)]

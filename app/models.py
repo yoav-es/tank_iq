@@ -9,9 +9,17 @@ schemas across API endpoints and enforces data integrity.
 
 import re
 from datetime import date, datetime, timedelta
-from typing import Literal
+from decimal import Decimal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    field_validator,
+    model_validator,
+)
 
 from app.energy import ENERGY_TYPES, MAX_AMOUNT, MAX_PRICE_PER_UNIT, Energy
 
@@ -28,6 +36,22 @@ MAX_NOTES_LENGTH = 500
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+# An exact decimal number (amounts and prices): read exactly from the request,
+# kept as Decimal for storage and sums, and sent back as an ordinary JSON number,
+# since the browser reads every number as a float anyway.
+Exact = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+# Input is kept to a millionth of a unit: finer digits are only conversion noise
+# (10 US gallons are 37.85411784 L, and the browser adds float error to that).
+EXACT_PLACES = Decimal("0.000001")
+
+
+def _tidy(value: Decimal) -> Decimal:
+    """Kept to a millionth, without trailing zeros: 7.7 stays 7.7, not 7.700000,
+    so it is stored and exported as written (40, not 4E+1, for whole numbers)."""
+    value = value.quantize(EXACT_PLACES)
+    return value.quantize(Decimal(1)) if value == value.to_integral_value() else value.normalize()
+
+
 # --- 1. Shared Fields ---
 class FuelEntryFields(BaseModel):
     """
@@ -38,8 +62,8 @@ class FuelEntryFields(BaseModel):
     """
 
     date: str
-    amount: float
-    price_per_unit: float
+    amount: Exact
+    price_per_unit: Exact
     distance: float
     notes: str | None = None
     # The odometer reading at this fill-up (km), when the user gave one
@@ -83,7 +107,7 @@ class FuelEntryBase(FuelEntryFields):
 
     @field_validator("amount")
     @classmethod
-    def validate_amount(cls, value: float) -> float:
+    def validate_amount(cls, value: Decimal) -> Decimal:
         """
         Ensure the amount is greater than zero and within the largest limit of
         any kind of car (the car's own limit is checked by EntryService).
@@ -92,11 +116,11 @@ class FuelEntryBase(FuelEntryFields):
             raise ValueError("The amount must be greater than zero.")
         if value > MAX_AMOUNT:
             raise ValueError(f"The amount cannot exceed {MAX_AMOUNT:g}.")
-        return value
+        return _tidy(value)
 
     @field_validator("price_per_unit")
     @classmethod
-    def validate_price(cls, value: float) -> float:
+    def validate_price(cls, value: Decimal) -> Decimal:
         """
         Ensure price_per_unit is non-negative and within a realistic range.
         """
@@ -104,7 +128,7 @@ class FuelEntryBase(FuelEntryFields):
             raise ValueError("Value must be non-negative.")
         if value > MAX_PRICE_PER_UNIT:
             raise ValueError(f"The price per unit cannot exceed {MAX_PRICE_PER_UNIT:g}.")
-        return value
+        return _tidy(value)
 
     @field_validator("distance")
     @classmethod
@@ -329,6 +353,11 @@ EfficiencyUnit = Literal[
 ]
 MAX_VEHICLE_NAME_LENGTH = 60
 MAX_VEHICLES = 10  # cars per account: a household's, with room to spare
+# Entries per car: decades of weekly fill-ups, or years of daily charging. The
+# shared demo, open to anyone, gets far less, so visitors cannot fill the
+# database (its data is put back every day).
+MAX_ENTRIES_PER_CAR = 10_000
+DEMO_MAX_ENTRIES_PER_CAR = 500
 
 
 class VehicleSettings(BaseModel):

@@ -29,13 +29,14 @@ def test_reading_is_optional_and_stored(client):
 
 
 def test_distance_is_worked_out_from_the_previous_reading(client):
-    """Without a distance, it is this reading minus the latest earlier one."""
+    """Without a distance, it is this reading minus the latest earlier one, less
+    what fill-ups in between (without a reading) already logged."""
     add(client, "2025-01-01", distance=500.0, odometer=10000.0)
-    add(client, "2025-01-05", distance=300.0)  # no reading: skipped over
+    add(client, "2025-01-05", distance=300.0)  # no reading: its 300 km are already counted
     response = add(client, "2025-01-10", odometer=10612.4)
     assert response.status_code == 201
-    assert response.json()["distance"] == 612.4
-    assert response.json()["km_per_unit"] == round(612.4 / 40, 2)
+    assert response.json()["distance"] == 312.4
+    assert response.json()["km_per_unit"] == round(312.4 / 40, 2)
 
 
 def test_given_distance_is_kept_next_to_a_reading(client):
@@ -87,6 +88,37 @@ def test_reading_too_far_from_the_previous_one_asks_for_the_distance(client):
     response = add(client, "2025-03-01", odometer=16000.0)
     assert response.status_code == 422
     assert "a fill-up may be missing" in response.json()["detail"]
+
+
+def test_fill_ups_without_a_reading_in_between_are_counted_once(client):
+    """10,000 then 11,000 km, with a 500 km fill-up logged in between without a
+    reading: the second reading adds 500 km, not 1,000 (total 1,500, not 2,000)."""
+    add(client, "2025-01-01", distance=500.0, odometer=10000.0)
+    add(client, "2025-01-10", distance=500.0)
+    response = add(client, "2025-01-20", odometer=11000.0)
+    assert response.status_code == 201
+    assert response.json()["distance"] == 500.0
+    total = sum(e["distance"] for e in client.get("/entries/").json()["entries"])
+    assert total == 1500.0
+
+
+def test_fill_ups_in_between_adding_up_to_more_than_the_reading_are_refused(client):
+    """The logged distances and the readings disagree: ask instead of guessing."""
+    add(client, "2025-01-01", distance=500.0, odometer=10000.0)
+    add(client, "2025-01-10", distance=700.0)
+    response = add(client, "2025-01-20", odometer=10600.0)
+    assert response.status_code == 422
+    assert "already add up to 700 km" in response.json()["detail"]
+
+
+def test_editing_a_fill_up_does_not_count_its_own_distance(client):
+    """Re-saving the later reading leaves out its own stored distance."""
+    add(client, "2025-01-01", distance=500.0, odometer=10000.0)
+    add(client, "2025-01-10", distance=300.0)
+    later = add(client, "2025-01-20", odometer=11000.0).json()
+    assert later["distance"] == 700.0
+    again = client.put(f"/entries/{later['id']}", json={**later, "distance": None})
+    assert again.json()["distance"] == 700.0
 
 
 def test_edit_checks_against_the_other_readings_not_its_own(client):

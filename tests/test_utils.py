@@ -119,16 +119,13 @@ def test_convert_entries_to_csv_contains_expected_headers_and_values():
         }
     ]
     csv_data = convert_entries_to_csv(entries).replace("\r\n", "\n")
-    assert "id,date,amount,price_per_unit,distance,notes" in csv_data
-    assert "1,2024-11-01,50.0,1.5,800.0,Trip" in csv_data
+    assert csv_data.splitlines()[0] == "date,distance,amount,price_per_unit,odometer,notes"
+    assert "2024-11-01,800.0,50.0,1.5,,Trip" in csv_data
 
 
-def test_get_overall_stats_logs_warning_for_unrealistic_cost(caplog):
-    """get_overall_stats logs a warning when the average cost per unit exceeds the threshold."""
-    high_cost_entries = [
-        {"amount": 10.0, "price_per_unit": 25.0, "distance": 100.0},  # cost per unit > 20
-    ]
+def test_get_overall_stats_assumes_no_currency(caplog):
+    """A high price per unit (yen, forints) is normal data, not a warning."""
     with caplog.at_level(logging.WARNING):
-        stats_model = get_overall_stats(high_cost_entries)
-    assert "Average cost per unit looks unrealistic" in caplog.text
-    assert stats_model.average_cost_per_unit > 20
+        stats = get_overall_stats([{"amount": 10.0, "price_per_unit": 180.0, "distance": 100.0}])
+    assert stats.average_cost_per_unit == 180.0
+    assert caplog.text == ""

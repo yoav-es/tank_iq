@@ -119,8 +119,8 @@ test('Log on a phone: cards instead of the table, and the form opens in a dialog
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/log');
   await expect(page.locator('table')).toBeHidden();
-  await expect(page.locator('.log__card')).toHaveCount(10);
-  const cardWidth = (await page.locator('.log__card').first().boundingBox())!.width;
+  await expect(page.locator('.entry-list__card')).toHaveCount(10);
+  const cardWidth = (await page.locator('.entry-list__card').first().boundingBox())!.width;
   expect(cardWidth).toBeLessThan(390); // nothing wider than the screen
 
   await page.getByRole('button', { name: 'Add fill-up' }).click();

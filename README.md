@@ -9,7 +9,25 @@ I built it to replace the Excel files I used to track my car, after trying a fue
   <img src="docs/images/design/b3-phone.png" alt="The Dashboard on a phone, with the menu at the bottom" width="25%">
 </p>
 
-**Stack:** FastAPI · SQLAlchemy · PostgreSQL · Pydantic · Alembic · Vue 3 · TypeScript · Pinia · Chart.js · Docker · Nginx · Playwright
+[![CI](https://github.com/yoav-es/tank_iq/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yoav-es/tank_iq/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/yoav-es/tank_iq?label=version&sort=semver)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](license.txt)
+
+![Python](https://img.shields.io/badge/Python_3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?logo=sqlalchemy&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_18-4169E1?logo=postgresql&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)
+![Alembic](https://img.shields.io/badge/Alembic-6BA81E)
+![Vue 3](https://img.shields.io/badge/Vue_3-4FC08D?logo=vuedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Pinia](https://img.shields.io/badge/Pinia-FFD859?logo=pinia&logoColor=black)
+![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?logo=chartdotjs&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-009639?logo=nginx&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 
 ## Try it
 
@@ -29,16 +47,16 @@ The script creates the settings file with a random database password, builds and
 - **A layered backend** – routes ([app/api.py](app/api.py)) only translate HTTP; rules live in a service layer ([app/services.py](app/services.py)); all SQL is in repositories scoped to the signed-in user ([app/repositories.py](app/repositories.py)), so one user can never reach another's data; everything is wired by dependency injection ([app/dependencies.py](app/dependencies.py)).
 - **A database that changes safely** – Alembic migrations ([migrations/versions/](migrations/versions/)) with a test that fails when a table changes without one; new columns never rewrite existing data.
 - **Security and privacy by design** – server-side sessions with hashed tokens, Argon2id passwords, CSRF origin checks, rate limits in nginx and the API, a strict content security policy, masked IP addresses in logs, data export and account deletion, and a [privacy notice](ui/src/views/PrivacyView.vue).
-- **Careful domain logic** – fuel stored in one system and converted only at the screen ([ui/src/utils/units.ts](ui/src/utils/units.ts)), so L/100 km (where lower is better) needed no special cases; distances worked out from odometer readings, checked against each other.
-- **Tests at every level** – about 190 backend tests (pytest) and 55 browser test runs (Playwright) that drive the real app in Docker, including accessibility scans and hand-worked unit conversions.
-- **CI on every push** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) – lint, formatting, types, both test suites (the backend's also on PostgreSQL), the Docker build with smoke and browser tests, a dependency audit and an image scan.
+- **Careful domain logic** – money stored as exact decimals and totals rounded like a till, not floats; fuel stored in one system and converted only at the screen ([ui/src/utils/units.ts](ui/src/utils/units.ts)), so L/100 km (where lower is better) needed no special cases; distances worked out from odometer readings, checked against each other.
+- **Tests at every level** – about 250 backend tests (pytest), frontend unit tests for the unit conversions and the CSV format (Vitest) and 61 browser test runs (Playwright) that drive the real app in Docker, including accessibility scans.
+- **CI on every push** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) – lint, formatting, types, both test suites (the backend's also on PostgreSQL), the Docker build with smoke and browser tests, dependency audits (pip-audit and npm audit) and an image scan. Python packages are pinned to exact versions, so every build installs the same ones.
 - **An interface designed on purpose** – the [design document](docs/design.md) records the review of the old design, the options and the decisions, with before-and-after screenshots; light and dark themes, keyboard and screen-reader support, an installable PWA.
 
 ---
 
 A [before-and-after comparison](docs/before-after.md) shows how the project grew from a single-user prototype into what it is now.
 
-The [frontend design](docs/design.md) document explains how the interface looks and why: the review of the old design, the options considered and the decisions behind the redesign.
+The [design notes](docs/design.md) explain how the app looks and works, and why: the review of the old design and the redesign, then each later step (odometer readings, units and currencies, more than one car, electric cars) with the options considered and the decisions made, and the ideas for later.
 
 ## Features
 
@@ -69,7 +87,7 @@ flowchart LR
     end
 
     subgraph backend ["backend container"]
-        api["FastAPI + Uvicorn"]
+        api["FastAPI + Uvicorn (non-root)"]
     end
 
     subgraph database ["db container"]
@@ -91,10 +109,12 @@ flowchart TB
     subgraph ui ["ui/src (Vue 3)"]
         views["views/<br/>Login · Dashboard · Stats · Log · Account · Privacy"]
         router["router/<br/>sign-in guard"]
-        composables["composables/<br/>useChart · useStats · useEntries · useToast · useCountUp"]
-        stores["stores/<br/>authStore · fuelStore · layoutStore"]
+        components["components/<br/>EntryList · EntryDialog · PageNav · FillUpFields · CarPicker · …"]
+        composables["composables/<br/>useEntries · useEntryActions · useCsv · useStats · useChart · useUnits · useToast · useCountUp"]
+        stores["stores/<br/>authStore · vehicleStore · fuelStore · layoutStore"]
         service["services/api-service.ts"]
         router --> stores
+        views --> components
         views --> composables
         views --> stores
         stores --> service
@@ -128,15 +148,17 @@ flowchart TB
 
 | Layer | Responsibility |
 |---|---|
-| `api.py`, `auth_api.py`, `account_api.py` | HTTP routes (entries; sign-in, sign-out, demo sign-in, current user; data export, email and password change, account deletion): read the request, call one service method, return the response |
+| `api.py`, `auth_api.py`, `account_api.py` | HTTP routes (cars and entries; sign-in, sign-out, demo sign-in, current user; data export, email and password change, account deletion): read the request, call one service method, return the response |
 | `dependencies.py` | Builds each request's database session, repositories, services and signed-in user (dependency injection); commits or rolls back the request as one unit of work; the session cookie |
-| `services.py` | Entry use cases and rules: create/update/import entries, statistics, export. Knows neither HTTP nor SQL |
+| `services.py` | Use cases and rules for cars (add, rename, units, delete) and entries (create/update/import, odometer distances, statistics, export). Knows neither HTTP nor SQL |
 | `auth.py` | Accounts, password hashing (Argon2id) and sessions: sign in, sign out, expiry, email and password change, account deletion, inactive accounts |
-| `repositories.py` | Every database query: entries (add, get, list by date range, totals per month/year), users, sessions. The entry repository is scoped to the signed-in user: it filters every query by owner |
+| `repositories.py` | Every database query: cars, entries (add, get, list by date range, totals per month/year), users, sessions. The entry repository is scoped to the signed-in user: it filters every query by owner |
 | `tables.py` | SQLAlchemy table definitions (what is stored) |
 | `models.py` | Pydantic request/response schemas and validation (what the API accepts and returns) |
+| `energy.py` | Fuel or electric: what a car's amounts mean (stored unit, limits, the units it can show), one object per kind (strategy pattern) |
 | `utils.py` | Per-entry and overall statistics, CSV conversion |
 | `config.py` | Settings from `TANKIQ_*` environment variables |
+| `rate_limit.py` | Per-route request limits (SlowAPI), by client IP behind nginx |
 | `db.py` | Database engine, sessions and migrations on startup |
 | `server.py` | `create_app(settings)`: builds the app, cross-site request check, rate limiting, error handlers |
 | `cli.py` | Command line: create accounts |
@@ -214,8 +236,6 @@ MSYS_NO_PATHCONV=1 docker compose exec backup sh /scripts/restore-check.sh
 
 or run `export MSYS_NO_PATHCONV=1` once per Git Bash window. PowerShell, Command Prompt, macOS and Linux need nothing extra.
 
-**Upgrading from an earlier version?** Earlier versions stored entries in the SQLite file `data/fuel_log.db`, which the Docker setup no longer uses. To carry them over: export them as CSV from the old version (or run the backend locally, which still reads that file, and export from there), then import the CSV in the new version.
-
 ---
 
 ## Local development
@@ -275,7 +295,7 @@ Paths below are relative to the backend; through the app they are prefixed with 
 
 All `/entries`, `/stats` and `/vehicles` routes require a signed-in user (otherwise `401`) and work only on that user's data; another user's entry or car ID returns `404`.
 
-An account can have up to 10 cars, and every fill-up belongs to one. The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or on the user's first car without it (so clients written before there could be more than one car keep working). Entries in responses carry their `vehicle_id`.
+An account can have up to 10 cars, and every fill-up belongs to one. A car holds up to 10,000 entries (500 on the shared demo, whose data is put back every day). The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or on the user's first car without it (so clients written before there could be more than one car keep working). Entries in responses carry their `vehicle_id`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -293,7 +313,7 @@ An account can have up to 10 cars, and every fill-up belongs to one. The `/entri
 | `GET` | `/vehicles/{id}` | One car |
 | `PUT` | `/vehicles/{id}` | Change a car's name, units or currency; stored entries do not change. Its `energy` can change only while it has no entries (`422`) |
 | `DELETE` | `/vehicles/{id}` | Delete a car and its entries; body `{"password": ...}`; the last car cannot be deleted (`422`) |
-| `GET` | `/health` | Health check |
+| `GET` | `/health` | Health check: 200 when the API and its database answer, 503 when the database does not |
 | `POST` | `/auth/login` | Sign in with `{"login": username or email, "password": ...}`; sets the session cookie |
 | `POST` | `/auth/logout` | Sign out (ends the session on the server) |
 | `GET` | `/auth/me` | The signed-in user, or `401` |
@@ -354,11 +374,28 @@ Efficiency is calculated as `distance / amount` (km/L or km/kWh), where `distanc
 pip install -r requirements-dev.txt
 pytest
 ruff check app tests && ruff format --check app tests   # lint and format
+pip-audit -r requirements.txt                           # known vulnerabilities
 ```
 
-Frontend, in `ui/`: `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
+**API types.** The frontend's TypeScript types for the API are generated from the backend's own description of it (OpenAPI, what `/docs` shows), not written by hand. After changing a Pydantic model or a route:
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
+```bash
+python scripts/export_openapi.py   # writes ui/openapi.json
+cd ui && npm run generate:api      # writes ui/src/types/api.ts
+```
+
+A backend test fails while `ui/openapi.json` is out of date, and CI's frontend job fails while `api.ts` is; then `npm run type-check` shows every place the frontend has to follow the change.
+
+**Python dependencies** are listed with the versions allowed in `requirements.in` (runtime) and `requirements-dev.in` (tests and tools). `requirements.txt` and `requirements-dev.txt` are generated from them with every package pinned, for Linux and Windows alike. After editing an `.in` file, regenerate both with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.in --universal --python-version 3.12 --no-header -o requirements.txt
+uv pip compile requirements-dev.in --universal --python-version 3.12 --no-header -c requirements.txt -o requirements-dev.txt
+```
+
+Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src/utils/units.ts](ui/src/utils/units.ts) against hand-worked values, and the CSV format in [ui/src/utils/csv.ts](ui/src/utils/csv.ts)), `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), audits the dependencies (pip-audit, npm audit), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
 
 The suite covers models, utilities, database operations, migrations, sign-in, data isolation between users ([tests/test_isolation.py](tests/test_isolation.py)) and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
 

@@ -1,21 +1,12 @@
 // ui/src/types/Vehicle.ts
-import type { AmountUnit, DistanceUnit, EfficiencyUnit, Energy } from '../utils/units';
+// Generated from the backend's models (see FuelEntry.ts and src/types/api.ts).
+import type { components } from './api';
 
 /**
- * One of the user's cars (/vehicles): what it runs on, and the units and
- * currency its entries are shown in. Its energy decides which units fit.
+ * One of the user's cars (/vehicles): what it runs on (`energy`: fuel or
+ * electric, fixed once the car has entries), and the units and currency (ISO
+ * 4217, e.g. ILS) its entries are shown in. Its energy decides which units fit.
  */
-export interface VehicleSettings {
-  name: string;
-  /** fuel or electric; cannot change once the car has entries */
-  energy: Energy;
-  distance_unit: DistanceUnit;
-  amount_unit: AmountUnit;
-  efficiency_unit: EfficiencyUnit;
-  /** ISO 4217 code, e.g. ILS */
-  currency: string;
-}
+export type VehicleSettings = components['schemas']['VehicleSettings'];
 
-export interface Vehicle extends VehicleSettings {
-  id: number;
-}
+export type Vehicle = components['schemas']['VehicleOut'];

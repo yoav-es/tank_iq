@@ -2,8 +2,86 @@
 
 All notable changes to TankIQ are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
+Versions follow [semantic versioning](https://semver.org/): MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling. From 3.2.0 on, a version is a release: changes collect under Unreleased until a commit "Release vX.Y.Z" names them and is tagged `vX.Y.Z`. From 2.0.0 to 3.1.15 every commit had its own version.
 Versions before 1.1.0 were assigned retroactively from the git history.
+
+## [Unreleased]
+
+### Added
+- Unit tests for the CSV format ([ui/src/utils/csv.ts](ui/src/utils/csv.ts)): which header rows are accepted, quoted notes with commas and quotes, Windows line endings, rows that are dropped, the formula guard, and that an exported file imports back unchanged.
+
+### Changed
+- The Log page is split into parts with one job each, as an outside review suggested (`LogView.vue` was 958 lines; now 383). The list of fill-ups (table and phone cards) is `EntryList.vue`, the edit dialog `EntryDialog.vue` and the page buttons `PageNav.vue`; adding, saving and deleting with Undo are in the composable `useEntryActions.ts`, and CSV import and export in `useCsv.ts`. Nothing changes on screen. On the way, the export no longer builds columns it never writes, and the header check on import is one function (`isKnownHeader`) instead of two slightly different ones.
+
+## [3.2.0] - 2026-12-09
+
+### Added
+- The frontend's API types are generated from the backend's OpenAPI description (`scripts/export_openapi.py` writes `ui/openapi.json`; `npm run generate:api` writes `ui/src/types/api.ts` with openapi-typescript), instead of being written by hand as a copy of the Python models. A backend test and a CI step fail when either file is out of date, so a model changed on one side and not the other no longer reaches users: the type check points at every place to follow. Found by an outside review.
+- Unit tests for the frontend's unit conversions ([ui/src/utils/units.ts](ui/src/utils/units.ts): km and miles, litres and gallons, prices, km/L, L/100 km, mpg, kWh), run with Vitest by `npm run test:unit` and in CI. They check the results against values worked out by hand, that every conversion comes back to where it started, and that no data shows as 0, not as infinity. Before, the conversions were only checked through the browser tests. Found by an outside review.
+
+### Changed
+- Amounts and prices are exact decimals (PostgreSQL `NUMERIC`, Python `Decimal`) instead of floats, and totals are rounded to the cent half up, like a till: 30.5 L at 7.97 is 243.09, as the pump prints, not 243.08. Distances, the odometer and efficiency stay floats. The API still sends ordinary JSON numbers. Migration 0011 changes the column type without changing any stored value. New amounts and prices are kept to a millionth of a unit. Found by an outside review.
+
+## [3.1.15] - 2026-12-09
+
+### Security
+- A car holds up to 10,000 entries, and a car of the shared demo account up to 500. Anyone can open the demo and, before, could import thousands of rows into it again and again, growing the database without limit until the daily reset. Adding past the limit is refused with a clear message; an import fills the car up to it and lists the rest as skipped. Found by an outside review.
+
+## [3.1.14] - 2026-12-09
+
+### Fixed
+- A new account's first requests, sent at the same moment, could each find no car and each create the default "My car". The request that creates it now locks the user's row first (`SELECT … FOR UPDATE`) and checks again, so the others wait and find that car. A test sends six first requests at once on PostgreSQL; without the lock it fails. Found by an outside review.
+
+## [3.1.13] - 2026-12-09
+
+### Documentation
+- README: badges for the CI status, version, license and the technologies, instead of the plain "Stack" line. Test counts brought up to date (about 240 backend tests, 61 browser test runs); the code-structure diagram and the layer table now include cars (`vehicleStore`, `useUnits`, the car routes and service), `energy.py` and `rate_limit.py`; the CI paragraph names the dependency audits; the paragraph on upgrading from the old SQLite file is gone.
+- The design notes are titled "design notes", not "frontend design", since they also record phase 4 and the ideas for later. Statements from before more than one car and electric cars (litre columns, one car per account, the `/vehicle` routes, a km-only odometer) are marked as superseded. `before-after.md` lists the `phase-4` tag.
+- The sample CSV uses the current header (`amount`, `price_per_unit`). Comments updated: `tables.py` (PostgreSQL in Docker, SQLite for development), `pyproject.toml` (points to the `.in` files; the `dev` extra includes ruff and pip-audit), `useChart.ts`, `account_api.py`. Leftover commented-out health checks and template remarks removed from the Dockerfiles and `docker-compose.yml`.
+- Found by a review of the documentation.
+
+## [3.1.12] - 2026-12-09
+
+### Fixed
+- The two CSV exports had their columns in different orders: `GET /entries/export/` wrote `id,date,amount,price_per_unit,distance,…`, so its files could not be imported on the Log page, which checks the header. It now writes the Log page's columns, `date,distance,amount,price_per_unit,odometer,notes` (without `id`). The Log page's hint on the import format names the odometer column. Found by a review of the documentation.
+
+## [3.1.11] - 2026-12-09
+
+### Changed
+- The overall statistics (in `GET /entries/` and `GET /stats/`) are added up from the database's sums per year, instead of loading every fill-up into Python a second time.
+- Statistics are logged at DEBUG instead of INFO on every request, and a car with no fill-ups yet is no longer a warning.
+
+### Removed
+- The warning that an average price above 20 per unit "looks unrealistic": it assumed a currency, and in yen or forints every car would trigger it. Found by an outside review.
+
+## [3.1.10] - 2026-12-09
+
+### Fixed
+- `GET /health` answered "ok" without touching the database, so Docker kept a backend that had lost its database marked healthy. It now runs `SELECT 1` and answers 503 when the database does not respond (the reason is logged, not shown). Found by an outside review.
+
+## [3.1.9] - 2026-12-09
+
+### Changed
+- Python dependencies are pinned: the versions allowed are listed in `requirements.in` and `requirements-dev.in`, and `requirements.txt` / `requirements-dev.txt` are generated from them with every package, including indirect ones, at an exact version (with markers for Linux- or Windows-only packages). Builds no longer pick up whatever was newest that day. Found by an outside review.
+
+### Security
+- CI audits the pinned Python packages for known vulnerabilities (`pip-audit`), next to the existing `npm audit` and image scan.
+
+## [3.1.8] - 2026-12-09
+
+### Security
+- The backend container runs as an unprivileged user (`tankiq`, uid 10001) instead of root, like the frontend's Nginx already did. Found by an outside review.
+
+## [3.1.7] - 2026-12-09
+
+### Fixed
+- CSV export (the Log page's Export CSV and `GET /entries/export/`) left out the odometer readings, so an export and import lost them. Both now have an `odometer` column before the notes, and the import reads it. Files without the column still import.
+- CSV export: a note starting with `=`, `+`, `-` or `@` was written as is, so a spreadsheet would run it as a formula. It now gets a leading `'` and shows as text; the import removes it again.
+
+## [3.1.6] - 2026-12-09
+
+### Fixed
+- Odometer: a distance worked out from two readings counted the fill-ups logged in between without a reading twice. With 10,000 and 11,000 km and a 500 km fill-up in between, the second reading got 1,000 km instead of 500, and the total distance and efficiency came out too high. The fill-ups in between are now subtracted, and if they already add up to more than the readings show, the distance is asked for. Found by an outside review.
 
 ## [3.1.5] - 2026-12-08
 

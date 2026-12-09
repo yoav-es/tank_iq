@@ -1,20 +1,12 @@
 // ui/src/types/User.ts
+// Generated from the backend's models (see FuelEntry.ts and src/types/api.ts).
+import type { components } from './api';
 
 /**
- * The signed-in user, as returned by /auth/login and /auth/me.
+ * The signed-in user, as returned by /auth/login and /auth/me. `is_demo`: the
+ * shared demo account, whose password cannot be changed and which cannot be deleted.
  */
-export interface User {
-  id: number;
-  username: string;
-  email: string;
-  /** The shared demo account: its password cannot be changed and it cannot be deleted. */
-  is_demo: boolean;
-}
+export type User = components['schemas']['UserOut'];
 
 /** Everything stored about the user, as downloaded from the Account page. */
-export interface AccountExport {
-  exported_at: string;
-  account: { username: string; email: string; created_at: string };
-  vehicles: unknown[];
-  entries: unknown[];
-}
+export type AccountExport = components['schemas']['AccountExport'];

@@ -13,8 +13,8 @@ This keeps each rule in one place and lets it be reused by other entry points
 """
 
 import logging
-from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from pydantic import ValidationError
@@ -23,6 +23,7 @@ from app.energy import FUEL, EnergyType, energy_type
 from app.models import (
     DEFAULT_VEHICLE,
     MAX_DISTANCE_KM,
+    MAX_ENTRIES_PER_CAR,
     MAX_VEHICLES,
     BulkImportResult,
     BulkImportSkipped,
@@ -32,14 +33,18 @@ from app.models import (
     FuelEntryCreate,
     FuelEntryDB,
     FuelEntryUpdate,
-    OverallStats,
     TimePeriodStats,
     VehicleOut,
     VehicleSettings,
 )
 from app.repositories import FuelEntryRepository, PeriodTotals, VehicleRepository
 from app.tables import FuelEntry, Vehicle
-from app.utils import calculate_entry_stats, convert_entries_to_csv, get_overall_stats
+from app.utils import (
+    calculate_entry_stats,
+    convert_entries_to_csv,
+    overall_stats_from_totals,
+    to_cents,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,15 +103,15 @@ def _to_period_stats(totals: PeriodTotals) -> TimePeriodStats:
     label = f"{totals.year:04d}"
     if totals.month is not None:
         label += f"-{totals.month:02d}"
-    amount = totals.total_amount
+    amount, cost = totals.total_amount, totals.total_cost
     return TimePeriodStats(
         period_label=label,
-        total_amount=round(amount, 2),
-        total_cost=round(totals.total_cost, 2),
+        total_amount=float(to_cents(amount)),
+        total_cost=float(to_cents(cost)),
         total_distance=round(totals.total_distance, 2),
         count=totals.count,
-        average_km_per_unit=round(totals.total_distance / amount, 2) if amount else 0.0,
-        average_cost_per_unit=round(totals.total_cost / amount, 2) if amount else 0.0,
+        average_km_per_unit=round(totals.total_distance / float(amount), 2) if amount else 0.0,
+        average_cost_per_unit=float(to_cents(cost / amount)) if amount else 0.0,
     )
 
 
@@ -205,7 +210,17 @@ class VehicleService:
         return first
 
     def _first_or_create(self) -> Vehicle:
+        """
+        The user's first car, created with the default settings when there is
+        none yet (a new account's first request). Two first requests at once
+        must not create two cars: the second waits for the first's lock on the
+        user, then finds the car it created.
+        """
         vehicle = self.repository.first()
+        if vehicle is not None:
+            return vehicle
+        self.repository.lock_owner()
+        vehicle = self.repository.first()  # created while this request waited?
         if vehicle is None:
             vehicle = self.repository.add(Vehicle(**DEFAULT_VEHICLE.model_dump()))
             logger.info("Created the default vehicle %s.", vehicle.id)
@@ -224,11 +239,17 @@ class EntryService:
         repository: FuelEntryRepository,
         distance_unit: str = "km",
         energy: EnergyType = FUEL,
+        max_entries: int = MAX_ENTRIES_PER_CAR,
     ):
         self.repository = repository
         # Only for messages: distances in them are given in the car's unit
         self.distance_unit = distance_unit
         self.energy = energy
+        # How many entries the car may hold (less on the shared demo)
+        self.max_entries = max_entries
+
+    def _full_message(self) -> str:
+        return f"This car is full: it can hold up to {self.max_entries:,} entries."
 
     def _amount_problem(self, data: FuelEntryBase) -> str | None:
         """Why the amount or price does not suit this car, or None."""
@@ -243,6 +264,8 @@ class EntryService:
     # --- Single entries ---
 
     def create(self, data: FuelEntryCreate) -> FuelEntryDB:
+        if self.repository.count() >= self.max_entries:
+            raise EntryRuleError(self._full_message())
         entry = self.repository.add(FuelEntry(**self._checked_row(data)))
         logger.info("Created entry %s.", entry.id)
         return _to_api(entry)
@@ -301,7 +324,16 @@ class EntryService:
                     "Enter the distance driven: there is no earlier odometer reading "
                     "to work it out from."
                 )
-            distance = round(odometer - before.odometer, 1)
+            # Fill-ups logged between the two readings without one already
+            # hold part of that distance: count it once.
+            logged = self.repository.distance_since(before, day, entry_id)
+            distance = round(odometer - before.odometer - logged, 1)
+            if distance <= 0:
+                raise EntryRuleError(
+                    f"The fill-ups since the reading on {before.date.isoformat()} already add up "
+                    f"to {self._distance_text(logged)}, more than this reading shows. "
+                    "Enter the distance driven."
+                )
             if distance > MAX_DISTANCE_KM:
                 raise EntryRuleError(
                     f"That is {self._distance_text(distance)} since the reading on "
@@ -327,9 +359,11 @@ class EntryService:
 
         Imported rows need their distance: an odometer reading is stored as
         given, without working out distances or checking it against other rows.
+        Rows that would take the car past its limit are skipped too.
         """
         valid: list[FuelEntry] = []
         skipped: list[BulkImportSkipped] = []
+        room = max(self.max_entries - self.repository.count(), 0)
         for index, row in enumerate(rows):
             try:
                 data = FuelEntryCreate.model_validate(row)
@@ -342,6 +376,9 @@ class EntryService:
             problem = self._amount_problem(data)
             if problem:
                 skipped.append(BulkImportSkipped(index=index, error=problem))
+                continue
+            if len(valid) >= room:
+                skipped.append(BulkImportSkipped(index=index, error=self._full_message()))
                 continue
             valid.append(FuelEntry(**_to_row(data)))
 
@@ -361,36 +398,35 @@ class EntryService:
         return [_to_api(entry) for entry in self.repository.list()]
 
     def list_with_stats(self) -> EntryList:
-        entries = self.repository.list()
         return EntryList(
-            entries=[_to_api(entry) for entry in entries],
-            overall_stats=self._overall_stats(entries),
+            entries=[_to_api(entry) for entry in self.repository.list()],
+            overall_stats=self._overall_stats(),
         )
 
     def detailed_stats(self) -> DetailedStats:
-        monthly, yearly = self._period_stats()
-        return DetailedStats(
-            overall_stats=self._overall_stats(self.repository.list(), monthly, yearly),
+        return self._overall_stats(detailed=True)
+
+    def _overall_stats(self, detailed: bool = False) -> Any:
+        """
+        Overall statistics from the database's sums per year, not from every
+        entry loaded into Python. detailed: return DetailedStats, with the
+        monthly and yearly stats as well.
+        """
+        monthly_totals = self.repository.totals_by_period(by_month=True)
+        yearly_totals = self.repository.totals_by_period(by_month=False)
+        monthly = [_to_period_stats(t) for t in monthly_totals]
+        yearly = [_to_period_stats(t) for t in yearly_totals]
+        overall = overall_stats_from_totals(
+            total_amount=sum((t.total_amount for t in yearly_totals), Decimal(0)),
+            total_distance=sum(t.total_distance for t in yearly_totals),
+            total_cost=sum((t.total_cost for t in yearly_totals), Decimal(0)),
+            entry_count=sum(t.count for t in yearly_totals),
             monthly_stats=monthly,
             yearly_stats=yearly,
         )
-
-    def _period_stats(self):
-        monthly = [_to_period_stats(t) for t in self.repository.totals_by_period(by_month=True)]
-        yearly = [_to_period_stats(t) for t in self.repository.totals_by_period(by_month=False)]
-        return monthly, yearly
-
-    def _overall_stats(
-        self,
-        entries: Sequence[FuelEntry],
-        monthly: list[TimePeriodStats] | None = None,
-        yearly: list[TimePeriodStats] | None = None,
-    ) -> OverallStats:
-        if monthly is None or yearly is None:
-            monthly, yearly = self._period_stats()
-        return get_overall_stats(
-            [_to_dict(entry) for entry in entries], monthly_stats=monthly, yearly_stats=yearly
-        )
+        if not detailed:
+            return overall
+        return DetailedStats(overall_stats=overall, monthly_stats=monthly, yearly_stats=yearly)
 
     # --- Export ---
 

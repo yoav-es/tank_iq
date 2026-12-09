@@ -1,100 +1,40 @@
-// ui/src/types/fuelEntry.ts
+// ui/src/types/FuelEntry.ts
 import type { UnitFormat } from '../utils/units';
+import type { components } from './api';
+
+// The API's own types, generated from the backend's OpenAPI description
+// (src/types/api.ts, `npm run generate:api`): they cannot drift from the
+// Python models, because CI fails when the generated file is out of date.
+type Schemas = components['schemas'];
 
 /**
- * Base model shared across all fuel entry types.
+ * A new or changed entry, as sent to the API. Amounts are in the car's base
+ * unit (litres or kWh). The distance may be left out (null) when an odometer
+ * reading is given: the server works it out from the previous reading.
  */
-export interface FuelEntryBase {
-  /** Date of entry in YYYY-MM-DD format (nullable) */
-  date: string | null;
-  /** How much went in, in the car's base unit: litres of fuel or kWh */
+export type FuelEntryInput = Omit<Schemas['FuelEntryCreate'], 'amount' | 'price_per_unit'> & {
+  // The API also takes these as text (they are exact decimals there); the app sends numbers
   amount: number;
-  /** Price per base unit (per litre or per kWh) */
   price_per_unit: number;
-  /** Distance driven since last fill */
-  distance: number;
-  /** Optional notes for the entry */
-  notes?: string | null;
-  /** Odometer reading at this fill-up in km, when one was given */
-  odometer?: number | null;
-}
+};
 
-/**
- * Input model used for creating or updating entries.
- * The distance may be left out (null) when an odometer reading is given:
- * the server works it out from the previous reading.
- */
-export interface FuelEntryInput extends Omit<FuelEntryBase, 'distance'> {
-  distance: number | null;
-}
+/** A stored entry, with its calculated total cost and km per unit (km/L or km/kWh). */
+export type FuelEntryDB = Schemas['FuelEntryDB'];
 
-/**
- * Database/output model including calculated fields.
- */
-export interface FuelEntryDB extends FuelEntryBase {
-  /** Unique identifier */
-  id: number;
-  /** The car this fill-up belongs to */
-  vehicle_id: number;
-  /** Total cost for this entry */
-  total_cost: number;
-  /** Efficiency in km per base unit (km/L or km/kWh) */
-  km_per_unit: number;
-}
+/** Totals and averages over all of a car's entries. */
+export type OverallStats = Schemas['OverallStats'];
 
-/**
- * Aggregated overall statistics across all entries.
- */
-export interface OverallStats {
-  total_distance: number;
-  total_amount: number;
-  total_cost: number;
-  entry_count: number;
-  average_km_per_unit: number;
-  average_cost_per_unit: number;
-  best_month_efficiency: number;
-  best_year_efficiency: number;
-}
+/** Totals and averages for one month ("2024-07") or year ("2023"). */
+export type TimePeriodStats = Schemas['TimePeriodStats'];
 
-/**
- * Aggregated statistics for a specific time period (month or year).
- */
-export interface TimePeriodStats {
-  /** Label for the period (e.g., "2024-07" or "2023") */
-  period_label: string;
-  total_amount: number;
-  total_cost: number;
-  total_distance: number;
-  count: number;
-  average_km_per_unit: number;
-  average_cost_per_unit: number;
-}
+/** GET /stats/: overall, monthly and yearly statistics. */
+export type DetailedStats = Schemas['DetailedStats'];
 
-/**
- * Detailed statistics response model (GET /stats/).
- */
-export interface DetailedStats {
-  overall_stats: OverallStats;
-  monthly_stats: TimePeriodStats[];
-  yearly_stats: TimePeriodStats[];
-}
+/** POST /entries/bulk: how many rows were imported, and why the others were skipped. */
+export type BulkImportResult = Schemas['BulkImportResult'];
 
-/**
- * Bulk import response (POST /entries/bulk).
- * `skipped` lists rows that failed validation, by their position in the request.
- */
-export interface BulkImportResult {
-  imported: number;
-  skipped: { index: number; error: string }[];
-}
-
-/**
- * List response model (GET /entries/).
- */
-export interface EntryListResponse {
-  entries: FuelEntryDB[];
-  overall_stats: OverallStats;
-}
+/** GET /entries/: a car's entries, newest first, with its overall statistics. */
+export type EntryListResponse = Schemas['EntryList'];
 
 /**
  * What the fill-up form holds: numbers stay empty (null) until typed, instead of showing 0.
@@ -139,7 +79,13 @@ const round = (value: number, decimals: number): number => Number(value.toFixed(
  * to 0.1, the rest to 0.01): saving unchanged in miles or gallons can move a
  * stored value by that rounding; in km, litres and kWh nothing changes.
  */
-export function formFromEntry(entry: FuelEntryBase, u: UnitFormat): FuelEntryForm {
+export function formFromEntry(
+  entry: Pick<
+    FuelEntryDB,
+    'date' | 'odometer' | 'distance' | 'amount' | 'price_per_unit' | 'notes'
+  >,
+  u: UnitFormat,
+): FuelEntryForm {
   return {
     date: entry.date ?? '',
     odometer: entry.odometer == null ? null : round(u.distanceValue(entry.odometer), 0),

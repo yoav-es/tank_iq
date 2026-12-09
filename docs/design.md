@@ -1,9 +1,9 @@
-# TankIQ: frontend design
+# TankIQ: design notes
 
-This document describes how TankIQ looks and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It is the plan for the redesign in phase 3, and the record of how it was built: each page below has screenshots of the result.
+This document describes how TankIQ looks and works, and why: what the interface was like, what was wrong with it, which options were considered and what was decided. It began as the plan for the redesign in phase 3 and the record of how it was built (each page below has screenshots of the result). Later sections record the steps after it, phase 4 (more than one car, electric cars) and the ideas for later (section 10), with the decisions made along the way.
 
 - **Stack:** Vue 3, TypeScript, Pinia and Chart.js, built with Vite. Styles are plain CSS with custom properties (design tokens) in [`ui/src/main.css`](../ui/src/main.css).
-- **Status:** the redesign is built. Done: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0) type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1) the layout with a phone menu (B1, version 2.4.0) the Log page (B2, version 2.5.0) the Dashboard (B3, version 2.6.0) Statistics (B4, version 2.7.0) and Account, Login and Privacy (B5, version 2.8.0): every page now follows the design.
+- **Status:** the redesign is built. Done: the colours (A2, version 2.1.0), the buttons (A3, version 2.2.0), type, numbers and icons (A4, version 2.3.0), the automated accessibility check (A5, version 2.3.1), the layout with a phone menu (B1, version 2.4.0), the Log page (B2, version 2.5.0), the Dashboard (B3, version 2.6.0), Statistics (B4, version 2.7.0) and Account, Login and Privacy (B5, version 2.8.0): every page now follows the design.
 
 ---
 
@@ -109,7 +109,7 @@ Every effect shows a change or a result: content arriving, a value being added, 
 
 ### 6. A wheel in the background
 
-A large, faded wheel outline behind the content gives the app character without competing with the data. A wheel was chosen over a fuel pump because the logo already shows a pump, and because a wheel fits any car, including a possible electric-car mode later.
+A large, faded wheel outline behind the content gives the app character without competing with the data. A wheel was chosen over a fuel pump because the logo already shows a pump, and because a wheel fits any car, which also suits the electric cars added in 3.0.0.
 
 ---
 
@@ -276,10 +276,10 @@ Phase 3 is finished (tag `phase-3`, 2.12.3). The steps below, odometer entry, th
 A "Your car" card on the Account page: a name, and the units every page shows and every form takes. Distance in kilometres or miles; fuel in liters, US or UK gallons; efficiency as km/L, L/100 km or mpg (US or UK); and a currency from a list of 25.
 
 Decisions made while building it:
-- **Fill-ups are stored in km, liters and price per liter, always.** The vehicle only says how to show and take them, and the frontend converts at the edge (`ui/src/utils/units.ts`, the only file that does unit maths). Switching to miles rewrites nothing, so switching back is exact and the API, CSV files and statistics stay in one system.
-- **Comparisons stay on the stored km/L.** "Better than your average", best month, sorting by efficiency and the insights are all decided in km/L, where higher is always better; only the number shown changes. So L/100 km, where the lower number is the better one, came out right without special cases, and the Dashboard says "better than" or "worse than" instead of "below". This is the groundwork for electric cars (kWh/100 km).
+- **Fill-ups are stored in km, liters and price per liter, always** (since 3.0.0: `amount` in the car's base unit, litres or kWh, and `price_per_unit`; see E2). The vehicle only says how to show and take them, and the frontend converts at the edge (`ui/src/utils/units.ts`, the only file that does unit maths). Switching to miles rewrites nothing, so switching back is exact and the API, CSV files and statistics stay in one system.
+- **Comparisons stay on the stored km/L** (since 3.0.0: `km_per_unit`, km/L or km/kWh). "Better than your average", best month, sorting by efficiency and the insights are all decided in km/L, where higher is always better; only the number shown changes. So L/100 km, where the lower number is the better one, came out right without special cases, and the Dashboard says "better than" or "worse than" instead of "below". This is the groundwork for electric cars (kWh/100 km).
 - **The currency is a label;** amounts are never converted (there are no exchange rates in a fuel log). Symbols are the short local ones ("$", "€", "₪"), not British English's "US$".
-- **A vehicle table, one per account for now.** Entries are not linked to it yet: that, and more than one car, is the next step. The table name and the `/vehicle` endpoint are already the right shape for it.
+- **A vehicle table, one per account at the time** (superseded: more than one car and linked entries came with E1 in 2.13.0, and the `/vehicle` endpoint was replaced by `/vehicles` and removed in 3.0.0).
 - **The form takes values in the user's units** and converts on saving. Editing a fill-up shows it rounded to what the fields take (0.1 mi, 0.01 gal), so saving it unchanged in miles or gallons can move a stored value by that rounding; in km and liters nothing moves. Undo after a delete restores the stored values directly, without converting.
 - **The server's odometer messages use the user's distance unit** ("higher than 10,000 mi"); the input limits are converted for the browser's own checks.
 - **The demo's units are put back every day** with its data, so one visitor switching to miles does not leave it that way for the next.
@@ -301,7 +301,7 @@ Decisions made while building it:
 
 ### Odometer entry (D1, 2.9.0)
 
-An optional "Odometer (km)" field before the distance, in the new fill-up card and the edit dialog. With a reading, the distance may stay empty (its placeholder then says "Automatic"); the server works it out as this reading minus the latest earlier one. The Log shows the reading in small text under the date ("at 84,620 km"), and on a phone in the card's second line.
+An optional "Odometer" field before the distance (labelled in the car's distance unit since D2, "Odometer (km)" or "(mi)"), in the new fill-up card and the edit dialog. With a reading, the distance may stay empty (its placeholder then says "Automatic"); the server works it out as this reading minus the latest earlier one, less the distance of any fill-ups logged in between without a reading (they already hold part of it; fixed in 3.1.6, before that they were counted twice). If those already add up to more than the readings show, the distance is asked for. The Log shows the reading in small text under the date ("at 84,620 km"), and on a phone in the card's second line.
 
 Decisions made while building it:
 - **The server works the distance out, not the browser,** so the rule lives in one place and any client gets the same answer. It sees all readings; the page only sees what it has loaded.
@@ -309,8 +309,8 @@ Decisions made while building it:
 - **The first reading needs a distance:** there is nothing before it to subtract. A gap of more than one tank's range (5,000 km) asks for the distance too, because a fill-up is probably missing.
 - **A distance is worked out once, when saved.** Editing or deleting another fill-up later does not change it: no stored number changes without the user touching that fill-up.
 - **A typed distance wins** over the readings (for example after a trip-meter reset or a missed fill-up).
-- **CSV import and export keep their columns;** imported rows need a distance. The JSON account export includes the readings.
-- **Kilometres only for now:** units and currency per vehicle are step D2.
+- **CSV import and export** have an `odometer` column since 3.1.7, before the notes (an outside review found that an export and import lost the readings); files without it still import. Imported rows need a distance. The JSON account export includes the readings.
+- **Kilometres only at first;** readings follow the car's distance unit since D2 (2.11.0).
 
 ### Parked: offline mode (C2)
 
@@ -328,7 +328,7 @@ An account has up to 10 cars, and every fill-up belongs to one. A Car menu, unde
 
 Decisions made while building it:
 - **The picker appears only with a second car.** An account with one car, the demo included, looks exactly as before.
-- **Entry routes take `?vehicle_id=`, and default to the first car.** Clients from before (and the old `/vehicle` routes, now deprecated) keep working unchanged, so this was a minor version, not a major one.
+- **Entry routes take `?vehicle_id=`, and default to the first car.** Clients from before (and the old `/vehicle` routes, deprecated then and removed in 3.0.0) kept working unchanged, so this was a minor version, not a major one.
 - **The database refuses an entry on another user's car.** An entry's `(vehicle_id, user_id)` is a foreign key to `(vehicles.id, vehicles.user_id)`, so the rule holds even for code that skips the repository. The repository is scoped to user and car as well, and another user's car is a 404, like one that does not exist.
 - **Existing data moved in three steps** (migration 0009): add the column, link every entry to its user's first car (creating the default car where there was none), then make it required.
 - **Odometer readings are per car,** and their messages use that car's distance unit.
@@ -360,6 +360,15 @@ The other common route is a versioned API: keep `/v1` frozen with the old fields
 ### Decided against: comparing cars (E3)
 
 E3 would have put the user's cars side by side. Efficiency cannot be compared across kinds (km/L and kWh/100 km measure different things), so the comparison would have been cost per km. It was dropped: TankIQ is for personal use, and someone with two cars mostly wants to know what each one costs, not to rank them. Cost per km is kept as an option for each car's own statistics (section 10).
+
+### Exact money (3.2.0)
+
+Amounts and prices were stored as floats, which cannot hold most decimal fractions exactly: 39.23 is kept as 39.229999…, and 30.5 L at 7.97 came to 243.08499999999998, which rounded to 243.08 while the pump printed 243.09. An outside review flagged it, as any backend reviewer would.
+
+Decisions made while building it:
+- **Exact where the value is written down, float where it is measured.** `amount` and `price_per_unit` are NUMERIC in the database and `Decimal` in Python, and a total is rounded to the agora half up, like a till. Distance, the odometer and efficiency stay floats: they are measurements, and their error is far below the float's.
+- **The API still sends plain JSON numbers.** By default, Pydantic sends a `Decimal` as text (`"7.70"`) so nothing on the way can change it. The browser reads every JSON number as a float anyway, so text would only have moved the conversion into the frontend. The exact part is the storage and the sums, where the rounding happens.
+- **No stored value changed.** Migration 0011 converts each float to the shortest decimal that is the same number, so 39.23 stays 39.23, with no fixed scale and so no rounding. New input is kept to a millionth of a unit: finer digits are only conversion noise (10 US gallons arrive as 37.854117840000004 L).
 
 ## 10. Future development options
 
