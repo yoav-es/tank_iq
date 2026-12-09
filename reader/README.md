@@ -66,6 +66,50 @@ docker run --rm -v "$PWD:/w" -w /w ghcr.io/astral-sh/uv:python3.13-bookworm-slim
 
 `data/photos/` and `data/labels.csv` are not in the repository (see `.gitignore`): the photos show a station, a date and a time. `scripts/add_photos.py` adds new photos: it makes every copy upright, strips all metadata (GPS, phone model, time taken), shrinks it and checks that nothing is left, then labels it from TankIQ's CSV export by the date in the phone's file name. Cover card numbers, plates and names first, with a solid box.
 
+## Teaching it other receipts and displays
+
+The two halves learn differently: receipts are read by **rules** (nothing is trained), displays by the 7-segment reader and a **trained model**. Whatever is changed, it is done only when the scores say so: run them before and after (last part of this section).
+
+### Receipts in another format
+
+Tesseract reads the text; `src/reader/fields.py` decides which numbers are litres, price and total.
+
+1. **Language:** Tesseract runs with Hebrew and English (`lang="heb+eng"` in `src/reader/ocr.py`). For another language, install its data in the `Dockerfile` (`tesseract-ocr-<code>`, e.g. `tesseract-ocr-ara`) and add it to `lang`.
+2. **What a plausible fill-up is:** `LITRES`, `PRICE` and `TOTAL` at the top of `fields.py`. `PRICE` is 4 to 12 shekels a litre, so a price of $3.49 a gallon is never accepted. Other units or currencies need their own limits (and for gallons, the app to know the receipt's unit: today the reader always answers in litres).
+3. **How the numbers are printed:** `NUMBER` in `fields.py` finds numbers with 2 or 3 decimals, and litres and price are taken from those with 3. A receipt that prints the price with 2 decimals (7.52) is not read; allowing it made wrong answers in testing (step 8), so try it only with photos to measure it on.
+
+### The display model
+
+The model is trained only on **drawn** rows of digits (`train/rows.py`), never on photos. Training runs in its own build stage with PyTorch, which the service does not carry:
+
+```bash
+docker build --target train -t tankiq-reader-train .
+docker run --rm --shm-size=2g -v "$PWD:/app" -w /app/train tankiq-reader-train python train.py 6000
+```
+
+- About 50 minutes on a laptop CPU for 6,000 steps; it prints its scores every 1,000 steps. `--shm-size` gives the 10 processes that draw the training rows room to share them.
+- It writes `src/reader/models/digits.onnx` (the model the service runs) and `digits.json` (its scores). Both scores, on the training styles and on the held-out font (`HELD_OUT` in `rows.py`, never trained on), should end near 100%. A low held-out score means the model learned the fonts, not the digits.
+- Rebuild the service image afterwards (`docker build -t tankiq-reader .`): the model is copied into it.
+
+**A new display style** (another car's trip meter, another pump): add a function to `train/rows.py` that draws a row in that style, like `seven_segment`, `font_row` and `dot_matrix`, and pick it in `sample()`. Look at real crops of the display first (thickness, gaps between segments, slant, a unit like "km" beside the number) and draw those. `scripts/stress.py` draws whole photos of displays the same way, for testing.
+
+**Training on real photos** is not built. It would need the photos' rows cut out (`regions.candidates` in `src/reader/regions.py` gives the candidate areas), each labelled with its text, and mixed into the `Rows` dataset in `train/train.py`. Keep some photos out of training entirely, to test on.
+
+**What the model may decide** is set in `src/reader/read.py`, not by the model: it confirms the 7-segment reader or corrects one digit of a number that reader found, and a pump reading counts only when litres × price = total. Loosen that only when a fair test shows the model is right on its own.
+
+### Checking a change
+
+In this order, with the scores from before the change at hand:
+
+```bash
+docker run --rm tankiq-reader python -m pytest -q -p no:cacheprovider tests
+docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_receipts.py     # needs data/ (below)
+docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
+docker run --rm -v "$PWD:/app" tankiq-reader-stress python scripts/stress.py 60 9   # a seed not used before
+```
+
+A wrong answer is what counts: the app fills it in. A change that reads more photos but adds a wrong answer is not an improvement; one that leaves more "not sure" but removes a wrong answer usually is. Score the **test** photos only at the end, without changing anything for them afterwards, or they stop being a fair test.
+
 ## Results so far
 
 The first rows were measured on 8 labelled photos the rules were tuned on, so they are optimistic. The fair test below them used photos added afterwards.
@@ -147,7 +191,7 @@ It is trained only on drawn rows (`train/rows.py`): 7-segment digits of every th
 
 ```bash
 docker build --target train -t tankiq-reader-train .
-docker run --rm -v "$PWD:/app" -w /app/train tankiq-reader-train python train.py 6000   # about 50 minutes on a CPU
+docker run --rm --shm-size=2g -v "$PWD:/app" -w /app/train tankiq-reader-train python train.py 6000   # about 50 minutes on a CPU
 ```
 
 After 6,000 steps it reads 100% of drawn test rows exactly, in the training styles and in the held-out font. It is exported to ONNX (1.4 MB) and run by OpenCV, so the service has no PyTorch. In a photo, `regions.py` proposes every line-shaped group of marks; the model reads them all, and what a number looks like decides what it is: a trip has one decimal, a pump total two, litres and price three.

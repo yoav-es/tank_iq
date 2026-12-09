@@ -3,7 +3,7 @@
 Trains the display model on drawn rows (train/rows.py) and exports it for the reader.
 
     docker build --target train -t tankiq-reader-train .
-    docker run --rm -v "$PWD:/app" -w /app/train tankiq-reader-train python train.py [steps]
+    docker run --rm --shm-size=2g -v "$PWD:/app" -w /app/train tankiq-reader-train python train.py [steps]
 
 The model reads a whole row at once: convolutions turn the 32 x 160 picture
 into 40 columns, each giving a probability for every character and for
