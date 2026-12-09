@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.9] - 2026-12-09
+
+### Changed
+- Python dependencies are pinned: the versions allowed are listed in `requirements.in` and `requirements-dev.in`, and `requirements.txt` / `requirements-dev.txt` are generated from them with every package, including indirect ones, at an exact version (with markers for Linux- or Windows-only packages). Builds no longer pick up whatever was newest that day. Found by an outside review.
+
+### Security
+- CI audits the pinned Python packages for known vulnerabilities (`pip-audit`), next to the existing `npm audit` and image scan.
+
 ## [3.1.8] - 2026-12-09
 
 ### Security

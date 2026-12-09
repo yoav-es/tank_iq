@@ -31,7 +31,7 @@ The script creates the settings file with a random database password, builds and
 - **Security and privacy by design** – server-side sessions with hashed tokens, Argon2id passwords, CSRF origin checks, rate limits in nginx and the API, a strict content security policy, masked IP addresses in logs, data export and account deletion, and a [privacy notice](ui/src/views/PrivacyView.vue).
 - **Careful domain logic** – fuel stored in one system and converted only at the screen ([ui/src/utils/units.ts](ui/src/utils/units.ts)), so L/100 km (where lower is better) needed no special cases; distances worked out from odometer readings, checked against each other.
 - **Tests at every level** – about 190 backend tests (pytest) and 55 browser test runs (Playwright) that drive the real app in Docker, including accessibility scans and hand-worked unit conversions.
-- **CI on every push** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) – lint, formatting, types, both test suites (the backend's also on PostgreSQL), the Docker build with smoke and browser tests, a dependency audit and an image scan.
+- **CI on every push** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) – lint, formatting, types, both test suites (the backend's also on PostgreSQL), the Docker build with smoke and browser tests, dependency audits (pip-audit and npm audit) and an image scan. Python packages are pinned to exact versions, so every build installs the same ones.
 - **An interface designed on purpose** – the [design document](docs/design.md) records the review of the old design, the options and the decisions, with before-and-after screenshots; light and dark themes, keyboard and screen-reader support, an installable PWA.
 
 ---
@@ -354,6 +354,14 @@ Efficiency is calculated as `distance / amount` (km/L or km/kWh), where `distanc
 pip install -r requirements-dev.txt
 pytest
 ruff check app tests && ruff format --check app tests   # lint and format
+pip-audit -r requirements.txt                           # known vulnerabilities
+```
+
+**Python dependencies** are listed with the versions allowed in `requirements.in` (runtime) and `requirements-dev.in` (tests and tools). `requirements.txt` and `requirements-dev.txt` are generated from them with every package pinned, for Linux and Windows alike. After editing an `.in` file, regenerate both with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.in --universal --python-version 3.12 --no-header -o requirements.txt
+uv pip compile requirements-dev.in --universal --python-version 3.12 --no-header -c requirements.txt -o requirements-dev.txt
 ```
 
 Frontend, in `ui/`: `npm run lint` (ESLint), `npm run format:check` (Prettier; `npm run format` fixes), `npm run type-check` (vue-tsc).

@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (lint, format, tests)
+    name: Backend (audit, lint, format, tests)
     runs-on: ubuntu-latest
     # Throwaway PostgreSQL (same version as docker-compose.yml) for the second test run
     services:
@@ -42,6 +42,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
+      - name: Dependency audit (known vulnerabilities in the pinned runtime packages)
+        run: pip-audit -r requirements.txt --progress-spinner off
       - run: ruff check app tests
       - run: ruff format --check app tests
       - name: Tests on SQLite
