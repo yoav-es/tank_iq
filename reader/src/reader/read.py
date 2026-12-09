@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from reader.display import SURE, Digit, read_pump, read_trip
-from reader.fields import find_fields
+from reader.fields import LITRES, PRICE, TOTAL, find_fields
 from reader.privacy import MAX_SIDE
 from reader.receipt import receipt_texts
 
@@ -87,9 +87,20 @@ def _read_receipt(photo: np.ndarray) -> dict[str, Field]:
     }
 
 
+# No fill-up drives further than this on one tank: a longer "trip" is a misread
+MAX_TRIP_KM = 1500.0
+
+
+def _within(value: float | None, limits: tuple[float, float]) -> bool:
+    return value is not None and limits[0] <= value <= limits[1]
+
+
 def _read_pump(photo: np.ndarray) -> dict[str, Field]:
     total, litres, digits = read_pump(photo)
-    sure = _all_sure(digits) and total is not None and litres is not None
+    # The two numbers check each other, like a receipt's three: total / litres
+    # must be a price per litre that exists
+    sure = (_all_sure(digits) and _within(litres, LITRES) and _within(total, TOTAL)
+            and _within(total / litres, PRICE))
     return {
         "amount": Field(litres, sure),
         # The screen's price line is too small to read; total / litres is not
@@ -101,7 +112,13 @@ def _read_pump(photo: np.ndarray) -> dict[str, Field]:
 
 def _read_trip(photo: np.ndarray) -> dict[str, Field]:
     km, digits = read_trip(photo)
-    return {"distance": Field(km, km is not None and _all_sure(digits))}
+    # At least "12.3": one digit before the decimal and one after is too little to
+    # tell a trip from a stray mark, and nobody refuels after 1 km
+    # Nothing but 1s is what a display with separate segments gives when each
+    # upright segment is taken for a digit
+    sure = (_all_sure(digits) and len(digits) >= 3 and _within(km, (0.0, MAX_TRIP_KM))
+            and any(d.char != "1" for d in digits))
+    return {"distance": Field(km, sure)}
 
 
 READERS = {"receipt": _read_receipt, "pump": _read_pump, "trip": _read_trip}

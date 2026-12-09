@@ -68,3 +68,14 @@ def test_the_decimal_point_comes_from_the_display_format():
     digits = [Digit(c, 1.0) for c in "31886"]
     assert as_number(digits, 2) == 318.86
     assert as_number(digits[:2], 2) is None
+
+
+def test_a_lone_segment_is_never_a_sure_1():
+    """On displays whose segments do not touch, one upright segment is a "1"-shaped
+    blob half the row's height: it must not be read as a sure 1."""
+    lone = np.zeros((100, 60), np.uint8)
+    lone[6:48, 50:60] = 255  # segment b alone, top half
+    gap = np.zeros((100, 15), np.uint8)
+    row = np.hstack([draw("4"), gap, lone, gap, draw("2")])
+    digits = read_row(row, [(0, 0, row.shape[1], row.shape[0])])
+    assert digits[1].margin == 0.0

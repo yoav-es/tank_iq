@@ -100,6 +100,32 @@ The tilt is now measured from the text, not the paper's outline: turned the righ
 
 Trying many angles (−9 to 9 degrees) also found most receipts but was 20 seconds each and gave one wrong answer: every extra angle is another chance for misread numbers to multiply out by accident. The pass set was chosen as a rule (both reading modes at every angle), not the best-scoring combination on these 19 receipts, which looked arbitrary and would have fitted these photos rather than receipts in general.
 
+### Stress test with drawn photos (step 8)
+
+`scripts/stress.py` draws receipts, trip meters and pump screens unlike the sample photos, with known numbers: other fonts, Hebrew or English, prices with 2 decimals, VAT and card lines, discount receipts, displays in other colours, thicknesses and slants with segments that do not touch, a second number beside the trip meter, a price row on the pump, glare, blur, perspective and JPEG compression. It needs fonts the service does not, so it runs in its own build stage:
+
+```bash
+docker build --target stress -t tankiq-reader-stress .
+docker run --rm -v "$PWD:/app" tankiq-reader-stress python scripts/stress.py 60 3   # 60 of each, seed 3
+```
+
+The first run (60 of each) gave 33 wrong answers given as sure. Each kind of mistake got a safeguard, and the sample photos still score exactly as before:
+
+- **Discount receipts** print the list price and the total before the discount, and litres × list price is that total. When a second set multiplies out and is read at least half as often as the best one, the receipt is ambiguous: no answer. (A misread that multiplies out by accident is read once or twice, against the printed numbers' ten.)
+- **Displays whose segments do not touch:** a lone upright segment looked exactly like a sure 1. A digit must now span 60% of the row's height (real digits measured 70% or more); a trip of nothing but 1s is not trusted either.
+- **Numbers that cannot be true:** a trip under 3 digits or over 1,500 km, and a pump reading whose total / litres is not a price per litre that exists, are never sure.
+- A price printed with 2 decimals is still not read: allowing it let misread numbers multiply out (3 wrong answers on the test photos).
+
+On a fresh set of drawings (seed 3) after the safeguards:
+
+| | Right | Not sure | Wrong |
+|---|---|---|---|
+| Receipts | 29 | 31 | **0** |
+| Trip meters | 0 | 59 | **1** |
+| Pump screens | 2 | 55 | **3** |
+
+So receipts carry over to other styles, and are never wrong. The displays do not: the 7-segment reader was written for one car and one pump, and on other displays it mostly answers not sure, and is still sometimes wrong where the layout differs: a speedometer taller than the trip meter is taken for it, and a pump's price row the size of the others is taken for the litres.
+
 ## Next
 
 - Fewer "not sure" receipts: 3 of 13 dev receipts and 3 of 8 test receipts are still not read.

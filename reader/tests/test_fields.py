@@ -25,3 +25,17 @@ def test_nothing_that_adds_up_gives_none_rather_than_a_guess():
 
 def test_spellings_try_every_8_and_9_as_a_zero():
     assert spellings("8.9") == {"8.9", "0.9", "8.0", "0.0"}
+
+
+def test_a_discount_receipt_gives_no_answer():
+    """Litres x list price = the total before the discount, and litres x paid price =
+    the total paid: both multiply out, so the check cannot tell which was paid."""
+    text = "List price 9.744\nBefore disc. 498.35\nDisc./litre 0.300\nVolume 51.144\nPrice 9.444\nTotal 483.00\n"
+    assert find_fields([text] * 6) is None
+
+
+def test_a_misread_that_multiplies_out_once_does_not_hide_the_printed_answer():
+    """47.256 x 7.99 = 377.58 by accident, read once; 377.53 is printed and read every time."""
+    texts = ["Volume 47.250\nPrice 7.990\nTotal 377.53\n377.53"] * 5 + ["47.256 7.990 377.58"]
+    found = find_fields(texts)
+    assert (found.litres, found.price, found.total) == (47.25, 7.99, 377.53)

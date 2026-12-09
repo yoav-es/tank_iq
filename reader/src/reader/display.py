@@ -39,6 +39,10 @@ ZONES = {
 }
 NARROW = 0.38       # a blob narrower than this share of its height is a "1"
 SURE = 0.5          # a margin below this marks a digit as unsure
+# Every digit, a 1 included, spans nearly the row's height. A shorter piece is
+# a stray segment: on displays whose segments do not touch, a lone upright
+# segment looks exactly like a 1, so it is never trusted.
+TALL = 0.6  # measured: real digits span 0.70 or more, a lone segment about 0.5
 
 
 @dataclass
@@ -234,7 +238,10 @@ def read_row(mask: np.ndarray, row) -> list[Digit]:
     for left, right in split_columns(upright):
         column = upright[:, left:right]
         rows = np.flatnonzero(column.any(axis=1))
-        digits.append(classify(column[rows[0]:rows[-1] + 1]))
+        digit = classify(column[rows[0]:rows[-1] + 1])
+        if rows[-1] - rows[0] + 1 < TALL * upright.shape[0]:
+            digit = Digit(digit.char, 0.0)
+        digits.append(digit)
     return digits
 
 

@@ -2,7 +2,7 @@
 # Tesseract is a program, not a Python package, so it lives here rather than in
 # requirements.txt (pinned, generated from requirements.in); the same image runs
 # on any machine and in CI.
-FROM python:3.13-slim
+FROM python:3.13-slim AS base
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-heb tesseract-ocr-eng \
@@ -25,3 +25,14 @@ USER reader
 # with their own command, e.g. `docker run --rm tankiq-reader python -m pytest -q tests`
 EXPOSE 8000
 CMD ["uvicorn", "reader.api:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Stress test only (scripts/stress.py draws receipts and displays to read):
+# fonts to draw them with, Latin and Hebrew. Built with --target stress; the
+# service below does not carry them.
+FROM base AS stress
+USER root
+RUN apt-get update  && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-liberation fonts-freefont-ttf culmus  && rm -rf /var/lib/apt/lists/*
+USER reader
+
+# The service: the last stage, so it is what a plain `docker build` makes
+FROM base AS service

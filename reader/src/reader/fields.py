@@ -6,7 +6,11 @@ field, allow the one misread seen on these receipts (the printer's dotted zero
 read as 8 or 9), and keep the combination that multiplies out.
 
 When nothing multiplies out there is no answer, and the app leaves the fields
-empty to be typed in. Working the price out from litres and total was tried
+empty to be typed in. Nor is there one when two different sets multiply out:
+a receipt with a discount prints the list price and the total before the
+discount too, and litres x list price is that total, so the check cannot tell
+which was paid. (A misread that multiplies out by accident is read far less
+often than the printed numbers, so it does not count.) Working the price out from litres and total was tried
 and dropped: on new photos it was wrong 9 times out of 11, because when the
 check fails, one of the two numbers it relies on is usually misread.
 """
@@ -25,6 +29,9 @@ LOOKS_LIKE_ZERO = {"8": "08", "9": "09"}
 LITRES = (1.0, 200.0)   # a plausible fill-up
 PRICE = (4.0, 12.0)     # a plausible price per litre in shekels
 TOTAL = (5.0, 2500.0)
+# A second set that multiplies out, read at least this share as often as the
+# best one, makes the receipt ambiguous: no answer
+AMBIGUOUS = 0.5
 
 
 @dataclass
@@ -74,6 +81,8 @@ def find_fields(texts: list[str]) -> Receipt | None:
         return found
 
     litres = candidates(three, LITRES)
+    # Prices with 2 decimals (7.99) are not read: allowing them let misread
+    # numbers multiply out by accident (3 wrong answers on the test photos)
     prices = candidates(three, PRICE)
     totals = candidates(two, TOTAL)
 
@@ -88,4 +97,11 @@ def find_fields(texts: list[str]) -> Receipt | None:
     ]
     if not checked:
         return None
-    return max(checked, key=lambda c: c[0])[1]
+    checked.sort(key=lambda c: c[0], reverse=True)
+    (best_score, best), rivals = checked[0], checked[1:]
+    # A misread that happens to multiply out is read once or twice; both sets on a
+    # discount receipt are printed plainly and read about as often as each other
+    for score_, other in rivals:
+        if (other.litres, other.price, other.total) != (best.litres, best.price, best.total)                 and score_[0] >= AMBIGUOUS * best_score[0]:
+            return None
+    return best
