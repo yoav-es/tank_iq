@@ -227,9 +227,9 @@
 
     <p id="csv-format" class="log__hint">
       Import expects a CSV file with the columns
-      <code>date,distance,amount,price_per_unit,notes</code>, in that order, with that header row.
-      CSV files always use kilometres, litres (kWh for an electric car) and the price per litre or
-      kWh, whatever units you show.
+      <code>date,distance,amount,price_per_unit,odometer,notes</code>, in that order, with that
+      header row (files without the odometer column work too). CSV files always use kilometres,
+      litres (kWh for an electric car) and the price per litre or kWh, whatever units you show.
     </p>
 
     <!-- Edit a fill-up (and, on a phone, add one) -->

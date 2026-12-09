@@ -133,9 +133,9 @@ def convert_entries_to_csv(entries: list[dict[str, Any]]) -> str:
         return "No data to export"
 
     output = StringIO()
-    fieldnames = ["date", "amount", "price_per_unit", "distance", "odometer", "notes"]
-    if "id" in entries[0]:
-        fieldnames.insert(0, "id")
+    # The same columns, in the same order, as the Log page's export, so a file
+    # from either can be imported on the Log page (it checks the header).
+    fieldnames = ["date", "distance", "amount", "price_per_unit", "odometer", "notes"]
 
     writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
     writer.writeheader()

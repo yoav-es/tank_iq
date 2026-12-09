@@ -136,7 +136,7 @@ def test_export_csv_returns_valid_csv(client):
     csv_text = response.text.replace("\r\n", "\n")
 
     # Check headers
-    assert "id,date,amount,price_per_unit,distance,odometer,notes" in csv_text
+    assert csv_text.splitlines()[0] == "date,distance,amount,price_per_unit,odometer,notes"
 
     # Check that at least one entry row is present
     assert "2024-11-01" in csv_text

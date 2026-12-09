@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [semantic versioning](https://semver.org/): from 2.0.0 on, every commit has its own version (MAJOR for changes that break clients or data, MINOR for features, PATCH for fixes, docs, tests and tooling), named at the start of its commit message and tagged `vX.Y.Z`.
 Versions before 1.1.0 were assigned retroactively from the git history.
 
+## [3.1.12] - 2026-12-09
+
+### Fixed
+- The two CSV exports had their columns in different orders: `GET /entries/export/` wrote `id,date,amount,price_per_unit,distance,…`, so its files could not be imported on the Log page, which checks the header. It now writes the Log page's columns, `date,distance,amount,price_per_unit,odometer,notes` (without `id`). The Log page's hint on the import format names the odometer column. Found by a review of the documentation.
+
 ## [3.1.11] - 2026-12-09
 
 ### Changed
