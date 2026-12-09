@@ -1,0 +1,11 @@
+# The reader's Python packages, with the versions allowed. requirements.txt is
+# generated from this file with every package pinned (see README.md); Tesseract
+# itself is a program, installed in the Dockerfile.
+
+# Runtime: image handling and the OCR engine's Python side
+pillow>=13.0
+numpy>=2.3
+opencv-python-headless>=4.12
+
+# Tests (tests/ need no photos, so they can run anywhere)
+pytest>=9.0

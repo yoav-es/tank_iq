@@ -1,6 +1,6 @@
 # The reader's environment: Python, Tesseract 5 with Hebrew and English, OpenCV.
 # Tesseract is a program, not a Python package, so it lives here rather than in
-# requirements.txt; the same image runs on any machine and in CI.
+# requirements.txt (pinned, generated from requirements.in); the same image runs on any machine and in CI.
 FROM python:3.13-slim
 
 RUN apt-get update \

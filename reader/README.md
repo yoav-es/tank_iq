@@ -21,6 +21,12 @@ docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_receipts.py
 docker run --rm -v "$PWD:/app" tankiq-reader python scripts/read_displays.py
 ```
 
+**Python packages** are listed with the versions allowed in `requirements.in`; `requirements.txt` is generated from it with every package pinned, like the backend's, so every build reads the photos with the same versions. CI checks the pinned packages for known vulnerabilities (pip-audit). After editing `requirements.in`, regenerate it with [uv](https://docs.astral.sh/uv/) (here from its Docker image), then rebuild and run the scores to see that nothing changed:
+
+```bash
+docker run --rm -v "$PWD:/w" -w /w ghcr.io/astral-sh/uv:python3.13-bookworm-slim   uv pip compile requirements.in --universal --python-version 3.13 --no-header -o requirements.txt
+```
+
 ## Layout
 
 - `src/reader/receipt.py`: finds the receipt (the largest bright, colourless area), crops and thresholds it.
