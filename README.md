@@ -11,7 +11,7 @@ I built it to replace the Excel files I used to track my car, after trying a fue
 
 [![CI](https://github.com/yoav-es/tank_iq/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yoav-es/tank_iq/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/tag/yoav-es/tank_iq?label=version&sort=semver)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](license.txt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ![Python](https://img.shields.io/badge/Python_3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -463,4 +463,4 @@ The running version is shown at the bottom of the app's sidebar (on a phone, at 
 
 Python follows PEP 8, enforced by Ruff (lint and format). The frontend is linted by ESLint (Vue and type-aware TypeScript rules), formatted by Prettier and type-checked in strict mode by `vue-tsc`. CI runs all of them.
 
-See [CHANGELOG.md](CHANGELOG.md) for the project history. Licensed under the MIT License ([license.txt](license.txt)).
+See [CHANGELOG.md](CHANGELOG.md) for the project history. Licensed under the MIT License ([LICENSE](LICENSE)).
