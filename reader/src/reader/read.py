@@ -9,6 +9,7 @@ the text read from it (design notes section 11): it is decoded in memory,
 read, and dropped when the function returns.
 """
 
+import math
 import re
 from dataclasses import dataclass, field
 from io import BytesIO
@@ -29,8 +30,13 @@ KINDS: tuple[Kind, ...] = ("receipt", "pump", "trip")
 
 # A phone photo is 12 to 50 megapixels. Anything larger is refused before its
 # pixels are decoded, so a small file that claims to be huge (a "decompression
-# bomb") cannot fill the memory.
+# bomb") cannot fill the memory. A JPEG is decoded straight at reduced size
+# (see decode), so even 60 megapixels take little memory; PNG and WebP cannot
+# be, so they have a lower limit: a one-colour PNG of 16 megapixels is a few
+# kilobytes, but about 50 MB once decoded.
 MAX_PIXELS = 60_000_000
+MAX_PIXELS_FULL_DECODE = 16_000_000
+FORMATS = ["JPEG", "PNG", "WEBP"]
 
 
 class NotAPhoto(ValueError):
@@ -38,7 +44,7 @@ class NotAPhoto(ValueError):
 
 
 class TooLarge(ValueError):
-    """The image has more pixels than MAX_PIXELS."""
+    """The image has more pixels than MAX_PIXELS (MAX_PIXELS_FULL_DECODE for PNG, WebP)."""
 
 
 @dataclass
@@ -59,15 +65,21 @@ def decode(data: bytes) -> np.ndarray:
     """The photo as OpenCV pixels: upright (phones store the turn in the metadata)
     and shrunk to MAX_SIDE, the size the reader was tuned and measured on."""
     try:
-        with Image.open(BytesIO(data)) as image:
-            if image.format not in {"JPEG", "PNG", "WEBP"}:
-                raise NotAPhoto(image.format)
-            if image.width * image.height > MAX_PIXELS:
+        # formats=: only these three decoders may look at the bytes, not every
+        # format Pillow knows
+        with Image.open(BytesIO(data), formats=FORMATS) as image:
+            pixels = image.width * image.height
+            limit = MAX_PIXELS if image.format == "JPEG" else MAX_PIXELS_FULL_DECODE
+            if pixels > limit:
                 raise TooLarge(f"{image.width} x {image.height}")
+            if image.format == "JPEG":
+                # Decode at 1/2, 1/4 or 1/8 size, never below what MAX_SIDE needs
+                scale = min(1.0, MAX_SIDE / max(image.size))
+                image.draft("RGB", (math.ceil(image.width * scale), math.ceil(image.height * scale)))
+            image.thumbnail((MAX_SIDE, MAX_SIDE))
             upright = ImageOps.exif_transpose(image).convert("RGB")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as err:
         raise NotAPhoto() from err
-    upright.thumbnail((MAX_SIDE, MAX_SIDE))
     return cv2.cvtColor(np.asarray(upright), cv2.COLOR_RGB2BGR)
 
 

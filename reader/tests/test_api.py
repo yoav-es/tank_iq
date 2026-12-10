@@ -8,8 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+import reader.api
 from reader.api import MAX_BYTES, app
-from reader.read import MAX_PIXELS, decode
+from reader.read import MAX_PIXELS, MAX_PIXELS_FULL_DECODE, decode
 from test_display import draw
 
 client = TestClient(app)
@@ -78,6 +79,37 @@ def test_a_small_file_claiming_too_many_pixels_is_refused_before_decoding():
     Image.new("L", (side, side)).save(buffer, "PNG")
     assert len(buffer.getvalue()) < MAX_BYTES
     assert post("trip", buffer.getvalue(), "image/png").status_code == 413
+
+
+def test_a_png_has_a_lower_pixel_limit_than_a_jpeg():
+    """A PNG cannot be decoded at reduced size: its limit keeps it to about 50 MB."""
+    side = int(MAX_PIXELS_FULL_DECODE**0.5) + 100
+    buffer = BytesIO()
+    Image.new("L", (side, side)).save(buffer, "PNG")
+    assert post("trip", buffer.getvalue(), "image/png").status_code == 413
+
+
+def test_a_large_jpeg_is_decoded_at_reduced_size():
+    """48 megapixels: decoded at 1/4 size, then shrunk to the measured size."""
+    buffer = BytesIO()
+    Image.new("RGB", (8000, 6000), (90, 90, 90)).save(buffer, "JPEG")
+    assert decode(buffer.getvalue()).shape[:2] == (1500, 2000)
+
+
+def test_only_jpeg_png_and_webp_decoders_open_the_bytes():
+    """A GIF sent as a JPEG is refused without the GIF decoder running."""
+    buffer = BytesIO()
+    Image.new("RGB", (50, 50)).save(buffer, "GIF")
+    assert post("trip", buffer.getvalue()).status_code == 422
+
+
+def test_the_reader_answers_busy_when_no_reading_slot_frees_up(monkeypatch):
+    import threading
+
+    monkeypatch.setattr(reader.api, "reading_slots", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(reader.api, "WAIT_SECONDS", 0.1)
+    reader.api.reading_slots.acquire()
+    assert post("trip", jpeg(trip_photo())).status_code == 503
 
 
 def test_a_photo_is_turned_upright_and_shrunk_like_the_measured_ones():

@@ -14,6 +14,10 @@ ENVIRONMENT = os.environ | {"OMP_THREAD_LIMIT": "1"}
 # digit into a Hebrew letter that looks like it.
 DIGITS = "0123456789.:/-"
 
+# One run takes well under a second; a photo that keeps Tesseract busy longer
+# is stopped (subprocess.TimeoutExpired) instead of holding the reader
+TIMEOUT_SECONDS = 10
+
 
 def ocr(image: np.ndarray, psm: int = 6, lang: str = "heb+eng", only: str | None = None) -> str:
     """Tesseract reads a PNG from stdin and writes text to stdout: the image never touches the disk.
@@ -25,5 +29,5 @@ def ocr(image: np.ndarray, psm: int = 6, lang: str = "heb+eng", only: str | None
     if only:
         command += ["-c", f"tessedit_char_whitelist={only}"]
     result = subprocess.run(command, input=png.tobytes(), capture_output=True, check=True,
-                            env=ENVIRONMENT)
+                            env=ENVIRONMENT, timeout=TIMEOUT_SECONDS)
     return result.stdout.decode("utf-8")
