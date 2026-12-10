@@ -47,7 +47,7 @@
           v-if="canScan"
           type="button"
           class="button button--secondary log__scan"
-          @click="scanner?.open()"
+          @click="openScanner"
         >
           <ScanLine :size="18" aria-hidden="true" />Scan photos
         </button>
@@ -65,12 +65,7 @@
       <button type="button" class="button button--primary" @click="dialog?.openAdd()">
         <Plus :size="20" aria-hidden="true" />Add {{ u.label.entry }}
       </button>
-      <button
-        v-if="canScan"
-        type="button"
-        class="button button--secondary"
-        @click="scanner?.open()"
-      >
+      <button v-if="canScan" type="button" class="button button--secondary" @click="openScanner">
         <ScanLine :size="20" aria-hidden="true" />Scan
       </button>
     </div>
@@ -151,6 +146,7 @@ import { useEntryActions } from '../composables/useEntryActions';
 import { useToast } from '../composables/useToast';
 import { useUnits } from '../composables/useUnits';
 import { isScanAvailable } from '../services/api-service';
+import { useAuthStore } from '../stores/authStore';
 import { useFuelStore } from '../stores/fuelStore';
 import { useVehicleStore } from '../stores/vehicleStore';
 import { blankForm, type FuelEntryDB, type FuelEntryForm } from '../types/FuelEntry';
@@ -173,6 +169,19 @@ const vehicleStore = useVehicleStore();
 const scanAvailable = ref(false);
 const canScan = computed(() => scanAvailable.value && vehicleStore.units.energy === 'fuel');
 const scanner = useTemplateRef<InstanceType<typeof ScanDialog>>('scanner');
+// The shared demo cannot send photos (the server refuses them): the buttons
+// stay, so visitors see the feature, and say why instead of opening
+const auth = useAuthStore();
+function openScanner(): void {
+  if (auth.user?.is_demo) {
+    showToast(
+      'Scanning is turned off in the demo. With your own account, it reads receipts.',
+      'error',
+    );
+    return;
+  }
+  scanner.value?.open();
+}
 
 // -------------------- Lifecycle --------------------
 onMounted(async () => {

@@ -13,7 +13,14 @@ from app import maintenance
 from app.auth import AuthService
 from app.config import Settings, get_settings
 from app.repositories import SessionRepository, UserRepository
-from app.seed import DEMO_USERNAME, create_dev_accounts, demo_entries, reset_demo
+from app.seed import (
+    DEMO_IDLE_RESET,
+    DEMO_USERNAME,
+    create_dev_accounts,
+    demo_entries,
+    reset_demo,
+    reset_demo_if_idle,
+)
 from app.tables import AuthSession, FuelEntry, User, Vehicle
 from tests.conftest import TEST_PASSWORD, first_car, put_first_car
 
@@ -193,6 +200,55 @@ def test_demo_account_cannot_change_password_or_be_deleted(anon_client, demo_use
     assert change.json()["detail"] == "This is not available for the demo account."
     assert delete.status_code == 403
     assert session.get(User, demo_user.id) is not None
+
+
+def _demo_last_used(app, ago: timedelta) -> None:
+    """Pretend the last demo sign-in was `ago` before now."""
+    with app.state.session_factory.begin() as db_session:
+        demo = UserRepository(db_session).find_demo()
+        demo.last_seen_at = datetime.now(UTC) - ago
+
+
+def test_a_visitor_after_an_idle_demo_starts_with_the_original_data(app, demo_user):
+    with TestClient(app) as earlier:
+        earlier.post("/auth/demo")
+        original = earlier.get("/entries/").json()["entries"]
+        earlier.post("/entries/", json={**ENTRY, "notes": "left by an earlier visitor"})
+    _demo_last_used(app, DEMO_IDLE_RESET + timedelta(minutes=1))
+
+    with TestClient(app) as later:
+        later.post("/auth/demo")
+        entries = later.get("/entries/").json()["entries"]
+
+    assert len(entries) == len(original)
+    assert not any(e["notes"] == "left by an earlier visitor" for e in entries)
+
+
+def test_a_demo_in_use_is_not_reset_for_the_next_visitor(app, demo_user):
+    """Two visitors within the idle time share the demo: neither loses the other's changes."""
+    with TestClient(app) as earlier:
+        earlier.post("/auth/demo")
+        earlier.post("/entries/", json={**ENTRY, "notes": "still being tried out"})
+    _demo_last_used(app, DEMO_IDLE_RESET - timedelta(minutes=5))
+
+    with TestClient(app) as later:
+        later.post("/auth/demo")
+        entries = later.get("/entries/").json()["entries"]
+
+    assert any(e["notes"] == "still being tried out" for e in entries)
+
+
+def test_a_demo_sign_in_marks_the_demo_as_used(app, demo_user, anon_client):
+    """So the reset happens once, for the first visitor after the idle time."""
+    _demo_last_used(app, DEMO_IDLE_RESET * 2)
+    anon_client.post("/auth/demo")
+    with app.state.session_factory.begin() as db_session:
+        assert reset_demo_if_idle(db_session) is False
+
+
+def test_reset_if_idle_without_a_demo_account(app):
+    with app.state.session_factory.begin() as db_session:
+        assert reset_demo_if_idle(db_session) is False
 
 
 def test_demo_password_is_not_known(anon_client, demo_user):

@@ -65,7 +65,9 @@
         >
           Try the demo
         </button>
-        <p class="login__hint">A shared account with sample data, reset every day.</p>
+        <p class="login__hint">
+          A shared account with sample data, put back after 30 quiet minutes.
+        </p>
       </template>
     </form>
   </section>

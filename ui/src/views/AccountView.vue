@@ -12,9 +12,9 @@
       <Info :size="18" aria-hidden="true" />
       <span>
         You are signed in to the shared demo account, which every visitor uses. You can add, edit,
-        delete, import and export entries; the original demo data is put back once a day. Changing
-        the email or password, deleting all entries and deleting the account are turned off for this
-        account.
+        delete, import and export entries; the original demo data is put back when nobody has used
+        the demo for 30 minutes. Scanning photos, changing the email or password, deleting all
+        entries and deleting the account are turned off for this account.
       </span>
     </p>
 

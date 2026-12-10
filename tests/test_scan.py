@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.scan import MAX_PHOTO_BYTES, ReaderClient, ScanQuota
+from app.tables import User
 
 PHOTO = b"\xff\xd8\xff\xe0 not really a jpeg, the reader is fake"
 JPEG = {"Content-Type": "image/jpeg"}
@@ -60,6 +61,19 @@ def test_scanning_is_off_without_a_reader(client):
 
 def test_scanning_is_on_with_a_reader(client, reader):
     assert client.get("/scan").json() == {"available": True}
+
+
+def test_the_demo_account_cannot_scan(app, user, sign_in, reader):
+    """Anyone can open the demo: it must not be a way to keep the reader busy."""
+    with app.state.session_factory.begin() as db_session:
+        db_session.get(User, user.id).is_demo = True
+    with TestClient(app) as demo_client:
+        sign_in(demo_client, user)
+        response = demo_client.post("/scan/receipt", content=PHOTO, headers=JPEG)
+
+    assert response.status_code == 403
+    assert "demo" in response.json()["detail"]
+    assert reader.requests == []  # the photo never reached the reader
 
 
 # -------------------- Reading --------------------

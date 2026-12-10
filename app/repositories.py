@@ -272,9 +272,13 @@ class UserRepository:
         query = select(User).where(or_(User.username == login, User.email == login))
         return self.session.scalars(query).first()
 
-    def find_demo(self) -> User | None:
-        """The demo account, if there is one."""
-        return self.session.scalars(select(User).where(User.is_demo.is_(True))).first()
+    def find_demo(self, lock: bool = False) -> User | None:
+        """The demo account, if there is one. lock: hold its row until the
+        transaction ends (PostgreSQL; SQLite has one writer at a time anyway)."""
+        query = select(User).where(User.is_demo.is_(True))
+        if lock:
+            query = query.with_for_update()
+        return self.session.scalars(query).first()
 
     def delete(self, user: User) -> None:
         """Delete an account; the database deletes its cars, entries and sessions with it."""

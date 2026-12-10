@@ -9,9 +9,12 @@ The demo account ("demo") has two cars, a petrol one with about three years
 of fill-ups and an electric one with a year of charges, so visitors see both
 kinds. It is shared by every visitor who presses "Try the
 demo" (when TANKIQ_DEMO_LOGIN is on). Visitors may add, edit and delete its
-entries, so this script is run once a day (the daily-jobs service in
-docker-compose.yml) to put back the original data. It can be run any number of
-times: it never creates a second demo account and never touches other users.
+entries, so the original data is put back: when a visitor presses "Try the
+demo" after nobody has for DEMO_IDLE_RESET (reset_demo_if_idle, from the sign-in
+route), and once a day by this script (the daily-jobs service in
+docker-compose.yml), for a demo that is never idle that long. It can be run any
+number of times: it never creates a second demo account and never touches
+other users.
 
 The demo account gets a random password that nobody knows: it is only
 reachable through the demo sign-in, and its password cannot be changed.
@@ -21,12 +24,12 @@ import argparse
 import random
 import secrets
 import sys
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.auth import AuthService
+from app.auth import AuthService, _as_utc
 from app.config import get_settings
 from app.db import create_db_engine, create_session_factory, run_migrations
 from app.energy import ELECTRIC
@@ -49,6 +52,9 @@ DEMO_DATA_SEED = 2024
 DEMO_DATA_YEARS = 3
 DEMO_EV_NAME = "Electric car"
 DEMO_EV_DAYS = 365
+# A visitor who presses "Try the demo" this long after the last one did
+# starts with the original data, not what earlier visitors changed
+DEMO_IDLE_RESET = timedelta(minutes=30)
 
 DEMO_NOTES = [
     "Highway trip",
@@ -175,6 +181,24 @@ def reset_demo(session: Session, today: date | None = None) -> User:
     )
     print(f"Reset the demo data ({fill_ups} fill-ups, {charges} charges).")
     return demo
+
+
+def reset_demo_if_idle(session: Session, now: datetime | None = None) -> bool:
+    """
+    Put back the demo data if nobody has signed in to the demo for
+    DEMO_IDLE_RESET; True if it was reset. Called just before a demo sign-in,
+    which then marks the demo as used. The demo account's row stays locked
+    until the sign-in is committed: of two visitors arriving at once, one
+    resets and the other waits, then finds the demo just used.
+    """
+    demo = UserRepository(session).find_demo(lock=True)
+    if demo is None:
+        return False
+    now = now or datetime.now(UTC)
+    if now - _as_utc(demo.last_seen_at) < DEMO_IDLE_RESET:
+        return False
+    reset_demo(session)
+    return True
 
 
 def create_dev_accounts(session: Session) -> None:

@@ -109,8 +109,9 @@ class User(Base):
     # TANKIQ_INACTIVE_ACCOUNT_DAYS are deleted (python -m app.maintenance).
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # The shared demo account (see app/seed.py): reached through the "Try the
-    # demo" button, its data is reset daily, and it cannot change its
-    # password or be deleted, so no visitor can lock others out.
+    # demo" button, its data is put back after 30 idle minutes and daily, it
+    # cannot scan photos, and it cannot change its password or be deleted, so
+    # no visitor can lock others out.
     is_demo: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )

@@ -11,9 +11,13 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - The first backup of a start is taken before the backend migrates the database, so a failed migration can be undone from it (it used to run after).
 - `daily-jobs` and `backup` stop at once instead of being killed after Docker's timeout (`init: true`; SIGTERM for backup).
 - A copy of the stack started with `-p <name>` runs its own backend image in `daily-jobs`, not the main stack's.
+- Photos sent for scanning stay in nginx's memory; they were written to a temporary file in the frontend container. nginx's error log no longer records rate-limit refusals, whose lines held the full client address (the access log shows them, masked).
+- Through the tunnel, each visitor has their own rate limits: nginx takes the address Cloudflare reports, on an internal port (8081) only the tunnel reaches. Before, every visitor shared the tunnel's limits, so a few failed sign-ins by anyone locked everyone out for a minute.
 - The reader can no longer be run out of memory by a few small files that decode to huge images: JPEGs are decoded at reduced size, PNG and WebP are limited to 16 megapixels, at most 2 photos are read at once (others wait, then get "busy"), each Tesseract run is stopped after 10 s, and only the JPEG, PNG and WebP decoders open the bytes.
 
 ### Changed
+- **Demo:** a visitor who presses "Try the demo" after 30 minutes without one starts with the original data (it was put back once a day only, which still happens). The demo account cannot scan photos; its Scan buttons say so.
+- The backend publishes no port (it had `127.0.0.1:8000`, for the API docs): a direct port let any program on the computer claim any client address and so dodge the sign-in limit. The README shows how to open it for the docs.
 - The app is served on `127.0.0.1:80` only: other machines on the network cannot reach it (the phone uses the tunnel).
 - Dependabot also updates the reader's Python packages and base image.
 - Dependabot skips TypeScript major versions: openapi-typescript, which generates the API types, needs TypeScript 5.

@@ -102,6 +102,7 @@ export interface paths {
      * Demo Login
      * @description Sign in to the shared demo account without a password. Only when
      *     TANKIQ_DEMO_LOGIN is on and the demo account exists (python -m app.seed).
+     *     After 30 minutes without a demo sign-in, the demo data is put back first.
      */
     post: operations['demo_login_auth_demo_post'];
     delete?: never;

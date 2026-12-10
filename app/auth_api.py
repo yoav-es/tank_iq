@@ -12,12 +12,14 @@ from app.dependencies import (
     SESSION_COOKIE,
     AuthServiceDep,
     CurrentUser,
+    SessionDep,
     SettingsDep,
     clear_session_cookie,
     set_session_cookie,
 )
 from app.models import DemoAvailability, LoginRequest, UserOut
 from app.rate_limit import DEMO_LIMIT, LOGIN_LIMIT, limiter
+from app.seed import reset_demo_if_idle
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -52,15 +54,21 @@ def demo_availability(settings: SettingsDep) -> DemoAvailability:
 @router.post("/demo", response_model=UserOut)
 @limiter.limit(DEMO_LIMIT)
 def demo_login(
-    request: Request, response: Response, auth: AuthServiceDep, settings: SettingsDep
+    request: Request,
+    response: Response,
+    auth: AuthServiceDep,
+    settings: SettingsDep,
+    session: SessionDep,
 ) -> UserOut:
     """
     Sign in to the shared demo account without a password. Only when
     TANKIQ_DEMO_LOGIN is on and the demo account exists (python -m app.seed).
+    After 30 minutes without a demo sign-in, the demo data is put back first.
     """
     if not settings.demo_login:
         raise HTTPException(status_code=404, detail="The demo is not available.")
     auth.end_session(request.cookies.get(SESSION_COOKIE))
+    reset_demo_if_idle(session)
     new_session = auth.start_demo_session()
     if new_session is None:
         raise HTTPException(status_code=404, detail="The demo is not available.")

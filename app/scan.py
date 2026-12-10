@@ -46,6 +46,9 @@ PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
 READER_TIMEOUT_SECONDS = 30.0
 
 UNAVAILABLE = "Scanning is not available right now. Please type the numbers in."
+# Anyone can open the demo, so it cannot send photos: reading them is the
+# one costly thing a visitor could do over and over (the reader's CPU)
+DEMO_NO_SCAN = "Scanning is turned off for the demo account. Please type the numbers in."
 
 
 class ReaderError(Exception):
@@ -169,6 +172,8 @@ async def scan_photo(request: Request, kind: ScanKind, user: CurrentUser) -> Sca
     Every number comes with `sure`; the app fills in only sure ones and asks
     for the rest to be typed. Nothing is stored: not the photo, not the numbers.
     """
+    if user.is_demo:
+        raise HTTPException(403, DEMO_NO_SCAN)
     reader: ReaderClient | None = request.app.state.reader
     if reader is None:
         raise HTTPException(503, UNAVAILABLE)

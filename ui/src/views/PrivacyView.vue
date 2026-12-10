@@ -189,8 +189,9 @@
     <h2 id="the-demo-account">The demo account</h2>
     <p>
       "Try the demo" signs you in to an account shared by every visitor. Anything you enter there is
-      visible to other visitors until the demo data is put back, once a day. Do not enter personal
-      information in the demo.
+      visible to other visitors until the demo data is put back: when nobody has opened the demo for
+      30 minutes, and at least once a day. Do not enter personal information in the demo. The demo
+      cannot scan photos.
     </p>
 
     <h2 id="your-rights">Your rights</h2>
@@ -234,7 +235,7 @@ import { ArrowLeft } from 'lucide-vue-next';
 
 /** Where privacy questions and requests go. */
 const CONTACT_URL = 'https://github.com/yoav-es/tank_iq/issues';
-const LAST_UPDATED = '9 December 2026';
+const LAST_UPDATED = '10 December 2026';
 </script>
 
 <style scoped>

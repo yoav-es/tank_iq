@@ -9,7 +9,7 @@ test('Try the demo signs in to the shared demo account with sample data', async 
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('.sidebar__user')).toHaveText('demo');
-  await expect(page.locator('.sidebar__demo')).toHaveText('Demo, reset daily');
+  await expect(page.locator('.sidebar__demo')).toHaveText('Shared demo');
 
   const entries = (await (await page.request.get('/api/entries/')).json()) as {
     entries: unknown[];
@@ -59,4 +59,16 @@ test('the demo account cannot change its email or password, or delete anything',
   ]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8')) as { entries: unknown[] };
   expect(data.entries.length).toBeGreaterThan(100);
+});
+
+test('the demo shows the Scan button but says scanning is off', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Try the demo' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/log');
+
+  await page.getByRole('button', { name: 'Scan photos' }).click();
+
+  await expect(page.getByText('Scanning is turned off in the demo.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Scan a fill-up' })).toBeHidden();
 });

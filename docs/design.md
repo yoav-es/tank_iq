@@ -282,7 +282,7 @@ Decisions made while building it:
 - **A vehicle table, one per account at the time** (superseded: more than one car and linked entries came with E1 in 2.13.0, and the `/vehicle` endpoint was replaced by `/vehicles` and removed in 3.0.0).
 - **The form takes values in the user's units** and converts on saving. Editing a fill-up shows it rounded to what the fields take (0.1 mi, 0.01 gal), so saving it unchanged in miles or gallons can move a stored value by that rounding; in km and liters nothing moves. Undo after a delete restores the stored values directly, without converting.
 - **The server's odometer messages use the user's distance unit** ("higher than 10,000 mi"); the input limits are converted for the browser's own checks.
-- **The demo's units are put back every day** with its data, so one visitor switching to miles does not leave it that way for the next.
+- **The demo's units are put back** with its data (for the first visitor after 30 idle minutes, and daily), so one visitor switching to miles does not leave it that way for the next.
 
 ### Installable app (C1, 2.10.0)
 
@@ -393,6 +393,19 @@ Parked until there is a fixed address (hosting, or a named tunnel on a domain); 
 
 Hosting, sign-up and password reset are frozen for now: TankIQ runs locally, and accounts are created from the command line.
 
+**Before a real deployment** (from the security review of December 2026; none of these matters on one computer with the occasional tunnel):
+- **HTTPS everywhere:** session cookies marked `Secure` (with the `__Host-` prefix), and HSTS in nginx.
+- **Containers:** `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, a `pids_limit`, and read-only file systems (with tmpfs where needed) for the backend and nginx too, not only the reader.
+- **Database:** the app connects as a role that owns its tables and nothing more, not as the superuser the PostgreSQL image creates; migrations can keep the owner role.
+- **Secrets:** the database password as a Docker secret (a file) rather than an environment variable, which `docker inspect` shows.
+- **Backups:** encrypted, and a copy kept off the machine.
+- **Supply chain:** base images pinned by digest (Dependabot keeps those up to date too), `--require-hashes` for pip, `persist-credentials: false` on checkout, and a `trivy config` step for the Dockerfiles and Compose file.
+- **Host check:** refuse requests whose `Host` is not the site's own (DNS rebinding).
+
+### A private demo per visitor
+
+Each "Try the demo" would get its own temporary copy of the demo data, deleted a few hours later, with a cap on how many exist at once. Visitors would then never see each other's changes. Today one shared demo is put back after 30 quiet minutes, which is enough while the app is not public. A separate demo database was also considered and set aside: real users are already kept apart by every query being scoped to its user, and two databases would double the migrations and the configuration.
+
 ### Not planned: social features
 
 Friends, comparing results with other users and sharing reports are out of scope. TankIQ stays a personal app.
@@ -428,10 +441,10 @@ Alternatives considered: cloud receipt services (AWS Textract, Azure Document In
 Decided before any code that touches a photo. A receipt can show a card number, a station and a time, which together say where someone was and when.
 
 1. **One purpose.** A photo is used only to suggest the fields of the entry being added, for the signed-in user who sent it.
-2. **Never stored.** The photo is held in memory for the one request that reads it. It is not written to disk (Tesseract reads it from its input stream, not from a temporary file), the database, logs or backups, and it is gone when the answer is sent.
+2. **Never stored.** The photo is held in memory for the one request that reads it. It is not written to disk (nginx keeps the upload in memory, and Tesseract reads it from its input stream, not from a temporary file), the database, logs or backups, and it is gone when the answer is sent.
 3. **The text read from it is not kept either.** Only the values the user confirms are saved, as an ordinary entry. Neither the photo nor the recognised text is logged, including in error messages.
 4. **Metadata never arrives.** Phones store the GPS location, the phone model and the time in a photo. The browser redraws the photo to shrink it before upload, which leaves the metadata behind, so the server never receives it; the server ignores any that comes anyway.
 5. **No third party.** Reading happens on TankIQ's own server. A cloud reader, if ever added, would be opt-in, named in the privacy notice, and covered by an agreement with that provider.
-6. **Limits.** Only signed-in users can scan, with a per-user limit on top of the rate limits. Photos are limited in size and type, and in pixel count, so a crafted image cannot exhaust the server's memory.
+6. **Limits.** Only signed-in users can scan, with a per-user limit on top of the rate limits; not the shared demo account, which anyone can open. Photos are limited in size and type, and in pixel count, so a crafted image cannot exhaust the server's memory; the reader reads at most two at a time and stops Tesseract after 10 seconds.
 7. **Transparency.** The privacy notice says what scanning does with a photo, in these terms.
 8. **Sample photos.** The photos the reader is measured on stay out of the repository (`reader/data/` is ignored by git): even with the card lines covered, a receipt shows a station, a date and a time. Card numbers are covered by hand with a solid box (a blur can sometimes be undone), and each photo is cleaned of metadata by `reader/scripts/add_photos.py`, which also checks that nothing is left. The reader's tests use drawn digits and text with real misreads instead, so CI needs no photos. Publishing sample photos would first need the time and any card number, plate or name covered.

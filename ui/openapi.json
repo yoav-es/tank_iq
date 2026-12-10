@@ -1039,7 +1039,7 @@
         ]
       },
       "post": {
-        "description": "Sign in to the shared demo account without a password. Only when\nTANKIQ_DEMO_LOGIN is on and the demo account exists (python -m app.seed).",
+        "description": "Sign in to the shared demo account without a password. Only when\nTANKIQ_DEMO_LOGIN is on and the demo account exists (python -m app.seed).\nAfter 30 minutes without a demo sign-in, the demo data is put back first.",
         "operationId": "demo_login_auth_demo_post",
         "responses": {
           "200": {

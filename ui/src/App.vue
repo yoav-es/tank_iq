@@ -36,7 +36,7 @@
             <span class="sidebar__avatar" aria-hidden="true">{{ initial }}</span>
             <div class="sidebar__names">
               <span class="sidebar__user" :title="auth.user.email">{{ auth.user.username }}</span>
-              <span v-if="auth.user.is_demo" class="sidebar__demo">Demo, reset daily</span>
+              <span v-if="auth.user.is_demo" class="sidebar__demo">Shared demo</span>
             </div>
           </div>
           <button
