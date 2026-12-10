@@ -129,6 +129,12 @@ Photos follow the policy in [docs/design.md, section 11](design.md#data-protecti
 - Unknown user and wrong password get the same answer in the same time, so the API does not reveal which accounts exist.
 - Changes (POST/PUT/DELETE) from other websites are rejected by an Origin check (CSRF protection), and no other website may read API responses (no CORS).
 
+## Caching
+
+- **The app's own files are cached.** nginx gives the hashed files in `/assets/` a year and checks `index.html`, the service worker and the manifest on every visit, so a new version shows up at once. The installed app keeps its files on the device ([design.md](design.md), installable app).
+- **API replies are never stored.** The backend sends `Cache-Control: no-store` on every reply ([app/server.py](../app/server.py), `_add_no_store`), because they are one user's own data: without it a browser may keep a copy on disk and a proxy in between may store it. It is set in the backend, not nginx, since an `add_header` there would drop the security headers.
+- **The data is not cached on the server either, on purpose.** Statistics are summed by the database from one user's own entries: a few hundred rows even after years, a matter of milliseconds. A cache would have to be cleared on every change (an entry added, edited, deleted or imported, a vehicle changed, the demo put back, an account deleted), and one missed case shows wrong numbers. With more than one backend process it would also need a shared store such as Redis, a sixth container. That changes if a measurement shows a slow request: then cache that request, with a test for each change that must clear it.
+
 ## Privacy by design
 
 The app is built so that personal data is minimal, protected and short-lived (GDPR article 25), and users can exercise their rights themselves. The [privacy notice](../ui/src/views/PrivacyView.vue) at `/privacy` describes all of it to users.

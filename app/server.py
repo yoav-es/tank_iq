@@ -109,6 +109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["*"],
         )
 
+    # Added last, so it wraps the middleware above and its replies get the header too
+    _add_no_store(app)
+
     app.include_router(router)
     app.include_router(auth_router)
     app.include_router(account_router)
@@ -171,6 +174,25 @@ def _add_cross_site_write_check(app: FastAPI, settings: Settings) -> None:
                         status_code=403, content={"detail": "Cross-site request blocked."}
                     )
         return await call_next(request)
+
+
+def _add_no_store(app: FastAPI) -> None:
+    """
+    Tell browsers and proxies not to keep any API reply (Cache-Control: no-store).
+
+    The replies are one user's own data. Without the header a browser may keep
+    a copy on disk, and a proxy in between may store it; no-store forbids both
+    (OWASP's rule for replies with sensitive data). The backend serves only the
+    API (nginx serves the pages), so this covers every reply. It is set here,
+    not in nginx: an add_header there would drop nginx's security headers.
+    A route that sets its own Cache-Control keeps it.
+    """
+
+    @app.middleware("http")
+    async def no_store(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
 
 def _add_exception_handlers(app: FastAPI) -> None:
