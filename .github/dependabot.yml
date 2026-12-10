@@ -1,13 +1,21 @@
 # Weekly dependency update pull requests, grouped per ecosystem to limit noise.
+# Patch and minor ones merge by themselves once CI passes
+# (.github/workflows/dependabot-auto-merge.yml).
+#
+# cooldown: a new version is proposed only once it is 3 days old. A package
+# taken over by an attacker usually has its bad version found and pulled
+# within days. Security updates (for a published vulnerability) skip it.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
     groups: { python: { patterns: ["*"] } }
   - package-ecosystem: npm
     directory: /ui
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
     groups: { npm: { patterns: ["*"] } }
     ignore:
       # A TypeScript major is moved to deliberately, once the tools that use it
@@ -17,6 +25,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
     ignore:
       # Language runtime upgrades are deliberate changes (Python must match CI,
       # Node should stay on an LTS release), so skip major/minor version bumps.
@@ -28,16 +37,19 @@ updates:
   - package-ecosystem: pip
     directory: /reader
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
     groups: { reader-python: { patterns: ["*"] } }
   - package-ecosystem: docker
     directory: /reader
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
     ignore:
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }
     ignore:
       # A PostgreSQL major upgrade needs a dump and restore of the data volume,
       # so it is done deliberately, never as an automatic bump.
@@ -46,3 +58,4 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 3 }

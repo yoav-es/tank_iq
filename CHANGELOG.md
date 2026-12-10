@@ -20,6 +20,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - The backend publishes no port (it had `127.0.0.1:8000`, for the API docs): a direct port let any program on the computer claim any client address and so dodge the sign-in limit. The README shows how to open it for the docs.
 - The app is served on `127.0.0.1:80` only: other machines on the network cannot reach it (the phone uses the tunnel).
 - Dependabot also updates the reader's Python packages and base image.
+- Dependency updates run on their own: Dependabot's patch and minor updates merge once CI passes (a new workflow, and a rule on `develop` that every merge waits for the four CI jobs), new versions are proposed only once 3 days old, and security fixes arrive as soon as an advisory is published. Majors and failed updates stay open for a person.
 - Dependabot skips TypeScript major versions: openapi-typescript, which generates the API types, needs TypeScript 5.
 
 ## [3.3.0] - 2026-12-09

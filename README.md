@@ -419,6 +419,8 @@ Frontend, in `ui/`: `npm run test:unit` (Vitest: the unit conversions in [ui/src
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of these on every push (the tests on SQLite and on PostgreSQL), audits the dependencies (pip-audit, npm audit), then builds the Docker images, starts the stack, writes and reads an entry through nginx, tests a backup restore, runs the browser tests, and scans the images with Trivy. It also runs every Monday, to catch newly published vulnerabilities.
 
+**Dependencies update themselves.** Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) proposes new versions weekly, once they are 3 days old, and security fixes as soon as an advisory is published. Patch and minor updates merge by themselves once CI passes ([dependabot-auto-merge.yml](.github/workflows/dependabot-auto-merge.yml)); a rule on `develop` makes every merge wait for the four CI jobs. Major versions, and any update whose CI fails, stay open for a person.
+
 The suite covers models, utilities, database operations, migrations, sign-in, data isolation between users ([tests/test_isolation.py](tests/test_isolation.py)) and every API endpoint. Each test runs against its own empty database (see [tests/conftest.py](tests/conftest.py)), so your real data is never touched: a temporary SQLite file by default, or the database in `TANKIQ_TEST_DATABASE_URL`. CI runs the suite on both SQLite and PostgreSQL.
 
 To run the tests against PostgreSQL locally, start a throwaway server (deleted when stopped):
