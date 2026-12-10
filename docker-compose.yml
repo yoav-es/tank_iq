@@ -38,11 +38,10 @@ services:
     # Named so daily-jobs can reuse it; follows the project name, so a copy
     # started with -p never runs another copy's backend image
     image: ${COMPOSE_PROJECT_NAME}-backend
-    ports:
-      # The UI reaches the API through nginx (/api). This port is only for
-      # direct access (e.g. http://localhost:8000/docs) and is bound to
-      # 127.0.0.1 so it is not reachable from other machines.
-      - "127.0.0.1:8000:8000"
+    # No published port: the UI reaches the API through nginx (/api), which
+    # sets the client address the rate limits count. A direct port would let
+    # any program on this computer send its own (uvicorn trusts the header).
+    # For the API docs, see "API docs" in the README.
     environment:
       # Hex passwords (see .env.example) need no escaping inside this URL
       TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
@@ -184,7 +183,9 @@ services:
     # Stop it with Ctrl+C. See "Install it on a phone" in the README.
     image: cloudflare/cloudflared:2026.12.0
     profiles: ["tunnel"]
-    command: tunnel --no-autoupdate --url http://frontend:8080
+    # 8081: nginx's port for the tunnel, which rate-limits each visitor by
+    # the address Cloudflare reports, not the tunnel's (nginx.conf)
+    command: tunnel --no-autoupdate --url http://frontend:8081
     depends_on:
       - frontend
     logging: *logging

@@ -70,7 +70,7 @@ The [design notes](docs/design.md) explain how the app looks and works, and why:
 - **Fuel and electric cars** – each car runs on fuel (fill-ups) or electricity (charges); the app's words, units and limits follow the car shown.
 - **Units and currency** – kilometres or miles, litres or US or UK gallons (kWh for an electric car), km/L, L/100 km, mpg, kWh/100 km, km/kWh or mi/kWh, and your own currency, chosen on the Account page. Every page, form and chart follows; your fill-ups are stored the same way whatever you choose, so switching never changes them.
 - **Account page** – each car's name, units and currency, add or delete a car; download all your data as JSON, change your email or password (signs out your other browsers), delete all entries or the whole account (both ask for the password again).
-- **Try the demo** – a shared demo account with two cars of sample data (petrol and electric), one click from the sign-in page; its data is put back every day.
+- **Try the demo** – a shared demo account with two cars of sample data (petrol and electric), one click from the sign-in page; its data is put back when nobody has used it for 30 minutes, so each visitor starts clean. It cannot scan photos.
 - **Privacy notice** at `/privacy`, linked from every page: what is stored, why, where, for how long, and how to use your rights.
 - **REST API** with automatic OpenAPI docs at `/docs`.
 
@@ -105,7 +105,7 @@ flowchart LR
     db -. "named volume" .- volume[("pgdata")]
 ```
 
-The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (port 8000 is bound to `127.0.0.1` for local access to the API docs only). PostgreSQL has no published port at all: only the backend reaches it, and the same goes for the receipt reader, which reads the photos the app scans (see [Scanning](#scanning)). Its data lives in the Docker volume `pgdata`, so it survives rebuilds and `docker compose down` (only `docker compose down -v` deletes it).
+The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (it has no published port at all). PostgreSQL has no published port at all: only the backend reaches it, and the same goes for the receipt reader, which reads the photos the app scans (see [Scanning](#scanning)). Its data lives in the Docker volume `pgdata`, so it survives rebuilds and `docker compose down` (only `docker compose down -v` deletes it).
 
 ### Code structure
 
@@ -185,8 +185,14 @@ docker compose up -d --build
 
 `.env` holds the database password and is kept out of git; Compose refuses to start without it. The project name is fixed to `tank_iq` (see `docker-compose.yml`), so a second copy on the same machine shares its database volume: give it another name with `COMPOSE_PROJECT_NAME=other-name`.
 
-- App: <http://localhost>
-- API docs: <http://localhost:8000/docs>
+- App: <http://localhost> (on this computer only; for a phone, see [Install it on a phone](#install-it-on-a-phone))
+- API docs: the backend publishes no port, so they are opened on request. Create `docker-compose.override.yml` (kept out of git; Compose reads it automatically) with the lines below, run `docker compose up -d`, and open <http://localhost:8000/docs>. Delete the file when done: through that port, the rate limits trust whatever client address a request claims.
+
+  ```yaml
+  services:
+    backend:
+      ports: ["127.0.0.1:8000:8000"]
+  ```
 
 Stop with `docker compose down`; follow logs with `docker compose logs -f`.
 
@@ -196,7 +202,7 @@ Create an account (asks for a password of at least 12 characters):
 docker compose exec backend python -m app.cli create-user --username alice --email alice@example.com
 ```
 
-Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with two cars, a petrol one with about three years of fill-ups and an electric one with a year of charges (mostly at home, now and then at a fast charger), and puts that data back once a day, so visitors can change anything. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
+Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with two cars, a petrol one with about three years of fill-ups and an electric one with a year of charges (mostly at home, now and then at a fast charger), and visitors can change anything: the next visitor after 30 quiet minutes starts with the original data again (and `daily-jobs` puts it back once a day in any case). Scanning is turned off for the demo, since anyone can open it. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
 
 ### Install it on a phone
 
@@ -303,7 +309,7 @@ Paths below are relative to the backend; through the app they are prefixed with 
 
 All `/entries`, `/stats` and `/vehicles` routes require a signed-in user (otherwise `401`) and work only on that user's data; another user's entry or car ID returns `404`.
 
-An account can have up to 10 cars, and every fill-up belongs to one. A car holds up to 10,000 entries (500 on the shared demo, whose data is put back every day). The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or on the user's first car without it (so clients written before there could be more than one car keep working). Entries in responses carry their `vehicle_id`.
+An account can have up to 10 cars, and every fill-up belongs to one. A car holds up to 10,000 entries (500 on the shared demo, whose data is put back regularly). The `/entries` and `/stats` routes work on the car named by `?vehicle_id=`, or on the user's first car without it (so clients written before there could be more than one car keep working). Entries in responses carry their `vehicle_id`.
 
 | Method | Path | Description |
 |---|---|---|
