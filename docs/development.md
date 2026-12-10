@@ -46,8 +46,9 @@ A test (`test_migrations_match_table_definitions`) fails if `app/tables.py` chan
 | `TANKIQ_TRUSTED_ORIGINS` | backend | Vite dev server (`http://localhost:5173`) | Origins besides the app's own that may send changes (POST/PUT/DELETE) |
 | `TANKIQ_RATE_LIMIT` | backend, frontend | `on` | Set to `off` to disable API rate limits, the backend's and nginx's (e.g. for the browser tests or load testing) |
 | `TANKIQ_AUTO_MIGRATE` | backend | `on` | Apply database migrations on startup |
-| `TANKIQ_INACTIVE_ACCOUNT_DAYS` | backend | `730` | Accounts not used for this many days are deleted with their entries (`python -m app.maintenance`, daily in Docker). If you change it, change the privacy page too |
-| `TANKIQ_DEMO_LOGIN` | backend | `off` (`on` in Docker Compose) | Offer "Try the demo" on the sign-in page (needs the demo account from `python -m app.seed`) |
+| `TANKIQ_INACTIVE_ACCOUNT_DAYS` | backend | `730` | Accounts not used for this many days are deleted with their entries (by the daily jobs, or `python -m app.maintenance`). If you change it, change the privacy page too |
+| `TANKIQ_DEMO_LOGIN` | backend | `off` (`on` in Docker Compose) | Offer "Try the demo" on the sign-in page (needs the demo account, from the daily jobs or `python -m app.seed`) |
+| `TANKIQ_DAILY_JOBS` | backend | `off` (`on` in Docker Compose) | Run the daily jobs inside the backend ([app/daily.py](../app/daily.py)), at start-up and every 24 hours: put back the demo data (when `TANKIQ_DEMO_LOGIN` is on), delete inactive accounts and expired sessions. Off for tests and `uvicorn --reload`; the commands `python -m app.seed` and `python -m app.maintenance` do the same by hand |
 | `TANKIQ_READER_URL` | backend | none (`http://reader:8000` in Docker Compose) | The receipt reader service; without it the app does not offer scanning |
 | `TANKIQ_SCANS_PER_HOUR` | backend | `30` | Photos one user may have read per hour, on top of the per-address rate limit |
 | `VITE_API_BASE_URL` | frontend (build time) | `/api` | Where the UI sends API requests |

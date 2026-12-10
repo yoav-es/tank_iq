@@ -9,9 +9,10 @@ Uvicorn loads); tests call it with their own settings, e.g. a temporary
 database, without patching any globals.
 """
 
+import asyncio
 import logging
 import math
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -33,6 +34,7 @@ from app.auth import (
 )
 from app.auth_api import router as auth_router
 from app.config import Settings, get_settings
+from app.daily import run_daily
 from app.db import create_db_engine, create_session_factory, run_migrations
 from app.dependencies import clear_session_cookie
 from app.rate_limit import limiter
@@ -65,7 +67,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("Application starting up...")
         if settings.auto_migrate:
             run_migrations(engine, settings.database_url)
+        # Daily jobs (app/daily.py): a background task, started once the
+        # migrations are done and cancelled when the server stops
+        daily = None
+        if settings.daily_jobs:
+            daily = asyncio.create_task(run_daily(app.state.session_factory, settings))
         yield
+        if daily is not None:
+            daily.cancel()
+            with suppress(asyncio.CancelledError):
+                await daily
         if app.state.reader is not None:
             await app.state.reader.close()
         engine.dispose()

@@ -3,6 +3,14 @@
 # A second copy started with -p <name> gets its own images (<name>-backend).
 name: tank_iq
 
+# Five services run all the time, each for a reason (docs/architecture.md):
+#   frontend  nginx: the Vue app, /api forwarding, per-visitor rate limits
+#   backend   FastAPI, plus the daily jobs (demo reset, deleting old data)
+#   reader    reads photos; heavy libraries, and no network access at all
+#   db        PostgreSQL
+#   backup    pg_dump once a day, with the same PostgreSQL version as db
+# tunnel, the sixth, starts only when asked for (phone testing).
+
 # Container logs: at most 3 files of 10 MB per service, oldest overwritten.
 # Docker's default on Linux keeps logs forever, which slowly fills the disk
 # and keeps the personal data in them (IP addresses) without limit.
@@ -35,9 +43,6 @@ services:
     build:
       context: .
       dockerfile: backend.dockerfile
-    # Named so daily-jobs can reuse it; follows the project name, so a copy
-    # started with -p never runs another copy's backend image
-    image: ${COMPOSE_PROJECT_NAME}-backend
     # No published port: the UI reaches the API through nginx (/api), which
     # sets the client address the rate limits count. A direct port would let
     # any program on this computer send its own (uvicorn trusts the header).
@@ -45,8 +50,11 @@ services:
     environment:
       # Hex passwords (see .env.example) need no escaping inside this URL
       TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
-      # "Try the demo" on the sign-in page (see the demo-reset service below)
+      # "Try the demo" on the sign-in page (the daily jobs below create the demo account)
       TANKIQ_DEMO_LOGIN: ${TANKIQ_DEMO_LOGIN:-on}
+      # Once at start-up and then daily (app/daily.py): put back the demo data,
+      # delete accounts unused for 2 years and expired sessions
+      TANKIQ_DAILY_JOBS: "on"
       # API rate limits; only the browser tests turn them off (see ui/playwright.config.ts)
       TANKIQ_RATE_LIMIT: ${TANKIQ_RATE_LIMIT:-on}
       # Other addresses the app is opened at (e.g. the tunnel's https://….trycloudflare.com):
@@ -61,7 +69,7 @@ services:
       db:
         condition: service_healthy      # start only once PostgreSQL accepts connections
     healthcheck:
-      # Healthy once the API answers; demo-reset waits for this (migrations done)
+      # Healthy once the API answers, that is, once the migrations are done
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 10s
       timeout: 5s
@@ -99,39 +107,14 @@ services:
     restart: unless-stopped
     logging: *logging
 
-  daily-jobs:
-    # Once a day (and on start):
-    #  - python -m app.seed: creates the demo account if missing and puts back
-    #    its original data, undoing whatever visitors changed;
-    #  - python -m app.maintenance: deletes accounts unused for 2 years and
-    #    expired sessions (data is not kept longer than needed).
-    # Reuses the backend's image (built by the backend service), so there is
-    # one image to build and scan; it only runs a different command.
-    image: ${COMPOSE_PROJECT_NAME}-backend
-    pull_policy: never
-    # A small init process as PID 1: passes the stop signal on to sh, so
-    # `docker compose stop` ends it at once instead of after a 10 s timeout
-    init: true
-    command:
-      - sh
-      - -c
-      - while true; do python -m app.seed; python -m app.maintenance; sleep 86400; done
-    environment:
-      TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
-      TANKIQ_AUTO_MIGRATE: "off"        # the backend runs the migrations
-    depends_on:
-      backend:
-        condition: service_healthy
-    restart: unless-stopped
-    logging: *logging
-
   backup:
     # Daily database backup into ./backups (kept out of git), keeping 7 days.
     # See scripts/backup.sh; test a restore with scripts/restore-check.sh.
     image: postgres:18-alpine           # same version as db: pg_dump must match
     command: ["sh", "/scripts/backup.sh"]
-    # Stops at once (see daily-jobs). The postgres image stops with SIGINT,
-    # which a shell waiting on `sleep` ignores; SIGTERM ends it.
+    # Stops at once: a small init process as PID 1 passes the stop signal on.
+    # The postgres image stops with SIGINT, which a shell waiting on `sleep`
+    # ignores; SIGTERM ends it.
     init: true
     stop_signal: SIGTERM
     environment:

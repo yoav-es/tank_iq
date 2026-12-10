@@ -132,8 +132,8 @@ jobs:
           exit 1
       - name: Demo smoke test
         run: |
-          # The daily-jobs service seeds the demo account once the backend is
-          # healthy; "Try the demo" must then sign in to an account with data
+          # The backend's daily jobs create the demo account just after start-up;
+          # "Try the demo" must then sign in to an account with data
           api=http://localhost/api
           for i in $(seq 1 20); do  # 6 s apart: within the 10/minute demo limit
             if curl -fsS -c demo -H "Origin: http://localhost" -X POST $api/auth/demo \
@@ -142,7 +142,7 @@ jobs:
             fi
             sleep 6
           done
-          docker compose logs daily-jobs backend
+          docker compose logs backend
           exit 1
       - name: Backup and restore test
         run: |

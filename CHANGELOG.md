@@ -9,13 +9,13 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 
 ### Fixed
 - The first backup of a start is taken before the backend migrates the database, so a failed migration can be undone from it (it used to run after).
-- `daily-jobs` and `backup` stop at once instead of being killed after Docker's timeout (`init: true`; SIGTERM for backup).
-- A copy of the stack started with `-p <name>` runs its own backend image in `daily-jobs`, not the main stack's.
+- `backup` stops at once instead of being killed after Docker's timeout (`init: true`, SIGTERM).
 - Photos sent for scanning stay in nginx's memory; they were written to a temporary file in the frontend container. nginx's error log no longer records rate-limit refusals, whose lines held the full client address (the access log shows them, masked).
 - Through the tunnel, each visitor has their own rate limits: nginx takes the address Cloudflare reports, on an internal port (8081) only the tunnel reaches. Before, every visitor shared the tunnel's limits, so a few failed sign-ins by anyone locked everyone out for a minute.
 - The reader can no longer be run out of memory by a few small files that decode to huge images: JPEGs are decoded at reduced size, PNG and WebP are limited to 16 megapixels, at most 2 photos are read at once (others wait, then get "busy"), each Tesseract run is stopped after 10 s, and only the JPEG, PNG and WebP decoders open the bytes.
 
 ### Changed
+- **One container less:** the daily jobs (putting back the demo data, deleting inactive accounts and expired sessions) run inside the backend as a background task, at start-up and every 24 hours ([app/daily.py](app/daily.py), turned on by `TANKIQ_DAILY_JOBS`), instead of in the `daily-jobs` container. A failed run is retried after an hour and never stops the API; a PostgreSQL advisory lock keeps several backend processes from running them twice. With the demo turned off, no demo account is created any more. [docs/architecture.md](docs/architecture.md) explains why each of the five remaining containers is separate. After pulling, `docker compose up -d --remove-orphans` removes the old container.
 - The README is down to what the project is, how to try it, and where to read more (120 lines, from 466). Its details moved, word for word, into `docs/`: [running.md](docs/running.md), [architecture.md](docs/architecture.md), [api.md](docs/api.md) and [development.md](docs/development.md). The license file is `LICENSE`, so GitHub recognises it.
 - **Demo:** a visitor who presses "Try the demo" after 30 minutes without one starts with the original data (it was put back once a day only, which still happens). The demo account cannot scan photos; its Scan buttons say so.
 - The backend publishes no port (it had `127.0.0.1:8000`, for the API docs): a direct port let any program on the computer claim any client address and so dodge the sign-in limit. The README shows how to open it for the docs.

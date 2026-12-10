@@ -11,8 +11,8 @@ kinds. It is shared by every visitor who presses "Try the
 demo" (when TANKIQ_DEMO_LOGIN is on). Visitors may add, edit and delete its
 entries, so the original data is put back: when a visitor presses "Try the
 demo" after nobody has for DEMO_IDLE_RESET (reset_demo_if_idle, from the sign-in
-route), and once a day by this script (the daily-jobs service in
-docker-compose.yml), for a demo that is never idle that long. It can be run any
+route), and once a day by the backend's daily jobs (app/daily.py), for a demo
+that is never idle that long. This script does the same by hand. It can be run any
 number of times: it never creates a second demo account and never touches
 other users.
 

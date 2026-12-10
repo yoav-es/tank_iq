@@ -8,8 +8,10 @@ Requires Docker with Compose. The start scripts do everything below in one step 
 
 ```bash
 cp .env.example .env             # then set POSTGRES_PASSWORD, e.g. to the output of: openssl rand -hex 32
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 ```
+
+`--remove-orphans` removes containers of services the project no longer has, such as the old `daily-jobs` (its jobs now run inside the backend).
 
 `.env` holds the database password and is kept out of git; Compose refuses to start without it. The project name is fixed to `tank_iq` (see `docker-compose.yml`), so a second copy on the same machine shares its database volume: give it another name with `COMPOSE_PROJECT_NAME=other-name`.
 
@@ -30,7 +32,7 @@ Create an account (asks for a password of at least 12 characters):
 docker compose exec backend python -m app.cli create-user --username alice --email alice@example.com
 ```
 
-Or press **Try the demo** on the sign-in page: the `daily-jobs` service creates a shared demo account with two cars, a petrol one with about three years of fill-ups and an electric one with a year of charges (mostly at home, now and then at a fast charger), and visitors can change anything: the next visitor after 30 quiet minutes starts with the original data again (and `daily-jobs` puts it back once a day in any case). Scanning is turned off for the demo, since anyone can open it. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
+Or press **Try the demo** on the sign-in page: the backend creates a shared demo account when it starts with two cars, a petrol one with about three years of fill-ups and an electric one with a year of charges (mostly at home, now and then at a fast charger), and visitors can change anything: the next visitor after 30 quiet minutes starts with the original data again (and the backend puts it back once a day in any case). Scanning is turned off for the demo, since anyone can open it. The demo account cannot change its password or be deleted, and nobody knows its (random) password. For a private installation, set `TANKIQ_DEMO_LOGIN=off` in `.env`.
 
 ## Install it on a phone
 

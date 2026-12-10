@@ -33,6 +33,22 @@ flowchart LR
 
 The browser only talks to Nginx: it serves the built Vue app and forwards `/api/*` requests to the backend over Docker's internal network. Because everything is on one origin, no CORS is needed and the backend is not exposed to the network (it has no published port at all). PostgreSQL has no published port at all: only the backend reaches it, and the same goes for the receipt reader, which reads the photos the app scans (see [Scanning](#scanning) below). Its data lives in the Docker volume `pgdata`, so it survives rebuilds and `docker compose down` (only `docker compose down -v` deletes it).
 
+### Why each container
+
+Five containers run all the time. Each is there for a reason the others cannot cover; merging it would cost what the last column says.
+
+| Container | Image | What it does | Why it is separate |
+|---|---|---|---|
+| `frontend` | nginx, with the built Vue app | Serves the app, forwards `/api/*`, limits requests per visitor, logs with masked addresses, gives the tunnel its own port | FastAPI could serve the files, but the rate limits, masked logs and tunnel port would have to be rebuilt in Python, and every static file would go through the API |
+| `backend` | Python, FastAPI | The API; also runs the daily jobs (below) | The application itself |
+| `reader` | Python with Tesseract and OpenCV | Reads the photos the app scans | Its libraries would make the backend's image several times larger; on its own it is read-only, capped at 1 GB of memory, and on a network with no way out, so a bad photo or library can neither take the API down nor reach the internet |
+| `db` | PostgreSQL 18 | The database | A separate program, as with any database |
+| `backup` | PostgreSQL 18 (the same as `db`) | `pg_dump` at start-up and once a day, keeps 7 days | `pg_dump` must match the database's version, which this image gives for free; it also starts before the backend, so the first backup is taken before any migration |
+
+The sixth, `tunnel`, starts only when asked for (see [running.md](running.md)).
+
+**Daily jobs.** Putting back the demo data and deleting data that is no longer needed (inactive accounts, expired sessions) used to run in a seventh container, `daily-jobs`, from the backend's own image with another command. They now run inside the backend ([app/daily.py](../app/daily.py)): a background task, at start-up and every 24 hours, in a thread so requests are served meanwhile. A failed run is logged and tried again an hour later. Should the backend ever run as several processes, a PostgreSQL advisory lock lets only one of them run the jobs. `python -m app.seed` and `python -m app.maintenance` still do the same by hand.
+
 ## Code structure
 
 ```mermaid

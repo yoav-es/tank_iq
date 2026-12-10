@@ -35,9 +35,9 @@ if [ ! -f .env ]; then
 fi
 
 echo "Building and starting TankIQ (the first time takes a few minutes)..."
-if ! docker compose up -d --build --wait; then
+if ! docker compose up -d --build --wait --remove-orphans; then
   echo >&2
-  echo "Is something else using port 80 or 8000? See also: docker compose logs" >&2
+  echo "Is something else using port 80? See also: docker compose logs" >&2
   exit 1
 fi
 
