@@ -54,5 +54,5 @@ ui/playwright-report/
 reader/data/
 reader/reports/
 
-# Local Compose additions (e.g. the API docs port, see the README)
+# Local Compose additions (e.g. the API docs port, see docs/running.md)
 docker-compose.override.yml

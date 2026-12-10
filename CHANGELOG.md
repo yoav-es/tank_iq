@@ -16,6 +16,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - The reader can no longer be run out of memory by a few small files that decode to huge images: JPEGs are decoded at reduced size, PNG and WebP are limited to 16 megapixels, at most 2 photos are read at once (others wait, then get "busy"), each Tesseract run is stopped after 10 s, and only the JPEG, PNG and WebP decoders open the bytes.
 
 ### Changed
+- The README is down to what the project is, how to try it, and where to read more (120 lines, from 466). Its details moved, word for word, into `docs/`: [running.md](docs/running.md), [architecture.md](docs/architecture.md), [api.md](docs/api.md) and [development.md](docs/development.md). The license file is `LICENSE`, so GitHub recognises it.
 - **Demo:** a visitor who presses "Try the demo" after 30 minutes without one starts with the original data (it was put back once a day only, which still happens). The demo account cannot scan photos; its Scan buttons say so.
 - The backend publishes no port (it had `127.0.0.1:8000`, for the API docs): a direct port let any program on the computer claim any client address and so dodge the sign-in limit. The README shows how to open it for the docs.
 - The app is served on `127.0.0.1:80` only: other machines on the network cannot reach it (the phone uses the tunnel).

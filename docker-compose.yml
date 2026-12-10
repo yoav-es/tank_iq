@@ -41,7 +41,7 @@ services:
     # No published port: the UI reaches the API through nginx (/api), which
     # sets the client address the rate limits count. A direct port would let
     # any program on this computer send its own (uvicorn trusts the header).
-    # For the API docs, see "API docs" in the README.
+    # For the API docs, see docs/running.md.
     environment:
       # Hex passwords (see .env.example) need no escaping inside this URL
       TANKIQ_DATABASE_URL: postgresql+psycopg://tankiq:${POSTGRES_PASSWORD}@db:5432/tankiq
@@ -180,7 +180,7 @@ services:
     # computer, with no account needed. Anyone with the address can reach the
     # app while it runs. Starts only when asked for:
     #   docker compose --profile tunnel up tunnel    (the address is in its output)
-    # Stop it with Ctrl+C. See "Install it on a phone" in the README.
+    # Stop it with Ctrl+C. See "Install it on a phone" in docs/running.md.
     image: cloudflare/cloudflared:2026.12.0
     profiles: ["tunnel"]
     # 8081: nginx's port for the tunnel, which rate-limits each visitor by
