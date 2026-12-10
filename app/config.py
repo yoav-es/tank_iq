@@ -65,9 +65,15 @@ class Settings(BaseSettings):
     demo_login: bool = False
 
     # Accounts not used for this many days are deleted with their data
-    # (python -m app.maintenance, run daily in Docker Compose). GDPR sets no
+    # (by the daily jobs below, or python -m app.maintenance). GDPR sets no
     # number; it asks for a stated, justified period. 730 days = 2 years.
     inactive_account_days: int = 730
+
+    # Run the daily jobs inside the backend (app/daily.py): at start-up and
+    # every 24 hours, put back the demo data (when demo_login is on) and delete
+    # inactive accounts and expired sessions. On in Docker Compose; off by
+    # default, so tests and `uvicorn --reload` never start a background job.
+    daily_jobs: bool = False
 
     # --- Scanning (see app/scan.py) ---
 

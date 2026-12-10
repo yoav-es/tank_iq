@@ -46,12 +46,12 @@ if (-not (Test-Path .env)) {
 
 Write-Host 'Building and starting TankIQ (the first time takes a few minutes)...'
 try {
-    Invoke-Docker compose up -d --build --wait
+    Invoke-Docker compose up -d --build --wait --remove-orphans
 }
 catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
     Write-Host ''
-    Write-Host 'Is something else using port 80 or 8000? See also: docker compose logs' -ForegroundColor Red
+    Write-Host 'Is something else using port 80? See also: docker compose logs' -ForegroundColor Red
     exit 1
 }
 

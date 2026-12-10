@@ -1,5 +1,5 @@
 // "Try the demo": the shared demo account and what it may not do.
-// Needs the demo account, which the daily-jobs service creates on start.
+// Needs the demo account, which the backend's daily jobs create on start.
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
