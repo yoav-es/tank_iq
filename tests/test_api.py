@@ -243,3 +243,24 @@ def test_health_is_not_rate_limited(client):
     """The health check is used by monitoring and is never limited."""
     for _ in range(100):
         assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/entries/", "/stats/", "/vehicles", "/auth/me", "/account/export", "/entries/export/"],
+)
+def test_api_replies_are_never_stored(client, path):
+    """Every reply with the user's data tells browsers and proxies not to keep it."""
+    client.post("/entries/", json=ENTRY_1)  # so every path has data to return
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_error_replies_are_never_stored_either(client, anon_client):
+    """Errors and the cross-site block, which other code sends, get the header too."""
+    assert anon_client.get("/entries/").headers["Cache-Control"] == "no-store"  # 401
+    assert client.get("/entries/999999").headers["Cache-Control"] == "no-store"  # 404
+    blocked = client.post("/entries/", json=ENTRY_1, headers={"Origin": "https://evil.example"})
+    assert blocked.status_code == 403
+    assert blocked.headers["Cache-Control"] == "no-store"

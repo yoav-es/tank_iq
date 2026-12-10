@@ -12,6 +12,7 @@ Versions before 1.1.0 were assigned retroactively from the git history.
 - `backup` stops at once instead of being killed after Docker's timeout (`init: true`, SIGTERM).
 - Photos sent for scanning stay in nginx's memory; they were written to a temporary file in the frontend container. nginx's error log no longer records rate-limit refusals, whose lines held the full client address (the access log shows them, masked).
 - Through the tunnel, each visitor has their own rate limits: nginx takes the address Cloudflare reports, on an internal port (8081) only the tunnel reaches. Before, every visitor shared the tunnel's limits, so a few failed sign-ins by anyone locked everyone out for a minute.
+- API replies tell browsers and proxies not to keep them (`Cache-Control: no-store`): they hold the user's own data, which a browser or a proxy in between could otherwise keep a copy of. Errors and the cross-site block get it too. [docs/architecture.md](docs/architecture.md#caching) explains why the data itself is not cached.
 - The reader can no longer be run out of memory by a few small files that decode to huge images: JPEGs are decoded at reduced size, PNG and WebP are limited to 16 megapixels, at most 2 photos are read at once (others wait, then get "busy"), each Tesseract run is stopped after 10 s, and only the JPEG, PNG and WebP decoders open the bytes.
 
 ### Changed
