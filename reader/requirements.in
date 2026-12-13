@@ -8,7 +8,7 @@ numpy>=2.3
 opencv-python-headless>=4.12
 
 # The web service (reader.api) the backend calls
-fastapi>=0.120
+fastapi>=0.167.0
 uvicorn>=0.38
 python-multipart>=0.0.20
 
