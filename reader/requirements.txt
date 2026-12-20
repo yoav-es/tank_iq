@@ -14,7 +14,7 @@ certifi==2026.11.20
 click==8.5.1
     # via uvicorn
 fastapi==0.168.2
-    # via -r requirements.in
+    # via -r reader/requirements.in
 h11==0.16.0
     # via
     #   httpcore
@@ -22,7 +22,7 @@ h11==0.16.0
 httpcore==1.0.9
     # via httpx
 httpx==0.29.0
-    # via -r requirements.in
+    # via -r reader/requirements.in
 idna==3.21
     # via
     #   anyio
@@ -31,16 +31,16 @@ iniconfig==2.3.1
     # via pytest
 numpy==2.5.5
     # via
-    #   -r requirements.in
+    #   -r reader/requirements.in
     #   opencv-python-headless
 opencv-python-headless==5.1.0.95
-    # via -r requirements.in
+    # via -r reader/requirements.in
 opentelemetry-api==1.46.1
     # via fastapi
 packaging==26.4
     # via pytest
 pillow==13.0.0
-    # via -r requirements.in
+    # via -r reader/requirements.in
 pluggy==1.7.0
     # via pytest
 pydantic==2.14.4
@@ -50,21 +50,23 @@ pydantic-core==2.50.5
 pygments==2.21.0
     # via pytest
 pytest==9.2.0
-    # via -r requirements.in
+    # via -r reader/requirements.in
 python-multipart==0.0.36
-    # via -r requirements.in
+    # via -r reader/requirements.in
 starlette==1.10.0
     # via fastapi
 typing-extensions==4.16.0
     # via
+    #   anyio
     #   fastapi
     #   opentelemetry-api
     #   pydantic
     #   pydantic-core
+    #   starlette
     #   typing-inspection
 typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
 uvicorn==0.58.0
-    # via -r requirements.in
+    # via -r reader/requirements.in

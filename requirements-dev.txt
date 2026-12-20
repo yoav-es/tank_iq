@@ -37,7 +37,7 @@ defusedxml==0.7.1
     # via py-serializable
 deprecated==3.0.1
     # via limits
-fastapi==0.167.0
+fastapi==0.168.2
     # via -r requirements.in
 filelock==4.4.1
     # via cachecontrol
@@ -129,7 +129,7 @@ requests==2.34.2
     #   pip-audit
 rich==15.0.0
     # via pip-audit
-ruff==0.17.7
+ruff==0.17.8
     # via -r requirements-dev.in
 slowapi==0.1.10
     # via -r requirements.in
@@ -167,7 +167,7 @@ typing-inspection==0.4.5
     #   pydantic-settings
 urllib3==2.8.0
     # via requests
-uvicorn[standard]==0.56.0
+uvicorn[standard]==0.58.0
     # via -r requirements.in
 uvloop==0.24.0
     # via uvicorn
