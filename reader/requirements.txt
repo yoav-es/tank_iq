@@ -13,7 +13,7 @@ certifi==2026.11.20
     #   httpx
 click==8.5.1
     # via uvicorn
-fastapi==0.167.0
+fastapi==0.168.2
     # via -r reader/requirements.in
 h11==0.16.0
     # via
@@ -51,7 +51,7 @@ pygments==2.21.0
     # via pytest
 pytest==9.2.0
     # via -r reader/requirements.in
-python-multipart==0.0.34
+python-multipart==0.0.36
     # via -r reader/requirements.in
 starlette==1.10.0
     # via fastapi
@@ -68,5 +68,5 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
-uvicorn==0.56.0
+uvicorn==0.58.0
     # via -r reader/requirements.in
