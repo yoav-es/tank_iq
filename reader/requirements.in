@@ -10,7 +10,7 @@ opencv-python-headless>=4.12
 # The web service (reader.api) the backend calls
 fastapi>=0.168.2
 uvicorn>=0.58.0
-python-multipart>=0.0.36
+python-multipart>=0.0.37
 
 # Tests (tests/ need no photos, so they can run anywhere)
 pytest>=9.0

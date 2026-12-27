@@ -37,7 +37,7 @@ defusedxml==0.7.1
     # via py-serializable
 deprecated==3.0.1
     # via limits
-fastapi==0.168.2
+fastapi==0.168.4
     # via -r requirements.in
 filelock==4.4.1
     # via cachecontrol
@@ -92,9 +92,9 @@ platformdirs==4.14.10
     # via pip-audit
 pluggy==1.7.0
     # via pytest
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
     # via -r requirements.in
-psycopg-binary==3.3.10
+psycopg-binary==3.3.11
     # via psycopg
 py-serializable==2.2.0
     # via cyclonedx-python-lib
