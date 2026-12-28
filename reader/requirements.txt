@@ -13,7 +13,7 @@ certifi==2026.11.20
     #   httpx
 click==8.5.1
     # via uvicorn
-fastapi==0.168.2
+fastapi==0.168.4
     # via -r reader/requirements.in
 h11==0.16.0
     # via
@@ -39,8 +39,8 @@ opentelemetry-api==1.46.1
     # via fastapi
 packaging==26.4
     # via pytest
-pillow==13.1.1
-    # via -r requirements.in
+pillow==13.0.0
+    # via -r reader/requirements.in
 pluggy==1.7.0
     # via pytest
 pydantic==2.14.4
@@ -51,7 +51,7 @@ pygments==2.21.0
     # via pytest
 pytest==9.2.0
     # via -r reader/requirements.in
-python-multipart==0.0.36
+python-multipart==0.0.37
     # via -r reader/requirements.in
 starlette==1.10.0
     # via fastapi
