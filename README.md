@@ -117,3 +117,4 @@ The browser talks only to nginx, which serves the Vue app and forwards `/api/*` 
 ## License
 
 MIT, see [LICENSE](LICENSE).
+

@@ -41,7 +41,7 @@ opentelemetry-api==1.46.1
     # via fastapi
 packaging==26.4
     # via pytest
-pillow==13.0.0
+pillow==13.1.1
     # via -r requirements.in
 pluggy==1.7.0
     # via pytest
